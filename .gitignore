@@ -1,0 +1,29 @@
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Env files
+.env
+.env.*
+
+# Build / temp
+dist/
+build/
+out/
+tmp/
+
+# Coverage
+coverage/
+
+# Archives
+*.zip
+*.tar
+*.tar.gz
