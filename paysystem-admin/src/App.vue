@@ -1,7 +1,7 @@
 <script setup>
-import AdminLayout from './views/Admin.vue'
 </script>
 
 <template>
-  <AdminLayout />
+
+   <router-view></router-view>
 </template>
