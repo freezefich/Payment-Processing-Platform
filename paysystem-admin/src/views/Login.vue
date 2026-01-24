@@ -4,11 +4,11 @@
     <form @submit.prevent="handleLogin">
       <div class="input-group">
         <label>Email:</label>
-        <input type="email" v-model="email" required placeholder="admin@example.com" />
+        <input type="email" v-model="email" required placeholder="Введите адрес электронной почты" />
       </div>
       <div class="input-group">
         <label>Пароль:</label>
-        <input type="password" v-model="password" required placeholder="123456" />
+        <input type="password" v-model="password" required placeholder="Введите пароль" />
       </div>
       <button type="submit">Войти</button>
       <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
