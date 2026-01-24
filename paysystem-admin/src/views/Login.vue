@@ -33,9 +33,8 @@ const MOCK_USER = {
 
 const handleLogin = () => {
   if (email.value === MOCK_USER.email && password.value === MOCK_USER.password) {
-    // Сохраняем "флаг" входа (потом заменим на токен)
+
     localStorage.setItem('isAuthenticated', 'true');
-    // Перенаправляем на админку
     router.push('/admin');
   } else {
     errorMessage.value = 'Неверный email или пароль';
