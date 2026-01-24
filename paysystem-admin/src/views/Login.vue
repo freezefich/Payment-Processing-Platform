@@ -10,7 +10,8 @@
         <label>Пароль:</label>
         <input type="password" v-model="password" required placeholder="Введите пароль" />
       </div>
-      <button type="submit">Войти</button>
+      <!-- Кнопка теперь имеет класс для стилизации, если захочешь -->
+      <button type="submit" class="login-button">Войти</button>
       <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
     </form>
   </div>
@@ -25,7 +26,6 @@ const password = ref('');
 const errorMessage = ref('');
 const router = useRouter();
 
-// "Фейковая база данных"
 const MOCK_USER = {
   email: 'admin@test.com',
   password: '123'
@@ -33,7 +33,6 @@ const MOCK_USER = {
 
 const handleLogin = () => {
   if (email.value === MOCK_USER.email && password.value === MOCK_USER.password) {
-
     localStorage.setItem('isAuthenticated', 'true');
     router.push('/admin');
   } else {
@@ -46,22 +45,76 @@ const handleLogin = () => {
 .login-container {
   max-width: 400px;
   margin: 100px auto;
-  padding: 20px;
-  border: 1px solid #ccc;
-  border-radius: 8px;
+  padding: 30px;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  font-family: Arial, sans-serif;
 }
+
+h2 {
+  text-align: center;
+  color: #333;
+  margin-bottom: 20px;
+}
+
 .input-group {
-  margin-bottom: 15px;
+  margin-bottom: 20px;
   display: flex;
   flex-direction: column;
 }
-.error {
-  color: red;
-  margin-top: 10px;
+
+.input-group label {
+  margin-bottom: 5px;
+  font-weight: bold;
+  color: #555;
 }
-button {
+
+input {
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 16px;
+  outline: none;
+  transition: border-color 0.3s;
+}
+
+input:focus {
+  border-color: #4CAF50;
+}
+
+.login-button {
   width: 100%;
-  padding: 10px;
+  padding: 12px;
+  font-size: 16px;
+  font-weight: bold;
+  color: white;
+  background-color: #4CAF50;
+  border: none;
+  border-radius: 6px;
   cursor: pointer;
+  transition: all 0.3s ease;
+  outline: none;
+}
+
+
+.login-button:hover {
+  background-color: #45a049;
+  box-shadow: 0 2px 8px rgba(76, 175, 80, 0.4);
+}
+
+.login-button:active {
+  background-color: #3e8e41;
+  transform: scale(0.98);
+}
+
+.error {
+  color: #d32f2f;
+  background: #ffebee;
+  padding: 10px;
+  border-radius: 4px;
+  margin-top: 15px;
+  text-align: center;
+  font-size: 14px;
 }
 </style>
