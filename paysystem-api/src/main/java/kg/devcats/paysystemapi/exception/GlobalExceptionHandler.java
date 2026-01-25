@@ -79,7 +79,7 @@ public class GlobalExceptionHandler {
 
         ErrorResponse errorResponse = ErrorResponse.builder()
                 .timestamp(LocalDateTime.now())
-                .message(ex.getMessage())
+                .message("Requested resource not found")
                 .path(request.getRequestURI())
                 .build();
 
@@ -94,7 +94,7 @@ public class GlobalExceptionHandler {
 
         ErrorResponse errorResponse = ErrorResponse.builder()
                 .timestamp(LocalDateTime.now())
-                .message("Authentication failed: " + ex.getMessage())
+                .message("Authentication failed")
                 .path(request.getRequestURI())
                 .build();
 
@@ -139,7 +139,7 @@ public class GlobalExceptionHandler {
 
         ErrorResponse errorResponse = ErrorResponse.builder()
                 .timestamp(LocalDateTime.now())
-                .message(ex.getMessage())
+                .message("Invalid request")
                 .path(request.getRequestURI())
                 .build();
 
@@ -152,16 +152,9 @@ public class GlobalExceptionHandler {
             HttpServletRequest request) {
         log.error("Data integrity violation on path {}: {}", request.getRequestURI(), ex.getMessage());
 
-        String message = "Database constraint violation";
-        if (ex.getMessage().contains("unique") || ex.getMessage().contains("duplicate")) {
-            message = "Resource with this value already exists";
-        } else if (ex.getMessage().contains("foreign key")) {
-            message = "Cannot delete resource because it is referenced by other records";
-        }
-
         ErrorResponse errorResponse = ErrorResponse.builder()
                 .timestamp(LocalDateTime.now())
-                .message(message)
+                .message("Database operation failed")
                 .path(request.getRequestURI())
                 .build();
 
@@ -187,15 +180,14 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleMethodArgumentTypeMismatch(
             MethodArgumentTypeMismatchException ex,
             HttpServletRequest request) {
-        log.warn("Type mismatch on path {}: {}", request.getRequestURI(), ex.getMessage());
-
-        String message = String.format("Parameter '%s' should be of type %s",
+        log.warn("Type mismatch on path {}: parameter '{}' expected type {}",
+                request.getRequestURI(),
                 ex.getName(),
                 ex.getRequiredType() != null ? ex.getRequiredType().getSimpleName() : "unknown");
 
         ErrorResponse errorResponse = ErrorResponse.builder()
                 .timestamp(LocalDateTime.now())
-                .message(message)
+                .message("Invalid parameter type")
                 .path(request.getRequestURI())
                 .build();
 
