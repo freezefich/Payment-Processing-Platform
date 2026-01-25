@@ -1,13 +1,5 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router';
-
-const router = useRouter();
-
-const logout = () => {
-  localStorage.removeItem('isAuthenticated');
-  router.push('/login');
-};
 
 const menuItems = [
   { title: 'Клиенты', value: 'clients' },
@@ -29,7 +21,6 @@ const activeTitle = computed(
         <div class="drawer-header">
           <p class="brand-title">PaySystem</p>
           <p class="brand-subtitle">Админ панель</p>
-           <button @click="logout">Выйти</button>
         </div>
 
         <v-divider class="my-3 divider" />
