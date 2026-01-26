@@ -6,12 +6,21 @@ import * as directives from 'vuetify/directives'
 import 'vuetify/styles'
 import './style.css'
 import App from './App.vue'
+import router from './router'
 
 const vuetify = createVuetify({
   components,
   directives,
 })
 
+
 const pinia = createPinia()
 
-createApp(App).use(pinia).use(vuetify).mount('#app')
+
+const app = createApp(App)
+
+app.use(pinia)
+app.use(vuetify)
+app.use(router)
+
+app.mount('#app')
