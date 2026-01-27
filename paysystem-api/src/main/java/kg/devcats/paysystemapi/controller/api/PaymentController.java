@@ -3,7 +3,7 @@ package kg.devcats.paysystemapi.controller.api;
 import jakarta.validation.Valid;
 import kg.devcats.paysystemapi.dto.request.PaymentRequest;
 import kg.devcats.paysystemapi.dto.response.PaymentResponse;
-import kg.devcats.paysystemapi.service.PaymentServiceAPI;
+import kg.devcats.paysystemapi.service.PaymentService;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -13,9 +13,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/payment")
 public class PaymentController {
 
-    private final PaymentServiceAPI service;
+    private final PaymentService service;
 
-    public PaymentController(PaymentServiceAPI service) {
+    public PaymentController(PaymentService service) {
         this.service = service;
     }
     @PostMapping
