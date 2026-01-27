@@ -1,27 +1,46 @@
-import { createRouter, createWebHistory } from 'vue-router';
-import Login from '../views/Login.vue';
-import Admin from '../views/Admin.vue';
+import { createRouter, createWebHistory } from 'vue-router'
+import Login from '../views/Login.vue'
+import Admin from '../views/Admin.vue'
+import Services from '../views/Services.vue'
+
+const requireAuth = (to, from, next) => {
+  if (localStorage.getItem('isAuthenticated') === 'true') {
+    next()
+  } else {
+    next('/login')
+  }
+}
 
 const routes = [
-  { path: '/', redirect: '/login' },
-  { path: '/login', component: Login },
+  {
+    path: '/',
+    redirect: '/login'
+  },
+  {
+    path: '/login',
+    component: Login
+  },
   {
     path: '/admin',
     component: Admin,
-    // Проверка: залогинен ли пользователь
-    beforeEnter: (to, from, next) => {
-      if (localStorage.getItem('isAuthenticated') === 'true') {
-        next();
-      } else {
-        next('/login');
-      }
-    }
-  }
-];
+    beforeEnter: requireAuth,
+    children: [
+      {
+        path: '',
+        redirect: '/admin/services'
+      },
+      {
+        path: 'services',
+        name: 'AdminServices',
+        component: Services
+      },
+    ],
+  },
+]
 
 const router = createRouter({
   history: createWebHistory(),
-  routes
-});
+  routes,
+})
 
-export default router;
+export default router
