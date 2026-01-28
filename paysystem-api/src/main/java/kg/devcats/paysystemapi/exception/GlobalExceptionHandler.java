@@ -79,7 +79,7 @@ public class GlobalExceptionHandler {
 
         ErrorResponse errorResponse = ErrorResponse.builder()
                 .timestamp(LocalDateTime.now())
-                .message("Requested resource not found" + ex.getMessage())
+                .message("Requested resource not found: " + ex.getMessage())
                 .path(request.getRequestURI())
                 .build();
 
