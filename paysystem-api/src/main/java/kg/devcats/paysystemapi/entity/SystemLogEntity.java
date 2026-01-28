@@ -22,7 +22,7 @@ public class SystemLogEntity {
     private String operation;
 
     @Column(name = "level", nullable = false, length = 20)
-    private String level; // INFO / WARN / ERROR (можно потом enum)
+    private String level;
 
     @Column(name = "message")
     private String message;
@@ -48,29 +48,23 @@ public class SystemLogEntity {
     @Column(name = "request_url")
     private String requestUrl;
 
-    /* ---------- REQUEST ---------- */
-
-    @Column(name = "request_headers", columnDefinition = "jsonb")
+    @Column(name = "request_headers")
     private String requestHeaders;
 
-    @Column(name = "request_body", columnDefinition = "jsonb")
+    @Column(name = "request_body")
     private String requestBody;
 
-    @Column(name = "request_params", columnDefinition = "jsonb")
+    @Column(name = "request_params")
     private String requestParams;
-
-    /* ---------- RESPONSE ---------- */
 
     @Column(name = "response_status")
     private Integer responseStatus;
 
-    @Column(name = "response_headers", columnDefinition = "jsonb")
+    @Column(name = "response_headers")
     private String responseHeaders;
 
-    @Column(name = "response_body", columnDefinition = "jsonb")
+    @Column(name = "response_body")
     private String responseBody;
-
-    /* ---------- TIMING ---------- */
 
     @Column(name = "request_time")
     private OffsetDateTime requestTime;
@@ -81,19 +75,15 @@ public class SystemLogEntity {
     @Column(name = "response_time_ms")
     private Integer responseTimeMs;
 
-    /* ---------- ERROR ---------- */
-
     @Column(name = "error_message")
     private String errorMessage;
 
     @Column(name = "stack_trace")
     private String stackTrace;
 
-    /* ---------- CLIENT ---------- */
-
     @Column(name = "client_id")
     private Long clientId;
 
-    @Column(name = "client_ip", columnDefinition = "inet")
+    @Column(name = "client_ip")
     private String clientIp;
 }
