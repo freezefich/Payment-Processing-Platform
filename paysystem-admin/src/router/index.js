@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import Login from '../views/Login.vue'
 import Admin from '../views/Admin.vue'
 import Services from '../views/Services.vue'
+import Accounts from '../components/Accounts.vue'
 
 const requireAuth = (to, from, next) => {
   if (localStorage.getItem('isAuthenticated') === 'true') {
@@ -34,6 +35,11 @@ const routes = [
         name: 'AdminServices',
         component: Services
       },
+      {
+        path: 'accounts',
+        name: 'AdminAccounts',
+        component: Accounts
+      }
     ],
   },
 ]
