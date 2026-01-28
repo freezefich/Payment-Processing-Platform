@@ -29,24 +29,16 @@ public class SecurityConfig {
 			.csrf(AbstractHttpConfigurer::disable)
 			.authorizeHttpRequests((requests) -> requests
 				.requestMatchers("/api/auth/**", "/api/public/**").permitAll()
-				.requestMatchers("/login", "/logout", "/").permitAll()
 				.anyRequest().authenticated()
 			)
 			.sessionManagement(session -> session
 				.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
 			)
-			.formLogin(form -> form
-                .loginPage("/login")
-                .permitAll()
+			.formLogin(form -> form.permitAll()
             )
-            .logout(logout -> logout
-                .logoutUrl("/logout")
-                .logoutSuccessUrl("/login?logout")
-                .permitAll()
+            .logout(logout -> logout.permitAll()
             )
             .userDetailsService(userDetailsService);
-
-
 
 		return http.build();
 	}
