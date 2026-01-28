@@ -13,13 +13,13 @@ import kg.devcats.paysystemapi.repository.ServiceEntityRepository;
 import org.springframework.stereotype.Service;
 
 @Service
-public class PaymentServiceRepository implements PaymentService {
+public class PaymentServiceImpl implements PaymentService {
     private final PaymentRepository paymentRepository;
     private final PaymentMapper paymentMapper;
     private final ClientRepository clientRepository;
     private final ServiceEntityRepository serviceEntityRepository;
 
-    public PaymentServiceRepository(PaymentRepository paymentRepository, PaymentMapper paymentMapper, ClientRepository clientRepository, ServiceEntityRepository serviceEntityRepository) {
+    public PaymentServiceImpl(PaymentRepository paymentRepository, PaymentMapper paymentMapper, ClientRepository clientRepository, ServiceEntityRepository serviceEntityRepository) {
         this.paymentRepository = paymentRepository;
         this.paymentMapper = paymentMapper;
         this.clientRepository = clientRepository;
