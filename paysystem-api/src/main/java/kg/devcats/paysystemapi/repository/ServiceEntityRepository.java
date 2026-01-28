@@ -1,4 +1,4 @@
-package kg.devcats.paysystemapi.service;
+package kg.devcats.paysystemapi.repository;
 
 import kg.devcats.paysystemapi.entity.ServiceEntity;
 import org.springframework.data.jpa.repository.JpaRepository;

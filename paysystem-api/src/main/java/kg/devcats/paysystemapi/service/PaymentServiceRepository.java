@@ -1,4 +1,4 @@
-package kg.devcats.paysystemapi.repository;
+package kg.devcats.paysystemapi.service;
 
 import kg.devcats.paysystemapi.dto.request.PaymentRequest;
 import kg.devcats.paysystemapi.dto.response.PaymentResponse;
@@ -7,22 +7,19 @@ import kg.devcats.paysystemapi.entity.Payment;
 import kg.devcats.paysystemapi.entity.ServiceEntity;
 import kg.devcats.paysystemapi.exception.EntityNotFoundException;
 import kg.devcats.paysystemapi.mapper.PaymentMapper;
-import kg.devcats.paysystemapi.service.ClientRepository;
-import kg.devcats.paysystemapi.service.PaymentRepository;
-import kg.devcats.paysystemapi.service.PaymentService;
-import kg.devcats.paysystemapi.service.ServiceEntityRepository;
+import kg.devcats.paysystemapi.repository.ClientRepository;
+import kg.devcats.paysystemapi.repository.PaymentRepository;
+import kg.devcats.paysystemapi.repository.ServiceEntityRepository;
 import org.springframework.stereotype.Service;
 
-import java.util.Optional;
-
 @Service
-public class DeveloperRepository implements PaymentService {
+public class PaymentServiceRepository implements PaymentService {
     private final PaymentRepository paymentRepository;
     private final PaymentMapper paymentMapper;
     private final ClientRepository clientRepository;
     private final ServiceEntityRepository serviceEntityRepository;
 
-    public DeveloperRepository(PaymentRepository paymentRepository, PaymentMapper paymentMapper, ClientRepository clientRepository, ServiceEntityRepository serviceEntityRepository) {
+    public PaymentServiceRepository(PaymentRepository paymentRepository, PaymentMapper paymentMapper, ClientRepository clientRepository, ServiceEntityRepository serviceEntityRepository) {
         this.paymentRepository = paymentRepository;
         this.paymentMapper = paymentMapper;
         this.clientRepository = clientRepository;
@@ -45,5 +42,4 @@ public class DeveloperRepository implements PaymentService {
 
         return paymentMapper.mapToPaymentResponse(saved);
     }
-
 }
