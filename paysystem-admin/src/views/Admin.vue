@@ -5,6 +5,8 @@ import { useRouter, useRoute } from 'vue-router'
 const router = useRouter()
 const route = useRoute()
 
+const DRAWER_WIDTH = 260
+
 const menuItems = [
   { title: 'Клиенты', value: 'clients', path: '/admin/clients' },
   { title: 'Сервисы', value: 'services', path: '/admin/services' },
@@ -29,8 +31,9 @@ const handleLogout = () => {
 <template>
   <v-app>
     <v-navigation-drawer
+        app
         permanent
-        :width="260"
+        :width="DRAWER_WIDTH"
         class="drawer"
     >
       <div class="drawer-header">
@@ -67,8 +70,11 @@ const handleLogout = () => {
         </div>
       </template>
     </v-navigation-drawer>
+
     <v-main class="main-content">
-      <router-view />
+      <div class="content-wrapper">
+        <router-view />
+      </div>
     </v-main>
   </v-app>
 </template>
@@ -77,7 +83,6 @@ const handleLogout = () => {
 .drawer {
   background: #0f1f3a;
   color: #e5e7eb;
-  flex-shrink: 0;
 }
 
 .drawer-header {
@@ -116,6 +121,10 @@ const handleLogout = () => {
 .main-content {
   background: #f5f6fa;
   min-height: 100vh;
+}
+
+.content-wrapper {
   padding: 24px;
+  box-sizing: border-box;
 }
 </style>

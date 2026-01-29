@@ -82,7 +82,6 @@ const formatDate = (value) => {
 
 <style scoped>
 .content-shell {
-  padding: 32px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -110,6 +109,3 @@ const formatDate = (value) => {
   font-weight: 500;
 }
 </style>
-
-
-
