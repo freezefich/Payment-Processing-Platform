@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { useServicesStore } from '../stores/services'
+import { useServicesStore } from '../stores/services.js'
 
 const store = useServicesStore()
 
