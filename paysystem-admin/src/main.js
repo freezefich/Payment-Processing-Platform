@@ -7,6 +7,7 @@ import 'vuetify/styles'
 import './style.css'
 import App from './App.vue'
 import router from './router'
+import './styles/content.css'
 
 const vuetify = createVuetify({
   components,

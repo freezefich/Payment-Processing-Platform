@@ -10,7 +10,7 @@ const DRAWER_WIDTH = 260
 const menuItems = [
   { title: 'Клиенты', value: 'clients', path: '/admin/clients' },
   { title: 'Сервисы', value: 'services', path: '/admin/services' },
-  { title: 'Реквизиты', value: 'requisites', path: '/admin/requisites' },
+  { title: 'Реквизиты', value: 'accounts', path: '/admin/accounts' }
 ]
 
 const activeSection = computed(() => {

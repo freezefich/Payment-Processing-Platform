@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import Login from '../views/Login.vue'
 import Admin from '../views/Admin.vue'
+import Accounts from '../components/Accounts.vue'
 import Services from '../components/Services.vue'
 
 const requireAuth = (to, from, next) => {
@@ -34,6 +35,11 @@ const routes = [
         name: 'AdminServices',
         component: Services
       },
+      {
+        path: 'accounts',
+        name: 'AdminAccounts',
+        component: Accounts
+      }
     ],
   },
 ]
