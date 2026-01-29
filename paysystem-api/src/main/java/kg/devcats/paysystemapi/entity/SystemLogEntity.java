@@ -48,20 +48,11 @@ public class SystemLogEntity {
     @Column(name = "request_url")
     private String requestUrl;
 
-    @Column(name = "request_headers")
-    private String requestHeaders;
-
     @Column(name = "request_body")
     private String requestBody;
 
-    @Column(name = "request_params")
-    private String requestParams;
-
     @Column(name = "response_status")
     private Integer responseStatus;
-
-    @Column(name = "response_headers")
-    private String responseHeaders;
 
     @Column(name = "response_body")
     private String responseBody;
