@@ -1,0 +1,27 @@
+.content-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.content-header h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  color: #1f2933;
+}
+
+.content-subtitle {
+  margin: 8px 0 0;
+  color: #4b5563;
+  font-size: 14px;
+}
+
+.content-card {
+  background: #ffffff;
+}
+
+.text-error {
+  color: #d32f2f;
+  font-weight: 500;
+}
