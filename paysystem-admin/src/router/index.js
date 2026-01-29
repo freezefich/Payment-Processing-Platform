@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import Login from '../views/Login.vue'
 import Admin from '../views/Admin.vue'
-import Services from '../views/Services.vue'
+import Services from '../components/Services.vue'
 
 const requireAuth = (to, from, next) => {
   if (localStorage.getItem('isAuthenticated') === 'true') {

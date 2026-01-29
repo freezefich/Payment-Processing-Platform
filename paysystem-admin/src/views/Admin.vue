@@ -116,5 +116,6 @@ const handleLogout = () => {
 .main-content {
   background: #f5f6fa;
   min-height: 100vh;
+  padding: 24px;
 }
 </style>
