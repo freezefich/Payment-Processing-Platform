@@ -2,6 +2,10 @@ package kg.devcats.paysystemapi.service;
 
 import kg.devcats.paysystemapi.dto.request.PaymentRequest;
 import kg.devcats.paysystemapi.dto.response.PaymentResponse;
+import kg.devcats.paysystemapi.dto.response.PaymentStatusResponse;
+import kg.devcats.paysystemapi.entity.Client;
+import kg.devcats.paysystemapi.entity.Payment;
+import kg.devcats.paysystemapi.entity.ServiceEntity;
 import kg.devcats.paysystemapi.entity.*;
 import kg.devcats.paysystemapi.exception.BadRequestException;
 import kg.devcats.paysystemapi.dto.response.PaymentStatusResponse;
