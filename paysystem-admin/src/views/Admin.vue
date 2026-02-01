@@ -19,9 +19,9 @@ const userRole = computed(() => auth.userRole)
 const userInitial = computed(() => auth.userInitial)
 
 const menuItems = [
-  { title: 'Клиенты', value: 'clients', path: '/admin/clients', icon: 'mdi-account-multiple-outline' },
-  { title: 'Сервисы', value: 'services', path: '/admin/services', icon: 'mdi-apps' },
-  { title: 'Реквизиты', value: 'accounts', path: '/admin/accounts', icon: 'mdi-bank-outline' }
+  { title: 'Клиенты', value: 'clients', path: '/admin/clients' },
+  { title: 'Сервисы', value: 'services', path: '/admin/services' },
+  { title: 'Реквизиты', value: 'accounts', path: '/admin/accounts' }
 ]
 
 const activeSection = computed(() => {
