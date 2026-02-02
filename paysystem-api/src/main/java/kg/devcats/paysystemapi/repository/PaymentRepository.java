@@ -9,6 +9,5 @@ import java.util.Optional;
 
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
-    @Query("SELECT p FROM Payment p WHERE p.id = :id")
-    Optional<Payment> findPaymentById(@Param("id") Long id);
+    Optional<Payment>findByIdAndRemovedAtIsNull(@Param("id") Long id);
 }

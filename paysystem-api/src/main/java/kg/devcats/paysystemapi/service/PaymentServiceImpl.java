@@ -46,7 +46,7 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     public PaymentStatusResponse getPaymentStatus(Long paymentId) {
-        Payment payment = paymentRepository.findPaymentById(paymentId)
+        Payment payment = paymentRepository.findByIdAndRemovedAtIsNull(paymentId)
                 .orElseThrow(() -> new EntityNotFoundException("Payment not found with id: " + paymentId));
         return new PaymentStatusResponse(payment.getId(), payment.getStatus());
     }
