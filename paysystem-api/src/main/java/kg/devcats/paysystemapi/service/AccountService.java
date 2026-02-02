@@ -1,11 +1,9 @@
 package kg.devcats.paysystemapi.service;
 
 import kg.devcats.paysystemapi.dto.response.AccountResponse;
-
-import java.util.List;
+import org.springframework.data.domain.Page;
 
 public interface AccountService {
-
-  List<AccountResponse> getAllAccounts();
-
+  Page<AccountResponse> findAllRemovedAtIsNull(int page, int size);
 }
+

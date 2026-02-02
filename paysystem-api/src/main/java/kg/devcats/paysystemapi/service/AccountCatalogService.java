@@ -4,9 +4,12 @@ import kg.devcats.paysystemapi.dto.response.AccountResponse;
 import kg.devcats.paysystemapi.entity.Account;
 import kg.devcats.paysystemapi.mapper.AccountMapper;
 import kg.devcats.paysystemapi.repository.AccountRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AccountCatalogService implements AccountService {
@@ -20,8 +23,14 @@ public class AccountCatalogService implements AccountService {
   }
 
   @Override
-  public List<AccountResponse> getAllAccounts() {
-    List<Account> accountList = accountRepository.findAll();
-    return accountMapper.toResponseList(accountList);
+  @Transactional(readOnly = true)
+  public Page<AccountResponse> findAllRemovedAtIsNull(int page, int size) {
+    int safeSize = Math.min(Math.max(size, 1), 100);
+    Pageable pageable = PageRequest.of(page, safeSize, Sort.by(Sort.Direction.DESC, "id"));
+
+    Page<Account> accounts = accountRepository.findAllByRemovedAtIsNull(pageable);
+
+    return accounts.map(accountMapper::toResponse);
   }
 }
+
