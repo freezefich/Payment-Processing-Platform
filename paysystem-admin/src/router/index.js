@@ -3,6 +3,8 @@ import Login from '../views/Login.vue'
 import Admin from '../views/Admin.vue'
 import Accounts from '../components/Accounts.vue'
 import Services from '../components/Services.vue'
+import Clients from '../components/Clients.vue'
+
 
 const requireAuth = (to, from, next) => {
   if (localStorage.getItem('isAuthenticated') === 'true') {
@@ -39,6 +41,11 @@ const routes = [
         path: 'accounts',
         name: 'AdminAccounts',
         component: Accounts
+      },
+      {
+        path: 'clients',
+        name: 'AdminClients',
+        component: Clients
       }
     ],
   },
