@@ -9,7 +9,7 @@ public record PaymentStatusResponse(
         @JsonProperty("payment_id")
         Long paymentId,
 
-        @JsonProperty("status")
+        @JsonProperty("payment_status")
         PaymentStatus status
 ) {
 
