@@ -4,5 +4,5 @@ public enum PaymentStatus {
     CREATED,
     IN_PROGRESS,
     SUCCESS,
-    FAILED
+    NOT_FOUND, FAILED
 }

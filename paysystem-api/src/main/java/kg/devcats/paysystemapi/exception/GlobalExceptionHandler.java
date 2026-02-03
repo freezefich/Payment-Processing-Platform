@@ -3,6 +3,8 @@ package kg.devcats.paysystemapi.exception;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import kg.devcats.paysystemapi.dto.ErrorResponse;
+import kg.devcats.paysystemapi.dto.response.PaymentStatusResponse;
+import kg.devcats.paysystemapi.entity.PaymentStatus;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
