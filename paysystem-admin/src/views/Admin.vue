@@ -1,17 +1,28 @@
 <script setup>
-import { onMounted, computed, ref } from 'vue'
+import { onMounted, computed, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth.store'
 
 const router = useRouter()
 const route = useRoute()
-
-const DRAWER_WIDTH = 260
-
 const auth = useAuthStore()
 
+const DRAWER_WIDTH = 260
+const RAIL_WIDTH = 72
+const collapsed = ref(false)
+
+const toggleDrawer = () => {
+  collapsed.value = !collapsed.value
+}
+
 onMounted(() => {
+  const saved = localStorage.getItem('admin_drawer_collapsed')
+  if (saved != null) collapsed.value = saved === '1'
   if (!auth.user) auth.initMock()
+})
+
+watch(collapsed, (v) => {
+  localStorage.setItem('admin_drawer_collapsed', v ? '1' : '0')
 })
 
 const userName = computed(() => auth.userName)
@@ -53,20 +64,14 @@ const handleLogout = () => {
         </div>
 
         <div class="topbar-right">
-          <v-chip
-              size="small"
-              variant="tonal"
-              class="role-chip d-none d-md-inline-flex"
-          >
+          <v-chip size="small" variant="tonal" class="role-chip d-none d-md-inline-flex">
             Role: {{ userRole }}
           </v-chip>
 
           <div class="topbar-sep"></div>
 
           <div class="user-box">
-            <div class="user-hello">
-              {{ userName }}
-            </div>
+            <div class="user-hello">{{ userName }}</div>
 
             <v-menu location="bottom end" offset="8">
               <template #activator="{ props }">
@@ -75,43 +80,55 @@ const handleLogout = () => {
                 </v-avatar>
               </template>
 
-              <v-list
-                  class="user-menu"
-                  density="compact"
-                  min-width="180"
-              >
-                <v-list-item
-                    class="user-menu-item"
-                    prepend-icon="mdi-account-outline"
-                    title="Профиль"
-                />
-
+              <v-list class="user-menu" density="compact" min-width="180">
+                <v-list-item class="user-menu-item" title="Профиль" />
                 <v-divider />
-
-                <v-list-item
-                    class="user-menu-item user-menu-logout"
-                    prepend-icon="mdi-logout"
-                    title="Выйти"
-                    @click="handleLogout"
-                />
+                <v-list-item class="user-menu-item user-menu-logout" title="Выйти" @click="handleLogout" />
               </v-list>
             </v-menu>
-
           </div>
         </div>
       </div>
     </v-app-bar>
 
-
     <v-navigation-drawer
         app
         permanent
-        :width="DRAWER_WIDTH"
         class="drawer"
+        :width="DRAWER_WIDTH"
+        :rail="collapsed"
+        :rail-width="RAIL_WIDTH"
     >
       <div class="drawer-header">
-        <p class="brand-title-left">PaySystem</p>
-        <p class="brand-subtitle">Админ панель</p>
+        <div class="drawer-header-row">
+          <div class="drawer-titles" v-if="!collapsed">
+            <p class="brand-title-left">PaySystem</p>
+            <p class="brand-subtitle">Админ панель</p>
+          </div>
+
+          <v-btn
+              icon
+              size="x-small"
+              class="drawer-toggle"
+              elevation="2"
+              @click="toggleDrawer"
+          >
+            <svg
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                style="transition: transform 0.3s ease"
+                :style="{ transform: collapsed ? 'rotate(180deg)' : 'rotate(0deg)' }"
+            >
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </v-btn>
+        </div>
       </div>
 
       <v-divider class="my-3 divider" />
@@ -126,14 +143,11 @@ const handleLogout = () => {
             class="nav-item"
             @click="handleMenuClick(item.path)"
         >
-          <template #prepend>
-            <v-icon :icon="item.icon" />
-          </template>
-
-          <v-list-item-title>{{ item.title }}</v-list-item-title>
+          <v-list-item-title>
+            {{ collapsed ? item.title.charAt(0) : item.title }}
+          </v-list-item-title>
         </v-list-item>
       </v-list>
-
     </v-navigation-drawer>
 
     <v-main class="main-content">
@@ -160,15 +174,12 @@ const handleLogout = () => {
   justify-content: space-between;
 }
 
-.topbar-left,
-.topbar-right {
+.topbar-left, .topbar-right {
   display: flex;
   align-items: center;
 }
 
-.topbar-right {
-  gap: 12px;
-}
+.topbar-right { gap: 12px; }
 
 .brand {
   display: flex;
@@ -190,10 +201,6 @@ const handleLogout = () => {
   letter-spacing: 0.2px;
 }
 
-.role-chip {
-  color: rgba(234, 240, 246, 0.92);
-}
-
 .topbar-sep {
   width: 1px;
   height: 22px;
@@ -206,10 +213,7 @@ const handleLogout = () => {
   gap: 10px;
 }
 
-.user-hello {
-  font-weight: 600;
-  color: rgba(234, 240, 246, 0.95);
-}
+.user-hello { font-weight: 600; }
 
 .user-avatar {
   background: #6d5efc;
@@ -224,10 +228,16 @@ const handleLogout = () => {
 .drawer {
   background: #0f1f3a;
   color: #e5e7eb;
+  overflow: visible !important;
+}
+
+.drawer :deep(.v-navigation-drawer__content) {
+  overflow: visible !important;
 }
 
 .drawer-header {
   padding: 24px 20px 12px;
+  position: relative;
 }
 
 .brand-title-left {
@@ -243,33 +253,19 @@ const handleLogout = () => {
   font-size: 13px;
 }
 
-.divider {
-  border-color: rgba(255, 255, 255, 0.08);
-}
+.divider { border-color: rgba(255, 255, 255, 0.08); }
 
-.nav-list {
-  padding: 0 10px;
-}
+.nav-list { padding: 0 10px; }
 
 .nav-item {
   color: #e5e7eb;
   margin: 4px 0;
-  position: relative;
 }
+
+.drawer--rail .nav-item { text-align: center; }
 
 .nav-item.v-list-item--active {
   background: rgba(255, 255, 255, 0.12);
-}
-
-.nav-item.v-list-item--active::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 8px;
-  bottom: 8px;
-  width: 4px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.9);
 }
 
 .main-content {
@@ -277,60 +273,36 @@ const handleLogout = () => {
   min-height: 100vh;
 }
 
-.content-wrapper {
-  padding: 24px;
-  box-sizing: border-box;
-}
+.content-wrapper { padding: 24px; }
 
 .content-container {
   max-width: 1280px;
   margin: 0 auto;
 }
 
-.user-menu {
-  padding: 4px 0;
-  border-radius: 10px;
+.drawer-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
 }
 
-.user-menu-item {
-  padding-left: 12px !important;
-  padding-right: 16px;
-  min-height: 40px;
-  font-weight: 500;
+.drawer-toggle {
+  position: absolute;
+  right: -14px;
+  top: 32px;
+  background: #0f1f3a !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  z-index: 100;
+  width: 28px !important;
+  height: 28px !important;
+  transition: all 0.3s ease;
 }
 
-.user-menu-item :deep(.v-list-item__content) {
-  padding-inline-start: 0;
+.drawer-toggle:hover {
+  background: #1a2b4a !important;
+  border-color: rgba(255, 255, 255, 0.5) !important;
 }
 
-.user-menu-item:hover {
-  background: rgba(0, 0, 0, 0.04);
-}
-
-.user-menu-logout {
-  color: #d32f2f;
-}
-
-.user-menu-logout:hover {
-  background: rgba(211, 47, 47, 0.08);
-}
-
-.user-menu-item :deep(.v-list-item) {
-  padding-inline-start: 0 !important;
-  padding-inline-end: 0 !important;
-}
-
-.user-menu-item :deep(.v-list-item__content) {
-  padding-inline-start: 0 !important;
-}
-
-.user-menu-item :deep(.v-list-item__prepend) {
-  padding-inline-start: 0 !important;
-  margin-inline-end: 10px !important;
-}
-
-.user-menu-item :deep(.v-list-item__spacer) {
-  width: 0 !important;
-}
-
+.user-menu-logout { color: #d32f2f; }
 </style>
