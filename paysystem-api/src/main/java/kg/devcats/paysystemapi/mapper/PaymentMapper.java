@@ -1,44 +1,29 @@
 package kg.devcats.paysystemapi.mapper;
-
-import jakarta.persistence.*;
 import kg.devcats.paysystemapi.dto.request.PaymentRequest;
 import kg.devcats.paysystemapi.dto.response.PaymentResponse;
 import kg.devcats.paysystemapi.entity.Client;
 import kg.devcats.paysystemapi.entity.Payment;
 import kg.devcats.paysystemapi.entity.PaymentStatus;
 import kg.devcats.paysystemapi.entity.ServiceEntity;
-import org.hibernate.annotations.CreationTimestamp;
-import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Service;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
-@Component
-public class PaymentMapper {
+@Mapper(componentModel = "spring", imports = java.time.LocalDateTime.class)
+public interface PaymentMapper {
 
-    public Payment mapToPaymentEntity(PaymentRequest paymentRequest, Client client, ServiceEntity service) {
-        Payment payment = new Payment();
-        payment.setClient(client);
-        payment.setService(service);
-        payment.setRequisite(paymentRequest.requisite());
-        payment.setAmount(paymentRequest.amount());
-        payment.setStatus(PaymentStatus.CREATED);
-        payment.setCreatedAt(LocalDateTime.now());
-        return payment;
-    }
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "client", source = "client")
+    @Mapping(target = "service", source = "service")
+    @Mapping(target = "requisite", source = "paymentRequest.requisite")
+    @Mapping(target = "amount", source = "paymentRequest.amount")
+    @Mapping(target = "status", source = "paymentStatus")
+    @Mapping(target = "createdAt", expression = "java(java.time.LocalDateTime.now())")
+    @Mapping(target = "finalizedAt", ignore = true)
+    @Mapping(target = "removedAt", ignore = true)
+    Payment mapToPayment(PaymentRequest paymentRequest, Client client, ServiceEntity service, PaymentStatus paymentStatus);
 
-    public PaymentResponse mapToPaymentResponse(Payment paymentEntity) {
-        PaymentResponse paymentResponse = new PaymentResponse(
-                paymentEntity.getId(),
-                paymentEntity.getClient().getId(),
-                paymentEntity.getService().getId(),
-                paymentEntity.getRequisite(),
-                paymentEntity.getAmount(),
-                paymentEntity.getStatus(),
-                paymentEntity.getCreatedAt(),
-                paymentEntity.getFinalizedAt()
-                );
-        return paymentResponse;
-    }
+    @Mapping(target = "clientId", source = "client.id")
+    @Mapping(target = "serviceId", source = "service.id")
+    PaymentResponse mapToPaymentResponse(Payment payment);
 }

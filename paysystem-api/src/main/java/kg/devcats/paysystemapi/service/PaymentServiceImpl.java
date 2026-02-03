@@ -2,8 +2,10 @@ package kg.devcats.paysystemapi.service;
 
 import kg.devcats.paysystemapi.dto.request.PaymentRequest;
 import kg.devcats.paysystemapi.dto.response.PaymentResponse;
+import kg.devcats.paysystemapi.dto.response.PaymentStatusResponse;
 import kg.devcats.paysystemapi.entity.Client;
 import kg.devcats.paysystemapi.entity.Payment;
+import kg.devcats.paysystemapi.entity.PaymentStatus;
 import kg.devcats.paysystemapi.entity.ServiceEntity;
 import kg.devcats.paysystemapi.exception.EntityNotFoundException;
 import kg.devcats.paysystemapi.mapper.PaymentMapper;
@@ -33,13 +35,21 @@ public class PaymentServiceImpl implements PaymentService {
         ServiceEntity serviceEntity = serviceEntityRepository.findById(payment.serviceId())
                 .orElseThrow(() -> new EntityNotFoundException("Service not found"));
 
-        Payment paymentEntity = paymentMapper.mapToPaymentEntity(
+        Payment paymentEntity = paymentMapper.mapToPayment(
                 payment,
                 client,
-                serviceEntity
+                serviceEntity,
+                PaymentStatus.CREATED
         );
         Payment saved = paymentRepository.save(paymentEntity);
 
         return paymentMapper.mapToPaymentResponse(saved);
+    }
+
+    @Override
+    public PaymentStatusResponse getPaymentStatus(Long paymentId) {
+        Payment payment = paymentRepository.findByIdAndRemovedAtIsNull(paymentId)
+                .orElseThrow(() -> new EntityNotFoundException("Payment not found with id: " + paymentId));
+        return new PaymentStatusResponse(payment.getId(), payment.getStatus());
     }
 }
