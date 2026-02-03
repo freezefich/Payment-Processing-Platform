@@ -9,6 +9,8 @@ import java.util.List;
 @Repository
 public interface ServiceRepository extends JpaRepository<ServiceEntity, Long> {
 
+
+
     List<ServiceEntity> findAllByEnabledTrue();
 
     boolean existsByServiceCode(String serviceCode);
