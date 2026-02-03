@@ -46,7 +46,7 @@ public class User {
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<UserRole> userRoles = new HashSet<>();
-    
+
     public void addRole(Role role) {
         UserRole userRole = new UserRole();
         userRole.setUser(this);
