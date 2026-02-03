@@ -9,9 +9,7 @@ import java.util.List;
 @Repository
 public interface ServiceRepository extends JpaRepository<ServiceEntity, Long> {
 
-    // Найти все сервисы, где enabled = true
     List<ServiceEntity> findAllByEnabledTrue();
 
-    // Проверка существования по коду
     boolean existsByServiceCode(String serviceCode);
 }
