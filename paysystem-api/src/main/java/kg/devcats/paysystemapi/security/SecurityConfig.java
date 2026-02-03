@@ -28,7 +28,7 @@ public class SecurityConfig {
 		http
 			.csrf(AbstractHttpConfigurer::disable)
 			.authorizeHttpRequests((requests) -> requests
-				.requestMatchers("/api/auth/**", "/api/public/**").permitAll()
+				.requestMatchers("/api/auth/**", "/api/public/**", "/api/payment/**").permitAll()
 				.anyRequest().authenticated()
 			)
 			.sessionManagement(session -> session
