@@ -50,11 +50,6 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     @Transactional
     public PaymentResponse createPayment(PaymentRequest payment) {
-        paymentRepository.findByIdempotencyKey(payment.idempotencyKey())
-                .ifPresent(existing -> {
-                    throw new BadRequestException("Payment with idempotencyKey already exists: " + payment.idempotencyKey());
-                });
-
         Client client = clientRepository.findById(payment.clientId())
                 .orElseThrow(() -> new EntityNotFoundException("Client not found"));
 
@@ -63,6 +58,7 @@ public class PaymentServiceImpl implements PaymentService {
 
         Payment paymentEntity = paymentMapper.mapToPayment(payment, client, serviceEntity, PaymentStatus.CREATED);
         Payment saved = paymentRepository.save(paymentEntity);
+
         return paymentMapper.mapToPaymentResponse(saved);
     }
 
@@ -96,18 +92,22 @@ public class PaymentServiceImpl implements PaymentService {
             if (client.getRemovedAt() != null) {
                 throw new EntityNotFoundException("Client: " + client.getId());
             }
+
             if (client.isBlocked()) {
                 throw new BadRequestException("Client is blocked");
             }
+
             if (service.getRemovedAt() != null) {
                 throw new EntityNotFoundException("Service: " + service.getId());
             }
+
             if (!service.isEnabled()) {
                 throw new BadRequestException("Service is disabled");
             }
 
             Account account = accountRepository.findByServiceAndRequisiteWithLock(service.getId(), requisite)
                     .orElseThrow(() -> new EntityNotFoundException("Account not found"));
+
             if (!account.isEnabled()) {
                 throw new BadRequestException("Account is disabled");
             }
@@ -135,16 +135,13 @@ public class PaymentServiceImpl implements PaymentService {
         } catch (BadRequestException | EntityNotFoundException e) {
             log.error("Payment {} failed: {}", paymentId, e.getMessage());
             systemLogService.error("PAYMENT_PROCESS", "Payment " + paymentId + " failed: " + e.getMessage(), e);
-
             payment.setStatus(PaymentStatus.FAILED);
             payment.setFinalizedAt(LocalDateTime.now());
             paymentRepository.save(payment);
             throw e;
-
         } catch (Exception e) {
             log.error("Payment {} system error", paymentId);
             systemLogService.error("PAYMENT_PROCESS", "Payment " + paymentId + " system error", e);
-
             payment.setStatus(PaymentStatus.FAILED);
             payment.setFinalizedAt(LocalDateTime.now());
             paymentRepository.save(payment);
@@ -158,6 +155,7 @@ public class PaymentServiceImpl implements PaymentService {
     public PaymentStatusResponse getPaymentStatus(Long paymentId) {
         Payment payment = paymentRepository.findByIdAndRemovedAtIsNull(paymentId)
                 .orElseThrow(() -> new EntityNotFoundException("Payment not found with id: " + paymentId));
+
         return new PaymentStatusResponse(payment.getId(), payment.getStatus());
     }
 }
