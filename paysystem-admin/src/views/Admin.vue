@@ -57,9 +57,8 @@ const handleLogout = () => {
         <div class="topbar-left">
           <div class="brand">
             <div class="brand-logo">
-              <v-icon icon="mdi-square-rounded" size="16" />
+              <span class="logo-placeholder">LOGO</span>
             </div>
-            <div class="brand-title">Payment System</div>
           </div>
         </div>
 
@@ -184,21 +183,24 @@ const handleLogout = () => {
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
 }
 
 .brand-logo {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  display: grid;
-  place-items: center;
-  background: rgba(255, 255, 255, 0.08);
+  width: 54px;
+  height: 30px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px dashed rgba(255, 255, 255, 0.2);
 }
 
-.brand-title {
+.logo-placeholder {
+  font-size: 10px;
   font-weight: 800;
-  letter-spacing: 0.2px;
+  letter-spacing: 1px;
+  color: rgba(255, 255, 255, 0.4);
 }
 
 .topbar-sep {
