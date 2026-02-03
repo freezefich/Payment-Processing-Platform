@@ -10,5 +10,4 @@ public interface PaymentService {
     PaymentStatusResponse getPaymentStatus(Long paymentId);
     PaymentResponse processPayment(Long paymentId);
 
-    PaymentStatusResponse getPaymentStatus(Long paymentId);
 }
