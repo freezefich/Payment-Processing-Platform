@@ -31,5 +31,8 @@ public record PaymentResponse(
         LocalDateTime createdAt,
 
         @JsonProperty("payment_finalized_at")
-        LocalDateTime finalizedAt
+        LocalDateTime finalizedAt,
+
+        @JsonProperty("payment_removed_at")
+        LocalDateTime removedAt
 ) {}
