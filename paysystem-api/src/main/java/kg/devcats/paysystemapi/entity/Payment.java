@@ -45,7 +45,7 @@ public class Payment {
 
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal amount;
-
+    
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private PaymentStatus status;

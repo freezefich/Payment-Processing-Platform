@@ -1,4 +1,5 @@
 package kg.devcats.paysystemapi.mapper;
+
 import kg.devcats.paysystemapi.dto.request.PaymentRequest;
 import kg.devcats.paysystemapi.dto.response.PaymentResponse;
 import kg.devcats.paysystemapi.entity.Client;
@@ -7,7 +8,6 @@ import kg.devcats.paysystemapi.entity.PaymentStatus;
 import kg.devcats.paysystemapi.entity.ServiceEntity;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
-
 
 @Mapper(componentModel = "spring", imports = java.time.LocalDateTime.class)
 public interface PaymentMapper {

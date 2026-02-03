@@ -8,4 +8,6 @@ public interface PaymentService {
     PaymentResponse createPayment(PaymentRequest payment);
 
     PaymentStatusResponse getPaymentStatus(Long paymentId);
+    PaymentResponse processPayment(Long paymentId);
+
 }
