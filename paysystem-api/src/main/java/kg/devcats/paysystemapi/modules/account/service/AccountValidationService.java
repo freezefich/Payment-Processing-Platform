@@ -23,20 +23,19 @@ public class AccountValidationService {
                 .findByService_IdAndRequisiteAndRemovedAtIsNull(req.getServiceId(), req.getRequisite());
 
         if (accountOpt.isEmpty()) {
-            return ValidateAccountResponse.builder()
-                    .exists(false)
-                    .requisite(req.getRequisite())
-                    .message("Реквизит не найден")
-                    .build();
+            return new ValidateAccountResponse(
+                false,
+                req.getRequisite(),
+                message("Реквизит не найден"));
         }
 
         Account account = accountOpt.get();
 
-        return ValidateAccountResponse.builder()
-                .exists(true)
-                .requisite(account.getRequisite())
-                .fullName(account.getFullName())
-                .message("Реквизит найден")
-                .build();
+        return new ValidateAccountResponse (
+            true,
+            account.getRequisite(),
+            account.getFullName(),
+            message("Реквизит найден"));
+
     }
 }

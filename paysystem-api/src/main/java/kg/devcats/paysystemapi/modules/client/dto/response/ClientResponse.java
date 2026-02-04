@@ -1,24 +1,31 @@
 package kg.devcats.paysystemapi.modules.client.dto.response;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-@Data
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
-public class ClientResponse {
+public record ClientResponse(
+    @JsonProperty("client_id")
+    Long id,
 
-    private Long id;
-    private String name;
-    private String username;
-    private BigDecimal balance;
-    private Boolean isBlocked;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+    @JsonProperty("client_name")
+    String name,
+
+    @JsonProperty("client_username")
+    String username,
+
+    @JsonProperty("client_balance")
+    BigDecimal balance,
+
+    @JsonProperty("client_isBlocked")
+    Boolean isBlocked,
+
+    @JsonProperty("client_createdAt")
+    LocalDateTime createdAt,
+
+    @JsonProperty("client_updatedAt")
+    LocalDateTime updatedAt
+) {
+
 }
