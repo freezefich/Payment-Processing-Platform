@@ -30,9 +30,27 @@ const userRole = computed(() => auth.userRole)
 const userInitial = computed(() => auth.userInitial)
 
 const menuItems = [
-  { title: 'Клиенты', value: 'clients', path: '/admin/clients' },
-  { title: 'Сервисы', value: 'services', path: '/admin/services' },
-  { title: 'Реквизиты', value: 'accounts', path: '/admin/accounts' }
+  {
+    title: 'Клиенты',
+    value: 'clients',
+    path: '/admin/clients',
+    icon: 'mdi-account-group',
+    badge: 10
+  },
+  {
+    title: 'Сервисы',
+    value: 'services',
+    path: '/admin/services',
+    icon: 'mdi-cog',
+    badge: 7
+  },
+  {
+    title: 'Реквизиты',
+    value: 'accounts',
+    path: '/admin/accounts',
+    icon: 'mdi-credit-card',
+    badge: 10
+  }
 ]
 
 const activeSection = computed(() => {
@@ -56,15 +74,13 @@ const handleLogout = () => {
       <div class="topbar">
         <div class="topbar-left">
           <div class="brand">
-            <div class="brand-logo">
-              <span class="logo-placeholder">LOGO</span>
-            </div>
+            <v-icon color="white" size="40" class="logo-icon">mdi-bank-transfer</v-icon>
           </div>
         </div>
 
         <div class="topbar-right">
-          <v-chip size="small" variant="tonal" class="role-chip d-none d-md-inline-flex">
-            Role: {{ userRole }}
+          <v-chip size="small" variant="tonal" class="role-chip d-none d-md-inline-flex" prepend-icon="mdi-shield-account">
+            {{ userRole }}
           </v-chip>
 
           <div class="topbar-sep"></div>
@@ -80,9 +96,20 @@ const handleLogout = () => {
               </template>
 
               <v-list class="user-menu" density="compact" min-width="180">
-                <v-list-item class="user-menu-item" title="Профиль" />
+                <v-list-item class="user-menu-item" prepend-icon="mdi-account-circle">
+                  <v-list-item-title>Профиль</v-list-item-title>
+                </v-list-item>
+                <v-list-item class="user-menu-item" prepend-icon="mdi-cog">
+                  <v-list-item-title>Настройки</v-list-item-title>
+                </v-list-item>
                 <v-divider />
-                <v-list-item class="user-menu-item user-menu-logout" title="Выйти" @click="handleLogout" />
+                <v-list-item
+                    class="user-menu-item user-menu-logout"
+                    prepend-icon="mdi-logout"
+                    @click="handleLogout"
+                >
+                  <v-list-item-title>Выйти</v-list-item-title>
+                </v-list-item>
               </v-list>
             </v-menu>
           </div>
@@ -112,20 +139,9 @@ const handleLogout = () => {
               elevation="2"
               @click="toggleDrawer"
           >
-            <svg
-                viewBox="0 0 24 24"
-                width="16"
-                height="16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="3"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                style="transition: transform 0.3s ease"
-                :style="{ transform: collapsed ? 'rotate(180deg)' : 'rotate(0deg)' }"
-            >
-              <polyline points="15 18 9 12 15 6"></polyline>
-            </svg>
+            <v-icon size="16">
+              {{ collapsed ? 'mdi-chevron-right' : 'mdi-chevron-left' }}
+            </v-icon>
           </v-btn>
         </div>
       </div>
@@ -138,15 +154,29 @@ const handleLogout = () => {
             :key="item.value"
             :value="item.value"
             :active="activeSection === item.value"
+            :prepend-icon="item.icon"
             rounded="lg"
             class="nav-item"
             @click="handleMenuClick(item.path)"
         >
-          <v-list-item-title>
-            {{ collapsed ? item.title.charAt(0) : item.title }}
+          <template #append v-if="!collapsed">
+            <v-badge :content="item.badge" color="primary" inline />
+          </template>
+          <v-list-item-title v-if="!collapsed">
+            {{ item.title }}
           </v-list-item-title>
         </v-list-item>
       </v-list>
+
+      <template #append>
+        <div class="drawer-footer" v-if="!collapsed">
+          <v-divider class="divider mb-3" />
+          <div class="footer-info">
+            <v-icon size="16" class="mr-2">mdi-information-outline</v-icon>
+            <span class="footer-text">Версия 1.0.0</span>
+          </div>
+        </div>
+      </template>
     </v-navigation-drawer>
 
     <v-main class="main-content">
@@ -183,24 +213,17 @@ const handleLogout = () => {
 .brand {
   display: flex;
   align-items: center;
+  padding: 8px 0;
 }
 
-.brand-logo {
-  width: 54px;
-  height: 30px;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px dashed rgba(255, 255, 255, 0.2);
+.logo-icon {
+  cursor: pointer;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.logo-placeholder {
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 1px;
-  color: rgba(255, 255, 255, 0.4);
+.logo-icon:hover {
+  transform: scale(1.15) rotate(5deg);
+  opacity: 0.9;
 }
 
 .topbar-sep {
@@ -220,6 +243,11 @@ const handleLogout = () => {
 .user-avatar {
   background: #6d5efc;
   cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.user-avatar:hover {
+  transform: scale(1.1);
 }
 
 .user-initial {
@@ -262,12 +290,17 @@ const handleLogout = () => {
 .nav-item {
   color: #e5e7eb;
   margin: 4px 0;
+  transition: all 0.3s ease;
 }
 
-.drawer--rail .nav-item { text-align: center; }
+.nav-item:hover {
+  transform: translateX(8px);
+  background: rgba(255, 255, 255, 0.05);
+}
 
 .nav-item.v-list-item--active {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(109, 94, 252, 0.25);
+  transform: translateX(4px);
 }
 
 .main-content {
@@ -280,6 +313,18 @@ const handleLogout = () => {
 .content-container {
   max-width: 1280px;
   margin: 0 auto;
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .drawer-header-row {
@@ -307,4 +352,19 @@ const handleLogout = () => {
 }
 
 .user-menu-logout { color: #d32f2f; }
+
+.drawer-footer {
+  padding: 16px 20px;
+}
+
+.footer-info {
+  display: flex;
+  align-items: center;
+  color: #b3c1d1;
+  font-size: 12px;
+}
+
+.footer-text {
+  opacity: 0.7;
+}
 </style>
