@@ -1,0 +1,93 @@
+package kg.devcats.paysystemapi.config.security.filters;
+
+import com.auth0.jwt.JWT;
+import com.auth0.jwt.algorithms.Algorithm;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
+import java.io.IOException;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
+
+import static org.springframework.util.MimeTypeUtils.APPLICATION_JSON_VALUE;
+
+public class CustomAuthenticationFilter extends UsernamePasswordAuthenticationFilter {
+
+    private final String secret;
+    private static final long ACCESS_TTL_MS = 10L * 60 * 1000;
+    private static final long REFRESH_TTL_MS = 7L * 24 * 60 * 60 * 1000;
+
+    public CustomAuthenticationFilter(AuthenticationConfiguration authenticationConfiguration, String secret) throws Exception {
+        this.secret = secret;
+        setAuthenticationManager(authenticationConfiguration.getAuthenticationManager());
+    }
+
+    @Override
+    public Authentication attemptAuthentication(HttpServletRequest request, HttpServletResponse response) throws AuthenticationException {
+        String username = request.getParameter("username");
+        String password = request.getParameter("password");
+
+        UsernamePasswordAuthenticationToken token = new UsernamePasswordAuthenticationToken(username, password);
+        return this.getAuthenticationManager().authenticate(token);
+    }
+
+    @Override
+    protected void successfulAuthentication(HttpServletRequest request,
+                                            HttpServletResponse response,
+                                            FilterChain chain,
+                                            Authentication authentication) throws IOException, ServletException {
+
+        UserDetails user = (UserDetails) authentication.getPrincipal();
+        Algorithm algorithm = Algorithm.HMAC256(secret.getBytes());
+        Date now = new Date();
+
+        String accessToken = JWT.create()
+                .withSubject(user.getUsername())
+                .withIssuedAt(now)
+                .withExpiresAt(new Date(now.getTime() + ACCESS_TTL_MS))
+                .withIssuer(request.getRequestURL().toString())
+                .withClaim("type", "access")
+                .sign(algorithm);
+
+        String refreshToken = JWT.create()
+                .withSubject(user.getUsername())
+                .withIssuedAt(now)
+                .withExpiresAt(new Date(now.getTime() + REFRESH_TTL_MS))
+                .withIssuer(request.getRequestURL().toString())
+                .withClaim("type", "refresh")
+                .sign(algorithm);
+
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("accessToken", accessToken);
+        payload.put("refreshToken", refreshToken);
+        payload.put("expiresInSeconds", ACCESS_TTL_MS / 1000);
+
+        response.setStatus(HttpStatus.OK.value());
+        response.setContentType(APPLICATION_JSON_VALUE);
+        new ObjectMapper().writeValue(response.getOutputStream(), payload);
+    }
+
+    @Override
+    protected void unsuccessfulAuthentication(HttpServletRequest request,
+                                              HttpServletResponse response,
+                                              AuthenticationException failed) throws IOException, ServletException {
+        Map<String, Object> error = new HashMap<>();
+        error.put("error", "Unauthorized");
+        error.put("message", failed.getMessage());
+
+        response.setStatus(HttpStatus.UNAUTHORIZED.value());
+        response.setContentType(APPLICATION_JSON_VALUE);
+        new ObjectMapper().writeValue(response.getOutputStream(), error);
+    }
+}
