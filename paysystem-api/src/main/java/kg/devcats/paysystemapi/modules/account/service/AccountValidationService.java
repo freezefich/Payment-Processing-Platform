@@ -17,16 +17,17 @@ public class AccountValidationService {
         this.accountRepo = accountRepo;
     }
 
-    public ValidateAccountResponse validate(ValidateAccountRequest req) {
+    public ValidateAccountResponse validate(ValidateAccountRequest request) {
 
         Optional<Account> accountOpt = accountRepo
-                .findByService_IdAndRequisiteAndRemovedAtIsNull(req.getServiceId(), req.getRequisite());
+                .findByService_IdAndRequisiteAndRemovedAtIsNull(request.serviceId(), request.requisite());
 
         if (accountOpt.isEmpty()) {
             return new ValidateAccountResponse(
                 false,
-                req.getRequisite(),
-                message("Реквизит не найден"));
+                request.requisite(),
+                null,
+                "Requisite not found");
         }
 
         Account account = accountOpt.get();
@@ -35,7 +36,6 @@ public class AccountValidationService {
             true,
             account.getRequisite(),
             account.getFullName(),
-            message("Реквизит найден"));
-
+            "Requisite valid");
     }
 }

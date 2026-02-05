@@ -6,11 +6,11 @@ import jakarta.validation.constraints.NotNull;
 
 public record ValidateAccountRequest(
 
-    @JsonProperty("account_validation_serviceId")
+    @JsonProperty("account_serviceId")
     @NotNull(message = "serviceId mandatory")
-    Long serviceId;
+    Long serviceId,
 
-    @JsonProperty("account_validation_requisite")
+    @JsonProperty("account_requisite")
     @NotBlank(message = "requisite mandatory")
-    String serviceRequisite;
+    String requisite
 ){}
