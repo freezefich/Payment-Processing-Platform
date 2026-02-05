@@ -1,6 +1,7 @@
 package kg.devcats.paysystemapi.modules.service.service;
 
 import kg.devcats.paysystemapi.modules.service.dto.response.ServiceResponse;
+import kg.devcats.paysystemapi.modules.service.mapper.ServiceMapper;
 import kg.devcats.paysystemapi.persistence.entity.ServiceEntity;
 import kg.devcats.paysystemapi.persistence.repository.ServiceRepository;
 import lombok.RequiredArgsConstructor;
@@ -14,20 +15,15 @@ import java.util.stream.Collectors;
 public class ServiceCatalogManagementService implements ServiceCatalogService {
 
     private final ServiceRepository serviceRepository;
+    private final ServiceMapper serviceMapper;
 
     @Override
     public List<ServiceResponse> getAllServices() {
         List<ServiceEntity> services = serviceRepository.findAllByEnabledTrue();
 
         return services.stream()
-                .map(this::mapToResponse)
+                .map(serviceMapper::toResponse)
                 .collect(Collectors.toList());
     }
 
-    private ServiceResponse mapToResponse(ServiceEntity entity) {
-        return ServiceResponse.builder()
-                .id(entity.getId())
-                .name(entity.getName())
-                .build();
-    }
 }
