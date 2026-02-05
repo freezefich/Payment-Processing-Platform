@@ -1,18 +1,18 @@
 package kg.devcats.paysystemapi.modules.account.dto.response;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
-@Data
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
-public class ValidateAccountResponse {
+public record ValidateAccountResponse(
+    @JsonProperty("account_validation_exists")
+    Boolean exists,
 
-    private Boolean exists;
-    private String requisite;
-    private String fullName;
-    private String message;
+    @JsonProperty("account_validation_requisite")
+    String requisite,
+
+    @JsonProperty("account_validation_fullName")
+    String fullName,
+
+    @JsonProperty("account_validation_message")
+    String message
+) {
 }
