@@ -44,11 +44,11 @@ const handleRefresh = () => {
 <template>
   <div class="content-shell">
     <div class="content-header">
-      <div class="header-with-icon">
+      <div class="d-flex align-center ga-3">
         <v-icon size="32" color="#6d5efc">mdi-cog</v-icon>
         <h1>Сервисы</h1>
       </div>
-      <div class="header-actions">
+      <div class="d-flex ga-2">
         <v-btn icon variant="text" :loading="loading" @click="handleRefresh">
           <v-icon>mdi-refresh</v-icon>
         </v-btn>
@@ -94,7 +94,7 @@ const handleRefresh = () => {
           </template>
 
           <template #item.removedat="{ value }">
-            <div v-if="value" class="date-cell" style="color: #d32f2f;">
+            <div v-if="value" class="date-cell removed">
               <v-icon size="16" class="mr-1">mdi-calendar-remove</v-icon>
               {{ formatDate(value) }}
             </div>
@@ -105,33 +105,3 @@ const handleRefresh = () => {
     </v-card>
   </div>
 </template>
-
-<style scoped>
-.content-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.header-with-icon {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.header-with-icon h1 {
-  margin: 0;
-}
-
-.header-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.date-cell {
-  display: flex;
-  align-items: center;
-}
-</style>

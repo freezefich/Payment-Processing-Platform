@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { VDataTable } from 'vuetify/components'
-import { useClientsStore } from "../stores/clients.store.js";
+import { useClientsStore } from "../stores/clients.store.js"
 
 const headers = [
   { title: 'ID', key: 'id', width: '80px', align: 'start' },
@@ -17,9 +17,7 @@ const loading = ref(false)
 
 const items = computed(() => clientStore.allClients)
 
-const statusLabel = (value) => {
-  return value ? 'Нет' : 'Да'
-}
+const statusLabel = (value) => value ? 'Нет' : 'Да'
 
 const handleRefresh = () => {
   loading.value = true
@@ -32,11 +30,11 @@ const handleRefresh = () => {
 <template>
   <div class="content-shell">
     <div class="content-header">
-      <div class="header-with-icon">
+      <div class="d-flex align-center ga-3">
         <v-icon size="32" color="#6d5efc">mdi-account-group</v-icon>
         <h1>Клиенты</h1>
       </div>
-      <div class="header-actions">
+      <div class="d-flex ga-2">
         <v-btn icon variant="text" :loading="loading" @click="handleRefresh">
           <v-icon>mdi-refresh</v-icon>
         </v-btn>
@@ -77,34 +75,3 @@ const handleRefresh = () => {
     </v-card>
   </div>
 </template>
-
-<style scoped>
-.content-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.header-with-icon {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.header-with-icon h1 {
-  margin: 0;
-}
-
-.header-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.balance-cell {
-  display: flex;
-  align-items: center;
-  font-weight: 600;
-}
-</style>

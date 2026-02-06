@@ -19,9 +19,7 @@ const loading = ref(false)
 
 const items = computed(() => accountStore.allAccounts)
 
-const statusLabel = (value) => {
-  return value ? 'Да' : 'Нет'
-}
+const statusLabel = (value) => value ? 'Да' : 'Нет'
 
 const handleRefresh = () => {
   loading.value = true
@@ -34,11 +32,11 @@ const handleRefresh = () => {
 <template>
   <div class="content-shell">
     <div class="content-header">
-      <div class="header-with-icon">
+      <div class="d-flex align-center ga-3">
         <v-icon size="32" color="#6d5efc">mdi-credit-card</v-icon>
         <h1>Реквизиты</h1>
       </div>
-      <div class="header-actions">
+      <div class="d-flex ga-2">
         <v-btn icon variant="text" :loading="loading" @click="handleRefresh">
           <v-icon>mdi-refresh</v-icon>
         </v-btn>
@@ -79,34 +77,3 @@ const handleRefresh = () => {
     </v-card>
   </div>
 </template>
-
-<style scoped>
-.content-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.header-with-icon {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.header-with-icon h1 {
-  margin: 0;
-}
-
-.header-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.balance-cell {
-  display: flex;
-  align-items: center;
-  font-weight: 600;
-}
-</style>
