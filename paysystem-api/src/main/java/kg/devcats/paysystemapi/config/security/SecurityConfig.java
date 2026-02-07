@@ -20,27 +20,29 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @EnableWebSecurity
 public class SecurityConfig {
 
-    private final AuthenticationConfiguration authenticationConfiguration;
-
     @Value("${jwt.secret}")
     private String secret;
 
-    public SecurityConfig(AuthenticationConfiguration authenticationConfiguration) {
-        this.authenticationConfiguration = authenticationConfiguration;
-    }
+    @Value("${jwt.access-ttl}")
+    private long accessTtlMs;
+
+    @Value("${jwt.refresh-ttl}")
+    private long refreshTtlMs;
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        AuthenticationManager authenticationManager = authenticationConfiguration.getAuthenticationManager();
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                                   AuthenticationManager authenticationManager) throws Exception {
 
-        CustomAuthenticationFilter authFilter = new CustomAuthenticationFilter(authenticationConfiguration, secret);
+        CustomAuthenticationFilter authFilter =
+                new CustomAuthenticationFilter(authenticationManager, secret, accessTtlMs, refreshTtlMs);
         authFilter.setFilterProcessesUrl("/api/auth/login");
 
-        CustomAuthorizationFilter authorizationFilter = new CustomAuthorizationFilter(secret);
+        CustomAuthorizationFilter authorizationFilter =
+                new CustomAuthorizationFilter(secret);
 
         http
                 .csrf(AbstractHttpConfigurer::disable)
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**", "/api/public/**").permitAll()
                         .anyRequest().authenticated()
