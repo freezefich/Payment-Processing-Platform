@@ -13,6 +13,14 @@ import java.time.OffsetDateTime;
 @Service
 public class PersistentSystemLogService implements SystemLogService {
 
+    private static final int MAX_ACTOR_LENGTH = 255;
+    private static final int MAX_MESSAGE_LENGTH = 500;
+    private static final int MAX_STACK_TRACE_LENGTH = 3000;
+    private static final int MAX_ERROR_MESSAGE_LENGTH = 500;
+    private static final int MAX_REQUEST_BODY_LENGTH = 2000;
+    private static final int MAX_RESPONSE_BODY_LENGTH = 2000;
+    private static final int MAX_REQUEST_URL_LENGTH = 500;
+
     private final SystemLogRepository repository;
 
     public PersistentSystemLogService(SystemLogRepository repository) {
@@ -72,20 +80,23 @@ public class PersistentSystemLogService implements SystemLogService {
 
 
     private void truncateFields(SystemLogEntity log) {
-        log.setActor(truncate(log.getActor(), 255));
-        log.setMessage(truncate(log.getMessage(), 500));
-        log.setStackTrace(truncate(log.getStackTrace(), 3000));
-        log.setErrorMessage(truncate(log.getErrorMessage(), 500));
-        log.setRequestBody(truncate(log.getRequestBody(), 2000));
-        log.setResponseBody(truncate(log.getResponseBody(), 2000));
-        log.setRequestUrl(truncate(log.getRequestUrl(), 500));
+        log.setActor(truncate(log.getActor(), MAX_ACTOR_LENGTH));
+        log.setMessage(truncate(log.getMessage(), MAX_MESSAGE_LENGTH));
+        log.setStackTrace(truncate(log.getStackTrace(), MAX_STACK_TRACE_LENGTH));
+        log.setErrorMessage(truncate(log.getErrorMessage(), MAX_ERROR_MESSAGE_LENGTH));
+        log.setRequestBody(truncate(log.getRequestBody(), MAX_REQUEST_BODY_LENGTH));
+        log.setResponseBody(truncate(log.getResponseBody(), MAX_RESPONSE_BODY_LENGTH));
+        log.setRequestUrl(truncate(log.getRequestUrl(), MAX_REQUEST_URL_LENGTH));
     }
 
     private String truncate(String text, int maxLength) {
-        if (text == null || text.length() <= maxLength) {
-            return text;
+        if (text == null || maxLength <= 0) {
+            return null;
         }
-        return text.substring(0, maxLength - 3) + "...";
+        if (text.length() > maxLength) {
+            return text.substring(0, maxLength);
+        }
+        return text;
     }
 
     private static String stackTrace(Throwable ex) {
