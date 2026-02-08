@@ -2,7 +2,6 @@ package kg.devcats.paysystemapi.common.service;
 
 import kg.devcats.paysystemapi.persistence.entity.SystemLogEntity;
 import kg.devcats.paysystemapi.persistence.repository.SystemLogRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,10 +11,21 @@ import java.io.StringWriter;
 import java.time.OffsetDateTime;
 
 @Service
-@RequiredArgsConstructor
 public class PersistentSystemLogService implements SystemLogService {
 
+    private static final int MAX_ACTOR_LENGTH = 255;
+    private static final int MAX_MESSAGE_LENGTH = 500;
+    private static final int MAX_STACK_TRACE_LENGTH = 3000;
+    private static final int MAX_ERROR_MESSAGE_LENGTH = 500;
+    private static final int MAX_REQUEST_BODY_LENGTH = 2000;
+    private static final int MAX_RESPONSE_BODY_LENGTH = 2000;
+    private static final int MAX_REQUEST_URL_LENGTH = 500;
+
     private final SystemLogRepository repository;
+
+    public PersistentSystemLogService(SystemLogRepository repository) {
+        this.repository = repository;
+    }
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -29,42 +39,64 @@ public class PersistentSystemLogService implements SystemLogService {
         if (log.getRequestTime() == null) {
             log.setRequestTime(OffsetDateTime.now());
         }
+        truncateFields(log);
         return repository.save(log);
     }
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void info(String operation, String message) {
-        repository.save(SystemLogEntity.builder()
-                .operation(operation)
-                .level("INFO")
-                .message(message)
-                .requestTime(OffsetDateTime.now())
-                .build());
+        persistLog(operation, "INFO", message, null, null);
     }
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void warn(String operation, String message) {
-        repository.save(SystemLogEntity.builder()
-                .operation(operation)
-                .level("WARN")
-                .message(message)
-                .requestTime(OffsetDateTime.now())
-                .build());
+        persistLog(operation, "WARN", message, null, null);
     }
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void error(String operation, String message, Throwable ex) {
-        repository.save(SystemLogEntity.builder()
-                .operation(operation)
-                .level("ERROR")
-                .message(message)
-                .errorMessage(ex != null ? ex.getMessage() : null)
-                .stackTrace(ex != null ? stackTrace(ex) : null)
-                .requestTime(OffsetDateTime.now())
-                .build());
+        persistLog(operation, "ERROR", message,
+            ex != null ? ex.getMessage() : null,
+            ex != null ? stackTrace(ex) : null);
+    }
+
+    private void persistLog(String operation, String level, String message,
+                            String errorMessage, String stackTrace) {
+        SystemLogEntity log = SystemLogEntity.builder()
+            .operation(operation)
+            .level(level)
+            .message(message)
+            .errorMessage(errorMessage)
+            .stackTrace(stackTrace)
+            .requestTime(OffsetDateTime.now())
+            .build();
+
+        truncateFields(log);
+        repository.save(log);
+    }
+
+
+    private void truncateFields(SystemLogEntity log) {
+        log.setActor(truncate(log.getActor(), MAX_ACTOR_LENGTH));
+        log.setMessage(truncate(log.getMessage(), MAX_MESSAGE_LENGTH));
+        log.setStackTrace(truncate(log.getStackTrace(), MAX_STACK_TRACE_LENGTH));
+        log.setErrorMessage(truncate(log.getErrorMessage(), MAX_ERROR_MESSAGE_LENGTH));
+        log.setRequestBody(truncate(log.getRequestBody(), MAX_REQUEST_BODY_LENGTH));
+        log.setResponseBody(truncate(log.getResponseBody(), MAX_RESPONSE_BODY_LENGTH));
+        log.setRequestUrl(truncate(log.getRequestUrl(), MAX_REQUEST_URL_LENGTH));
+    }
+
+    private String truncate(String text, int maxLength) {
+        if (text == null || maxLength <= 0) {
+            return null;
+        }
+        if (text.length() > maxLength) {
+            return text.substring(0, maxLength);
+        }
+        return text;
     }
 
     private static String stackTrace(Throwable ex) {
