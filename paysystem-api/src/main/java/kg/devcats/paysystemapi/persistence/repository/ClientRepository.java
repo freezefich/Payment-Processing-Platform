@@ -17,4 +17,13 @@ public interface ClientRepository extends JpaRepository<Client, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT c FROM Client c WHERE c.id = :id")
     Optional<Client> findByIdWithLock(@Param("id") Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        SELECT c FROM Client c
+        WHERE c.id = :id
+            AND c.removedAt IS NULL
+            AND c.isBlocked = false
+    """)
+    Optional<Client> findActiveClientWithLock(@Param("id") Long id);
 }
