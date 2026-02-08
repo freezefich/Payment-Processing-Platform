@@ -1,120 +1,112 @@
-<template>
-  <div class="login-container">
-    <h2>Вход в систему</h2>
-    <form @submit.prevent="handleLogin">
-      <div class="input-group">
-        <label>Email:</label>
-        <input type="email" v-model="email" required placeholder="Введите адрес электронной почты" />
-      </div>
-      <div class="input-group">
-        <label>Пароль:</label>
-        <input type="password" v-model="password" required placeholder="Введите пароль" />
-      </div>
-      <!-- Кнопка теперь имеет класс для стилизации, если захочешь -->
-      <button type="submit" class="login-button">Войти</button>
-      <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
-    </form>
-  </div>
-</template>
-
 <script setup>
-import { ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 
-const email = ref('');
-const password = ref('');
-const errorMessage = ref('');
-const router = useRouter();
+const email = ref('')
+const password = ref('')
+const errorMessage = ref('')
+const showPassword = ref(false)
+const loading = ref(false)
+const router = useRouter()
 
 const MOCK_USER = {
   email: 'admin@test.com',
   password: '123'
-};
+}
 
 const handleLogin = () => {
-  if (email.value === MOCK_USER.email && password.value === MOCK_USER.password) {
-    localStorage.setItem('isAuthenticated', 'true');
-    router.push('/admin');
-  } else {
-    errorMessage.value = 'Неверный email или пароль';
-  }
-};
+  loading.value = true
+  errorMessage.value = ''
+
+  setTimeout(() => {
+    if (email.value === MOCK_USER.email && password.value === MOCK_USER.password) {
+      localStorage.setItem('isAuthenticated', 'true')
+      router.push('/admin')
+    } else {
+      errorMessage.value = 'Неверный email или пароль'
+      loading.value = false
+    }
+  }, 800)
+}
 </script>
 
-<style scoped>
-.login-container {
-  max-width: 400px;
-  margin: 100px auto;
-  padding: 30px;
-  border: 1px solid #e0e0e0;
-  border-radius: 12px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  font-family: Arial, sans-serif;
-}
+<template>
+  <div class="login-wrapper">
+    <v-card class="pa-8 pa-md-10" max-width="480" width="100%" elevation="12" rounded="xl">
+      <div class="text-center mb-8">
+        <v-icon size="80" color="#6d5efc" class="mb-4 login-icon">
+          mdi-bank-transfer
+        </v-icon>
+        <h2 class="text-h4 font-weight-bold mb-2">PaySystem</h2>
+        <p class="text-body-2 text-medium-emphasis">
+          Вход в административную панель
+        </p>
+      </div>
 
-h2 {
-  text-align: center;
-  color: #333;
-  margin-bottom: 20px;
-}
+      <v-form @submit.prevent="handleLogin">
+        <v-text-field
+            v-model="email"
+            type="email"
+            label="Email"
+            placeholder="Введите email"
+            prepend-inner-icon="mdi-email-outline"
+            variant="outlined"
+            required
+            color="#6d5efc"
+            class="mb-3"
+        />
 
-.input-group {
-  margin-bottom: 20px;
-  display: flex;
-  flex-direction: column;
-}
+        <v-text-field
+            v-model="password"
+            :type="showPassword ? 'text' : 'password'"
+            label="Пароль"
+            placeholder="Введите пароль"
+            prepend-inner-icon="mdi-lock-outline"
+            variant="outlined"
+            required
+            color="#6d5efc"
+            class="mb-4"
+        >
+          <template #append-inner>
+            <v-btn
+                icon
+                size="small"
+                variant="text"
+                @click="showPassword = !showPassword"
+            >
+              <v-icon>
+                {{ showPassword ? 'mdi-eye-off' : 'mdi-eye' }}
+              </v-icon>
+            </v-btn>
+          </template>
+        </v-text-field>
 
-.input-group label {
-  margin-bottom: 5px;
-  font-weight: bold;
-  color: #555;
-}
+        <v-btn
+            type="submit"
+            block
+            size="large"
+            prepend-icon="mdi-login"
+            color="#6d5efc"
+            :loading="loading"
+            class="text-none font-weight-bold mb-4"
+        >
+          Войти
+        </v-btn>
 
-input {
-  padding: 12px;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  font-size: 16px;
-  outline: none;
-  transition: border-color 0.3s;
-}
+        <v-alert
+            v-if="errorMessage"
+            type="error"
+            icon="mdi-alert-circle"
+            variant="tonal"
+        >
+          {{ errorMessage }}
+        </v-alert>
+      </v-form>
 
-input:focus {
-  border-color: #4CAF50;
-}
-
-.login-button {
-  width: 100%;
-  padding: 12px;
-  font-size: 16px;
-  font-weight: bold;
-  color: white;
-  background-color: #4CAF50;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  outline: none;
-}
-
-
-.login-button:hover {
-  background-color: #45a049;
-  box-shadow: 0 2px 8px rgba(76, 175, 80, 0.4);
-}
-
-.login-button:active {
-  background-color: #3e8e41;
-  transform: scale(0.98);
-}
-
-.error {
-  color: #d32f2f;
-  background: #ffebee;
-  padding: 10px;
-  border-radius: 4px;
-  margin-top: 15px;
-  text-align: center;
-  font-size: 14px;
-}
-</style>
+      <div class="text-center mt-4 text-caption text-medium-emphasis">
+        <v-icon size="16" class="mr-1">mdi-shield-check</v-icon>
+        Защищенное соединение
+      </div>
+    </v-card>
+  </div>
+</template>
