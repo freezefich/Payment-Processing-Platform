@@ -77,17 +77,19 @@ public class PaymentProcessingService implements PaymentService {
             return paymentMapper.mapToPaymentResponse(payment);
 
         } catch (BadRequestException | EntityNotFoundException e) {
+            paymentBusinessService.markFailed(paymentId);
+
             log.error("Payment {} failed: {}", paymentId, e.getMessage());
             systemLogService.error("PAYMENT_PROCESS", "Payment " + paymentId + " failed: " + e.getMessage(), e);
 
-            paymentBusinessService.markFailed(paymentId);
             throw e;
 
         } catch (Exception e) {
+            paymentBusinessService.markFailed(paymentId);
+
             log.error("Payment {} system error", paymentId, e);
             systemLogService.error("PAYMENT_PROCESS", "Payment " + paymentId + " system error", e);
 
-            paymentBusinessService.markFailed(paymentId);
             throw new BadRequestException("Payment processing failed");
         }
     }
