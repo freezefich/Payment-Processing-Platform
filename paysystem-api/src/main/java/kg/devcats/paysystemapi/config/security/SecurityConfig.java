@@ -41,6 +41,7 @@ public class SecurityConfig {
                 new CustomAuthorizationFilter(secret);
 
         http
+                .cors(cors -> {})
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
