@@ -25,4 +25,17 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     Optional<Account> findByServiceAndRequisiteWithLock(
             @Param("serviceId") Long serviceId,
             @Param("requisite") String requisite);
+
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT a FROM Account a
+            WHERE a.service.id = :serviceId
+                AND a.requisite = :requisite
+                AND a.removedAt IS NULL
+                AND a.enabled = true
+        """)
+    Optional<Account> findActiveAccountByServiceAndRequisiteWithLock(
+        @Param("serviceId") Long serviceId,
+        @Param("requisite") String requisite);
 }
