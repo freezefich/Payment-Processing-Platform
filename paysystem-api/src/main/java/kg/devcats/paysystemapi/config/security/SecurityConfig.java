@@ -1,6 +1,8 @@
 package kg.devcats.paysystemapi.config.security;
 
-import kg.devcats.paysystemapi.config.security.service.CustomUserDetailsService;
+import kg.devcats.paysystemapi.config.security.filters.CustomAuthenticationFilter;
+import kg.devcats.paysystemapi.config.security.filters.CustomAuthorizationFilter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -12,33 +14,43 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
-    private final CustomUserDetailsService userDetailsService;
+    @Value("${jwt.secret}")
+    private String secret;
 
-    public SecurityConfig(CustomUserDetailsService userDetailsService) {
-        this.userDetailsService = userDetailsService;
-    }
+    @Value("${jwt.access-ttl}")
+    private long accessTtlMs;
+
+    @Value("${jwt.refresh-ttl}")
+    private long refreshTtlMs;
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                                   AuthenticationManager authenticationManager) throws Exception {
+
+        CustomAuthenticationFilter authFilter =
+                new CustomAuthenticationFilter(authenticationManager, secret, accessTtlMs, refreshTtlMs);
+        authFilter.setFilterProcessesUrl("/api/auth/login");
+
+        CustomAuthorizationFilter authorizationFilter =
+                new CustomAuthorizationFilter(secret);
+
         http
-            .csrf(AbstractHttpConfigurer::disable)
-            .authorizeHttpRequests((requests) -> requests
-                .requestMatchers("/api/auth/**", "/api/public/**", "/api/payment/**").permitAll()
-                .anyRequest().authenticated()
-            )
-            .sessionManagement(session -> session
-                .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
-            )
-            .formLogin(form -> form.permitAll()
-            )
-            .logout(logout -> logout.permitAll()
-            )
-            .userDetailsService(userDetailsService);
+                .cors(cors -> {})
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/auth/**", "/api/public/**").permitAll()
+                        .anyRequest().authenticated()
+                );
+
+        http.addFilter(authFilter);
+        http.addFilterBefore(authorizationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
