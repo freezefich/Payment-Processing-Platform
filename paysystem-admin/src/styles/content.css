@@ -4,6 +4,13 @@
   gap: 16px;
 }
 
+.content-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
 .content-header h1 {
   margin: 0;
   font-size: 28px;
@@ -21,7 +28,145 @@
   background: #ffffff;
 }
 
+.balance-cell,
+.date-cell {
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+}
+
+.date-cell.removed {
+  color: #d32f2f;
+}
+
 .text-error {
   color: #d32f2f;
   font-weight: 500;
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+.login-wrapper {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%);
+  padding: 20px;
+}
+
+.login-icon {
+  animation: smoothPulse 7s ease-in-out infinite;
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes smoothPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.02);
+    opacity: 0.97;
+  }
+}
+
+.login-icon:hover {
+  animation: none;
+  transform: scale(1.06) rotate(3deg);
+}
+
+.topbar-divider {
+  height: 22px;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.logo-icon {
+  cursor: pointer;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.logo-icon:hover {
+  transform: scale(1.15) rotate(5deg);
+  opacity: 0.9;
+}
+
+.drawer {
+  background: #1e293b;
+  color: #e5e7eb;
+}
+
+.drawer-header {
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+}
+
+.drawer-brand {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.brand-title {
+  margin: 0;
+  font-weight: 700;
+  font-size: 18px;
+  color: #ffffff;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.brand-subtitle {
+  margin: 4px 0 0;
+  color: #94a3b8;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.drawer-divider {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.nav-item {
+  color: #e5e7eb;
+  margin: 4px 0;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.nav-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  transform: translateX(4px);
+}
+
+.nav-item.v-list-item--active {
+  background: rgba(109, 94, 252, 0.2);
+  color: #ffffff;
+}
+
+.main-bg {
+  background: #f1f5f9;
+}
+
+.content-container {
+  max-width: 1280px;
+  margin: 0 auto;
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

@@ -32,19 +32,21 @@ public class PaymentProcessingService implements PaymentService {
     private final ServiceEntityRepository serviceEntityRepository;
     private final AccountRepository accountRepository;
     private final PaymentMapper paymentMapper;
+    private final PaymentCommandService paymentCommandService;
     private final SystemLogService systemLogService;
 
     public PaymentProcessingService(PaymentRepository paymentRepository,
                                     ClientRepository clientRepository,
                                     ServiceEntityRepository serviceEntityRepository,
                                     AccountRepository accountRepository,
-                                    PaymentMapper paymentMapper,
+                                    PaymentMapper paymentMapper, PaymentCommandService paymentCommandService,
                                     SystemLogService systemLogService) {
         this.paymentRepository = paymentRepository;
         this.clientRepository = clientRepository;
         this.serviceEntityRepository = serviceEntityRepository;
         this.accountRepository = accountRepository;
         this.paymentMapper = paymentMapper;
+        this.paymentCommandService = paymentCommandService;
         this.systemLogService = systemLogService;
     }
 
@@ -129,6 +131,50 @@ public class PaymentProcessingService implements PaymentService {
         }
 
         return paymentMapper.mapToPaymentResponse(payment);
+    }
+
+    @Override
+    @Transactional
+    public PaymentStatusResponse executePayment(PaymentRequest request) {
+        Client client = clientRepository.findActiveClientWithLock(request.clientId())
+            .orElseThrow(() -> new BadRequestException("Client is not found"));
+
+        ServiceEntity service = serviceEntityRepository.findActiveService(request.serviceId())
+            .orElseThrow(() -> new BadRequestException("Service is not found"));
+
+        Account account = accountRepository
+            .findActiveAccountByServiceAndRequisiteWithLock(service.getId(), request.requisite())
+            .orElseThrow(() -> new BadRequestException("Account is not found"));
+
+        BigDecimal amount = request.amount();
+        BigDecimal balance = client.getBalance() != null ? client.getBalance() : BigDecimal.ZERO;
+
+        if (balance.compareTo(amount) < 0) {
+            throw new BadRequestException("Insufficient balance");
+        }
+
+        Payment payment = paymentMapper.mapToPayment(request, client, service, PaymentStatus.IN_PROGRESS);
+        payment = paymentCommandService.savePayment(payment);
+        Long paymentId = payment.getId();
+
+        try {
+            client.setBalance(balance.subtract(amount));
+
+            BigDecimal accountBalance = account.getBalance() != null ? account.getBalance() : BigDecimal.ZERO;
+            account.setBalance(accountBalance.add(amount));
+
+            payment.setStatus(PaymentStatus.SUCCESS);
+            payment.setFinalizedAt(LocalDateTime.now());
+
+            Payment savedPayment = paymentRepository.save(payment);
+
+            return new PaymentStatusResponse(savedPayment.getId(), savedPayment.getStatus());
+
+
+        } catch (Exception e) {
+            paymentCommandService.saveFailedPayment(paymentId);
+            throw new BadRequestException("Payment processing failed");
+        }
     }
 
     @Override
