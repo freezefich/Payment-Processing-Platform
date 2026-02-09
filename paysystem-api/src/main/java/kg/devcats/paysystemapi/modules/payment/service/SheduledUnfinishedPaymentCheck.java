@@ -25,10 +25,9 @@ public class SheduledUnfinishedPaymentCheck {
         this.paymentProcessingService = paymentProcessingService;
     }
 
-    LocalDateTime threshold = LocalDateTime.now().minusMinutes(4);
-
     @Scheduled(fixedDelayString = "${app.scheduler.unfinished-payment.interval-ms:300000}")
     public void checkUnfinishedPayments() {
+        LocalDateTime threshold = LocalDateTime.now().minusMinutes(4);
         List<Payment> inProgress = paymentRepository.findAllByStatusAndCreatedAtBefore(
                 PaymentStatus.IN_PROGRESS,
                 threshold);

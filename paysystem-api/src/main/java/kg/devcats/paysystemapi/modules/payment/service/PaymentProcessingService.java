@@ -221,9 +221,10 @@ public class PaymentProcessingService implements PaymentService {
         }
         try {
             validatePaymentContext(client, service);
-            payment.setStatus(PaymentStatus.EXPIRED);
+            payment.setStatus(PaymentStatus.FAILED);
+            payment.setFinalizedAt(LocalDateTime.now());
             paymentRepository.save(payment);
-            log.info("Payment {} has stuck: IN_PROGRESS -> EXPIRED", payment.getId());
+            log.info("Payment {} has stuck: IN_PROGRESS -> FAILED", payment.getId());
         } catch (BadRequestException | EntityNotFoundException e) {
             log.warn("Payment {} invalid, marking failed: {}", payment.getId(), e.getMessage());
             markPaymentFailed(payment);
