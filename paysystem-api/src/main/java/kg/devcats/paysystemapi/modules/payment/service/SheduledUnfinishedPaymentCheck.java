@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Component
@@ -24,10 +25,13 @@ public class SheduledUnfinishedPaymentCheck {
         this.paymentProcessingService = paymentProcessingService;
     }
 
+    LocalDateTime threshold = LocalDateTime.now().minusMinutes(4);
 
     @Scheduled(fixedDelayString = "${app.scheduler.unfinished-payment.interval-ms:300000}")
     public void checkUnfinishedPayments() {
-        List<Payment> inProgress = paymentRepository.findAllByStatus(PaymentStatus.IN_PROGRESS);
+        List<Payment> inProgress = paymentRepository.findAllByStatusAndCreatedAtBefore(
+                PaymentStatus.IN_PROGRESS,
+                threshold);
         if (inProgress.isEmpty()) {
             return;
         }

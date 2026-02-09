@@ -92,12 +92,20 @@ public class PaymentProcessingService implements PaymentService {
         String requisite = payment.getRequisite();
 
         try {
-            validatePaymentContext(client, service, amount, requisite);
+            validatePaymentContext(client, service);
 
             Account account = accountRepository.findByServiceAndRequisiteWithLock(service.getId(), requisite)
                     .orElseThrow(() -> new EntityNotFoundException("Account not found"));
 
+            if (!account.isEnabled()) {
+                throw new BadRequestException("Account is disabled");
+            }
+
             BigDecimal clientBalance = client.getBalance() != null ? client.getBalance() : BigDecimal.ZERO;
+            if (clientBalance.compareTo(amount) < 0) {
+                throw new BadRequestException("Insufficient balance");
+            }
+
 
             client.setBalance(clientBalance.subtract(amount));
             clientRepository.save(client);
@@ -185,7 +193,7 @@ public class PaymentProcessingService implements PaymentService {
         return new PaymentStatusResponse(payment.getId(), payment.getStatus());
     }
 
-    private void validatePaymentContext(Client client, ServiceEntity service, BigDecimal amount, String requisite) {
+    private void validatePaymentContext(Client client, ServiceEntity service) {
         if (client.getRemovedAt() != null) {
             throw new EntityNotFoundException("Client: " + client.getId());
         }
@@ -197,15 +205,6 @@ public class PaymentProcessingService implements PaymentService {
         }
         if (!service.isEnabled()) {
             throw new BadRequestException("Service is disabled");
-        }
-        Account account = accountRepository.findByService_IdAndRequisiteAndRemovedAtIsNull(service.getId(), requisite)
-                .orElseThrow(() -> new EntityNotFoundException("Account not found"));
-        if (!account.isEnabled()) {
-            throw new BadRequestException("Account is disabled");
-        }
-        BigDecimal clientBalance = client.getBalance() != null ? client.getBalance() : BigDecimal.ZERO;
-        if (clientBalance.compareTo(amount) < 0) {
-            throw new BadRequestException("Insufficient balance");
         }
     }
 
@@ -221,10 +220,10 @@ public class PaymentProcessingService implements PaymentService {
             return;
         }
         try {
-            validatePaymentContext(client, service, payment.getAmount(), payment.getRequisite());
-            payment.setStatus(PaymentStatus.CREATED);
+            validatePaymentContext(client, service);
+            payment.setStatus(PaymentStatus.EXPIRED);
             paymentRepository.save(payment);
-            log.info("Payment {} requeued for retry: IN_PROGRESS -> CREATED", payment.getId());
+            log.info("Payment {} has stuck: IN_PROGRESS -> EXPIRED", payment.getId());
         } catch (BadRequestException | EntityNotFoundException e) {
             log.warn("Payment {} invalid, marking failed: {}", payment.getId(), e.getMessage());
             markPaymentFailed(payment);
