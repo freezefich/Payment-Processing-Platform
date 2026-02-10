@@ -1,33 +1,32 @@
-<script setup>
-import { onMounted, computed, ref, watch } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
-import { useAuthStore } from '../stores/auth.store'
+  <script setup>
+  import { onMounted, computed, ref, watch } from 'vue'
+  import { useRouter, useRoute } from 'vue-router'
+  import { useAuthStore } from '../stores/auth.store'
 
-const router = useRouter()
-const route = useRoute()
-const auth = useAuthStore()
+  const router = useRouter()
+  const route = useRoute()
+  const auth = useAuthStore()
 
-const DRAWER_WIDTH = 260
-const RAIL_WIDTH = 72
-const collapsed = ref(false)
+  const DRAWER_WIDTH = 260
+  const RAIL_WIDTH = 72
+  const collapsed = ref(false)
 
-const toggleDrawer = () => {
-  collapsed.value = !collapsed.value
-}
+  const toggleDrawer = () => {
+    collapsed.value = !collapsed.value
+  }
 
-onMounted(() => {
-  const saved = localStorage.getItem('admin_drawer_collapsed')
-  if (saved != null) collapsed.value = saved === '1'
-  if (!auth.user) auth.initMock()
-})
+  onMounted(() => {
+    const saved = localStorage.getItem('admin_drawer_collapsed')
+    if (saved != null) collapsed.value = saved === '1'
+  })
 
-watch(collapsed, (v) => {
-  localStorage.setItem('admin_drawer_collapsed', v ? '1' : '0')
-})
+  watch(collapsed, (v) => {
+    localStorage.setItem('admin_drawer_collapsed', v ? '1' : '0')
+  })
 
-const userName = computed(() => auth.userName)
-const userRole = computed(() => auth.userRole)
-const userInitial = computed(() => auth.userInitial)
+  const userName = computed(() => auth.userName)
+  const userRole = computed(() => auth.userRole)
+  const userInitial = computed(() => auth.userInitial)
 
 const menuItems = [
   {
