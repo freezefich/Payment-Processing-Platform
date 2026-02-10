@@ -17,12 +17,12 @@ public class SheduledUnfinishedPaymentCheck {
     private static final Logger log = LoggerFactory.getLogger(SheduledUnfinishedPaymentCheck.class);
 
     private final PaymentRepository paymentRepository;
-    private final PaymentProcessingService paymentProcessingService;
+    private final PaymentBusinessService paymentBusinessService;
 
     public SheduledUnfinishedPaymentCheck(PaymentRepository paymentRepository,
-                                          PaymentProcessingService paymentProcessingService) {
+                                          PaymentBusinessService paymentBusinessService) {
         this.paymentRepository = paymentRepository;
-        this.paymentProcessingService = paymentProcessingService;
+        this.paymentBusinessService = paymentBusinessService;
     }
 
     @Scheduled(fixedDelayString = "${app.scheduler.unfinished-payment.interval-ms:300000}")
@@ -37,7 +37,7 @@ public class SheduledUnfinishedPaymentCheck {
         log.info("Checking {} payment(s) in IN_PROGRESS", inProgress.size());
         for (Payment payment : inProgress) {
             try {
-                paymentProcessingService.checkUnfinishedPayment(payment);
+                paymentBusinessService.checkUnfinishedPayment(payment);
             } catch (Exception e) {
                 log.error("Error checking unfinished payment {}", payment.getId(), e);
             }

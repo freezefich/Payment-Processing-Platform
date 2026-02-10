@@ -34,13 +34,14 @@ public class PaymentProcessingService implements PaymentService {
     private final PaymentMapper paymentMapper;
     private final PaymentCommandService paymentCommandService;
     private final SystemLogService systemLogService;
+    private final PaymentBusinessService paymentBusinessService;
 
     public PaymentProcessingService(PaymentRepository paymentRepository,
                                     ClientRepository clientRepository,
                                     ServiceEntityRepository serviceEntityRepository,
                                     AccountRepository accountRepository,
-                                    PaymentMapper paymentMapper, PaymentCommandService paymentCommandService,
-                                    SystemLogService systemLogService) {
+                                    PaymentMapper paymentMapper,
+                                    SystemLogService systemLogService, PaymentCommandService paymentCommandService, PaymentBusinessService paymentBusinessService) {
         this.paymentRepository = paymentRepository;
         this.clientRepository = clientRepository;
         this.serviceEntityRepository = serviceEntityRepository;
@@ -48,6 +49,7 @@ public class PaymentProcessingService implements PaymentService {
         this.paymentMapper = paymentMapper;
         this.paymentCommandService = paymentCommandService;
         this.systemLogService = systemLogService;
+        this.paymentBusinessService = paymentBusinessService;
     }
 
     @Override
@@ -66,80 +68,41 @@ public class PaymentProcessingService implements PaymentService {
     }
 
     @Override
-    @Transactional
     public PaymentResponse processPayment(Long paymentId) {
         log.info("Processing payment {}", paymentId);
         systemLogService.info("PAYMENT_PROCESS", "Processing payment " + paymentId);
 
-        Payment payment = paymentRepository.findByIdAndStatus(paymentId, PaymentStatus.CREATED)
-                .orElseThrow(() -> {
-                    Payment anyPayment = paymentRepository.findByIdWithLock(paymentId)
-                            .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
-                    log.warn("Payment cannot be processed. Current status: {}", anyPayment.getStatus());
-                    return new BadRequestException("Payment cannot be processed. Status: " + anyPayment.getStatus());
-                });
-
-        payment.setStatus(PaymentStatus.IN_PROGRESS);
-        payment = paymentRepository.save(payment);
-        log.info("Payment {}: CREATED -> IN_PROGRESS", paymentId);
-
-        Long clientId = payment.getClient().getId();
-        Client client = clientRepository.findByIdWithLock(clientId)
-                .orElseThrow(() -> new EntityNotFoundException("Client not found: " + clientId));
-
-        ServiceEntity service = payment.getService();
-        BigDecimal amount = payment.getAmount();
-        String requisite = payment.getRequisite();
+        paymentBusinessService.markInProgress(paymentId);
 
         try {
-            validatePaymentContext(client, service);
+            Payment payment = paymentBusinessService.doBusiness(paymentId);
 
-            Account account = accountRepository.findByServiceAndRequisiteWithLock(service.getId(), requisite)
-                    .orElseThrow(() -> new EntityNotFoundException("Account not found"));
-
-            if (!account.isEnabled()) {
-                throw new BadRequestException("Account is disabled");
-            }
-
-            BigDecimal clientBalance = client.getBalance() != null ? client.getBalance() : BigDecimal.ZERO;
-            if (clientBalance.compareTo(amount) < 0) {
-                throw new BadRequestException("Insufficient balance");
-            }
-
-
-            client.setBalance(clientBalance.subtract(amount));
-            clientRepository.save(client);
-            log.info("Debited from client {}: {}", client.getId(), amount);
-
-            BigDecimal accountBalance = account.getBalance() != null ? account.getBalance() : BigDecimal.ZERO;
-            account.setBalance(accountBalance.add(amount));
-            accountRepository.save(account);
-            log.info("Credited to account {}: {}", account.getId(), amount);
+            paymentBusinessService.markSuccess(paymentId);
+            systemLogService.info("PAYMENT_PROCESS", "Payment " + paymentId + " completed successfully");
 
             payment.setStatus(PaymentStatus.SUCCESS);
             payment.setFinalizedAt(LocalDateTime.now());
-            paymentRepository.save(payment);
-            log.info("Payment {} completed: IN_PROGRESS -> SUCCESS", paymentId);
-            systemLogService.info("PAYMENT_PROCESS", "Payment " + paymentId + " completed successfully");
+            return paymentMapper.mapToPaymentResponse(payment);
 
         } catch (BadRequestException | EntityNotFoundException e) {
+            paymentBusinessService.markFailed(paymentId);
+
             log.error("Payment {} failed: {}", paymentId, e.getMessage());
             systemLogService.error("PAYMENT_PROCESS", "Payment " + paymentId + " failed: " + e.getMessage(), e);
-            payment.setStatus(PaymentStatus.FAILED);
-            payment.setFinalizedAt(LocalDateTime.now());
-            paymentRepository.save(payment);
+
             throw e;
+
         } catch (Exception e) {
-            log.error("Payment {} system error", paymentId);
+            paymentBusinessService.markFailed(paymentId);
+
+            log.error("Payment {} system error", paymentId, e);
             systemLogService.error("PAYMENT_PROCESS", "Payment " + paymentId + " system error", e);
-            payment.setStatus(PaymentStatus.FAILED);
-            payment.setFinalizedAt(LocalDateTime.now());
-            paymentRepository.save(payment);
+
             throw new BadRequestException("Payment processing failed");
         }
-
-        return paymentMapper.mapToPaymentResponse(payment);
     }
+
+
 
     @Override
     @Transactional
@@ -191,49 +154,5 @@ public class PaymentProcessingService implements PaymentService {
                 .orElseThrow(() -> new EntityNotFoundException("Payment not found with id: " + paymentId));
 
         return new PaymentStatusResponse(payment.getId(), payment.getStatus());
-    }
-
-    private void validatePaymentContext(Client client, ServiceEntity service) {
-        if (client.getRemovedAt() != null) {
-            throw new EntityNotFoundException("Client: " + client.getId());
-        }
-        if (client.isBlocked()) {
-            throw new BadRequestException("Client is blocked");
-        }
-        if (service.getRemovedAt() != null) {
-            throw new EntityNotFoundException("Service: " + service.getId());
-        }
-        if (!service.isEnabled()) {
-            throw new BadRequestException("Service is disabled");
-        }
-    }
-
-    @Transactional
-    public void checkUnfinishedPayment(Payment payment) {
-        if (payment.getStatus() != PaymentStatus.IN_PROGRESS) {
-            return;
-        }
-        Client client = clientRepository.findById(payment.getClient().getId()).orElse(null);
-        ServiceEntity service = payment.getService();
-        if (client == null || service == null) {
-            markPaymentFailed(payment);
-            return;
-        }
-        try {
-            validatePaymentContext(client, service);
-            payment.setStatus(PaymentStatus.FAILED);
-            payment.setFinalizedAt(LocalDateTime.now());
-            paymentRepository.save(payment);
-            log.info("Payment {} has stuck: IN_PROGRESS -> FAILED", payment.getId());
-        } catch (BadRequestException | EntityNotFoundException e) {
-            log.warn("Payment {} invalid, marking failed: {}", payment.getId(), e.getMessage());
-            markPaymentFailed(payment);
-        }
-    }
-
-    private void markPaymentFailed(Payment payment) {
-        payment.setStatus(PaymentStatus.FAILED);
-        payment.setFinalizedAt(LocalDateTime.now());
-        paymentRepository.save(payment);
     }
 }
