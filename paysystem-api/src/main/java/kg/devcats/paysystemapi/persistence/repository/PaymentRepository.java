@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 import jakarta.persistence.LockModeType;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
@@ -52,4 +53,5 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
                           @Param("finalStatus") PaymentStatus finalStatus,
                           @Param("finalizedAt") LocalDateTime finalizedAt);
 
+    List<Payment> findAllByStatusAndCreatedAtBefore(PaymentStatus status, LocalDateTime createdAtBefore);
 }

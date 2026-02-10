@@ -7,6 +7,7 @@ import kg.devcats.paysystemapi.persistence.repository.AccountRepository;
 import kg.devcats.paysystemapi.persistence.repository.ClientRepository;
 import kg.devcats.paysystemapi.persistence.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PaymentBusinessService {
@@ -76,5 +78,50 @@ public class PaymentBusinessService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markFailed(Long paymentId) {
         paymentRepository.updateFinalStatus(paymentId, PaymentStatus.FAILED, LocalDateTime.now());
+    }
+
+
+    private void validatePaymentContext(Client client, ServiceEntity service) {
+        if (client.getRemovedAt() != null) {
+            throw new EntityNotFoundException("Client: " + client.getId());
+        }
+        if (client.isBlocked()) {
+            throw new BadRequestException("Client is blocked");
+        }
+        if (service.getRemovedAt() != null) {
+            throw new EntityNotFoundException("Service: " + service.getId());
+        }
+        if (!service.isEnabled()) {
+            throw new BadRequestException("Service is disabled");
+        }
+    }
+
+    @Transactional
+    public void checkUnfinishedPayment(Payment payment) {
+        if (payment.getStatus() != PaymentStatus.IN_PROGRESS) {
+            return;
+        }
+        Client client = clientRepository.findById(payment.getClient().getId()).orElse(null);
+        ServiceEntity service = payment.getService();
+        if (client == null || service == null) {
+            markPaymentFailed(payment);
+            return;
+        }
+        try {
+            validatePaymentContext(client, service);
+            payment.setStatus(PaymentStatus.FAILED);
+            payment.setFinalizedAt(LocalDateTime.now());
+            paymentRepository.save(payment);
+            log.info("Payment {} has stuck: IN_PROGRESS -> FAILED", payment.getId());
+        } catch (BadRequestException | EntityNotFoundException e) {
+            log.warn("Payment {} invalid, marking failed: {}", payment.getId(), e.getMessage());
+            markPaymentFailed(payment);
+        }
+    }
+
+    private void markPaymentFailed(Payment payment) {
+        payment.setStatus(PaymentStatus.FAILED);
+        payment.setFinalizedAt(LocalDateTime.now());
+        paymentRepository.save(payment);
     }
 }
