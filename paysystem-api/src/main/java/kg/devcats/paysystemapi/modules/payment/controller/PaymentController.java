@@ -17,8 +17,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -34,20 +32,17 @@ public class PaymentController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<PaymentResponse> createPayment(@Valid @RequestBody PaymentRequest paymentRequest) {
         PaymentResponse payment = service.createPayment(paymentRequest);
         return new ResponseEntity<>(payment, HttpStatus.CREATED);
     }
 
     @GetMapping("/{id}/status")
-    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'INCIDENT_MANAGER')")
     public PaymentStatusResponse getPaymentStatus(@PathVariable @Positive Long id) {
         return service.getPaymentStatus(id);
     }
 
     @PostMapping("/{id}/process")
-    @PreAuthorize("hasAnyRole('ADMIN', 'INCIDENT_MANAGER')")
     public ResponseEntity<PaymentResponse> processPayment(@PathVariable @Positive Long id) {
         PaymentResponse payment = service.processPayment(id);
         return ResponseEntity.ok(payment);

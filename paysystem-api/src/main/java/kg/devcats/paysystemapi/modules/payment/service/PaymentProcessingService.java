@@ -42,7 +42,9 @@ public class PaymentProcessingService implements PaymentService {
                                     ServiceEntityRepository serviceEntityRepository,
                                     AccountRepository accountRepository,
                                     PaymentMapper paymentMapper,
-                                    SystemLogService systemLogService, PaymentCommandService paymentCommandService, PaymentBusinessService paymentBusinessService) {
+                                    SystemLogService systemLogService,
+                                    PaymentCommandService paymentCommandService,
+                                    PaymentBusinessService paymentBusinessService) {
         this.paymentRepository = paymentRepository;
         this.clientRepository = clientRepository;
         this.serviceEntityRepository = serviceEntityRepository;
@@ -55,7 +57,7 @@ public class PaymentProcessingService implements PaymentService {
 
     @Override
     @Transactional
-    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    @PreAuthorize("hasRole('ADMIN')")
     public PaymentResponse createPayment(PaymentRequest payment) {
         Client client = clientRepository.findById(payment.clientId())
                 .orElseThrow(() -> new EntityNotFoundException("Client not found"));
@@ -106,20 +108,19 @@ public class PaymentProcessingService implements PaymentService {
         }
     }
 
-
-
     @Override
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public PaymentStatusResponse executePayment(PaymentRequest request) {
         Client client = clientRepository.findActiveClientWithLock(request.clientId())
-            .orElseThrow(() -> new BadRequestException("Client is not found"));
+                .orElseThrow(() -> new BadRequestException("Client is not found"));
 
         ServiceEntity service = serviceEntityRepository.findActiveService(request.serviceId())
-            .orElseThrow(() -> new BadRequestException("Service is not found"));
+                .orElseThrow(() -> new BadRequestException("Service is not found"));
 
         Account account = accountRepository
-            .findActiveAccountByServiceAndRequisiteWithLock(service.getId(), request.requisite())
-            .orElseThrow(() -> new BadRequestException("Account is not found"));
+                .findActiveAccountByServiceAndRequisiteWithLock(service.getId(), request.requisite())
+                .orElseThrow(() -> new BadRequestException("Account is not found"));
 
         BigDecimal amount = request.amount();
         BigDecimal balance = client.getBalance() != null ? client.getBalance() : BigDecimal.ZERO;
@@ -144,7 +145,6 @@ public class PaymentProcessingService implements PaymentService {
             Payment savedPayment = paymentRepository.save(payment);
 
             return new PaymentStatusResponse(savedPayment.getId(), savedPayment.getStatus());
-
 
         } catch (Exception e) {
             paymentCommandService.saveFailedPayment(paymentId);

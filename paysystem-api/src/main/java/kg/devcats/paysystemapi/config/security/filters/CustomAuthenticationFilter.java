@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -43,12 +44,26 @@ public class CustomAuthenticationFilter extends UsernamePasswordAuthenticationFi
                                                 HttpServletResponse response)
             throws AuthenticationException {
         try {
-            @SuppressWarnings("unchecked")
-            Map<String, String> credentials = new ObjectMapper()
-                    .readValue(request.getInputStream(), Map.class);
+            String email;
+            String password;
 
-            String email = credentials.get("email");
-            String password = credentials.get("password");
+            String contentType = request.getContentType();
+
+            if (contentType != null && contentType.toLowerCase().contains(APPLICATION_JSON_VALUE)) {
+                @SuppressWarnings("unchecked")
+                Map<String, String> credentials = new ObjectMapper()
+                        .readValue(request.getInputStream(), Map.class);
+
+                email = credentials.get("email");
+                password = credentials.get("password");
+            } else {
+                email = request.getParameter("email");
+                password = request.getParameter("password");
+            }
+
+            if (email == null || email.isBlank() || password == null || password.isBlank()) {
+                throw new BadCredentialsException("Email or password is missing");
+            }
 
             UsernamePasswordAuthenticationToken token =
                     new UsernamePasswordAuthenticationToken(email, password);
@@ -56,7 +71,7 @@ public class CustomAuthenticationFilter extends UsernamePasswordAuthenticationFi
             return getAuthenticationManager().authenticate(token);
 
         } catch (IOException e) {
-            throw new RuntimeException("Failed to parse authentication request", e);
+            throw new BadCredentialsException("Failed to parse authentication request");
         }
     }
 
