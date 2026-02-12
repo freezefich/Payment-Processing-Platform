@@ -93,6 +93,10 @@ const handleLogin = () => {
           Войти
         </v-btn>
 
+        <div class="text-center mt-3">
+          <router-link to="/forgot-password">Забыли пароль?</router-link>
+        </div>
+
         <v-alert
             v-if="errorMessage"
             type="error"

@@ -4,6 +4,10 @@ import Admin from '../views/Admin.vue'
 import Accounts from '../components/Accounts.vue'
 import Services from '../components/Services.vue'
 import Clients from '../components/Clients.vue'
+import ForgotPassword from '../views/ForgotPassword.vue'
+import ResetPassword from '../views/ResetPassword.vue'
+import ChangePassword from '../views/ChangePassword.vue'
+
 
 
 const requireAuth = (to, from, next) => {
@@ -22,6 +26,19 @@ const routes = [
   {
     path: '/login',
     component: Login
+  },
+  {
+    path: '/forgot-password',
+    component: ForgotPassword
+  },
+  {
+    path: '/reset-password',
+    component: ResetPassword
+  },
+  {
+    path: '/change-password',
+    component: ChangePassword,
+    beforeEnter: requireAuth
   },
   {
     path: '/admin',
