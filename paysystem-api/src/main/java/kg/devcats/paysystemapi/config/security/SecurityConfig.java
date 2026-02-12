@@ -1,7 +1,7 @@
 package kg.devcats.paysystemapi.config.security;
 
-import kg.devcats.paysystemapi.config.security.filters.CustomAuthenticationFilter;
-import kg.devcats.paysystemapi.config.security.filters.CustomAuthorizationFilter;
+import kg.devcats.paysystemapi.config.security.filter.CustomAuthenticationFilter;
+import kg.devcats.paysystemapi.config.security.filter.CustomAuthorizationFilter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -43,19 +43,22 @@ public class SecurityConfig {
                 new CustomAuthorizationFilter(secret);
 
         http
-            .cors(cors -> {})
-            .csrf(AbstractHttpConfigurer::disable)
-            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(auth -> auth
-                .requestMatchers(
-                    "/api/auth/**",
-                    "/v3/api-docs/**",
-                    "/swagger-ui/**",
-                    "/swagger-ui.html"
-                ).permitAll()
-                .anyRequest().authenticated()
-            );
+                .cors(cors -> {})
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
 
+                                "/api/auth/login",
+                                "/api/auth/refresh",
+                                "/api/auth/password/reset/**",
+                                "/api/public/**"
+                        ).permitAll()
+                        .anyRequest().authenticated()
+                );
 
         http.addFilter(authFilter);
         http.addFilterBefore(authorizationFilter, UsernamePasswordAuthenticationFilter.class);
