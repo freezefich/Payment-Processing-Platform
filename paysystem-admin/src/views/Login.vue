@@ -1,6 +1,7 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth.store'
 
 const email = ref('')
 const password = ref('')
@@ -8,25 +9,40 @@ const errorMessage = ref('')
 const showPassword = ref(false)
 const loading = ref(false)
 const router = useRouter()
+const authStore = useAuthStore()
 
-const MOCK_USER = {
-  email: 'admin@test.com',
-  password: '123'
-}
+const emailTouched = ref(false)
 
-const handleLogin = () => {
+onMounted(() => {
+  if (authStore.isLoggedIn) {
+    router.push('/admin')
+  }
+})
+
+const emailRules = [
+  v => (!emailTouched.value || !!v) || 'Email обязателен',
+  v => (!emailTouched.value || /.+@.+\..+/.test(v)) || 'Некорректный email',
+]
+
+const handleLogin = async () => {
   loading.value = true
   errorMessage.value = ''
 
-  setTimeout(() => {
-    if (email.value === MOCK_USER.email && password.value === MOCK_USER.password) {
-      localStorage.setItem('isAuthenticated', 'true')
-      router.push('/admin')
-    } else {
-      errorMessage.value = 'Неверный email или пароль'
-      loading.value = false
-    }
-  }, 800)
+  try {
+    await authStore.login({
+      email: email.value,
+      password: password.value
+    })
+
+    router.push('/admin')
+  } catch (error) {
+    errorMessage.value =
+      error.response?.data?.message ||
+      error.message ||
+      'Неверный email или пароль'
+  } finally {
+    loading.value = false
+  }
 }
 </script>
 
@@ -44,36 +60,15 @@ const handleLogin = () => {
       </div>
 
       <v-form @submit.prevent="handleLogin">
-        <v-text-field
-            v-model="email"
-            type="email"
-            label="Email"
-            placeholder="Введите email"
-            prepend-inner-icon="mdi-email-outline"
-            variant="outlined"
-            required
-            color="#6d5efc"
-            class="mb-3"
-        />
+        <v-text-field v-model="email" :rules="emailRules" validate-on="input" @blur="emailTouched = true" type="email"
+          label="Email" placeholder="Введите email" prepend-inner-icon="mdi-email-outline" variant="outlined" required
+          color="#6d5efc" class="mb-3" />
 
-        <v-text-field
-            v-model="password"
-            :type="showPassword ? 'text' : 'password'"
-            label="Пароль"
-            placeholder="Введите пароль"
-            prepend-inner-icon="mdi-lock-outline"
-            variant="outlined"
-            required
-            color="#6d5efc"
-            class="mb-4"
-        >
+        <v-text-field v-model="password" :type="showPassword ? 'text' : 'password'" label="Пароль"
+          placeholder="Введите пароль" prepend-inner-icon="mdi-lock-outline" variant="outlined" required color="#6d5efc"
+          class="mb-4">
           <template #append-inner>
-            <v-btn
-                icon
-                size="small"
-                variant="text"
-                @click="showPassword = !showPassword"
-            >
+            <v-btn icon size="small" variant="text" @click="showPassword = !showPassword">
               <v-icon>
                 {{ showPassword ? 'mdi-eye-off' : 'mdi-eye' }}
               </v-icon>
@@ -81,15 +76,8 @@ const handleLogin = () => {
           </template>
         </v-text-field>
 
-        <v-btn
-            type="submit"
-            block
-            size="large"
-            prepend-icon="mdi-login"
-            color="#6d5efc"
-            :loading="loading"
-            class="text-none font-weight-bold mb-4"
-        >
+        <v-btn type="submit" block size="large" prepend-icon="mdi-login" color="#6d5efc" :loading="loading"
+          class="text-none font-weight-bold mb-4">
           Войти
         </v-btn>
 

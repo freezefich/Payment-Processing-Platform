@@ -7,9 +7,11 @@ import { aliases, mdi } from 'vuetify/iconsets/mdi'
 import 'vuetify/styles'
 import '@mdi/font/css/materialdesignicons.css'
 import './style.css'
+import './styles/content.css'
+
 import App from './App.vue'
 import router from './router'
-import './styles/content.css'
+import { useAuthStore } from '@/stores/auth.store'
 
 const vuetify = createVuetify({
   components,
@@ -17,17 +19,18 @@ const vuetify = createVuetify({
   icons: {
     defaultSet: 'mdi',
     aliases,
-    sets: {
-      mdi,
-    },
+    sets: { mdi },
   },
 })
 
-const pinia = createPinia()
-
 const app = createApp(App)
 
+const pinia = createPinia()
 app.use(pinia)
+
+const auth = useAuthStore()
+auth.init()
+
 app.use(vuetify)
 app.use(router)
 
