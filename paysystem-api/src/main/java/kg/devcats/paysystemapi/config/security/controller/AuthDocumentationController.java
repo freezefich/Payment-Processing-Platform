@@ -24,7 +24,7 @@ public class AuthDocumentationController {
                 ),
                 schemaProperties = {
                     @SchemaProperty(
-                        name = "username",
+                        name = "email",
                         schema = @Schema(type = "string", example = "admin")
                     ),
                     @SchemaProperty(

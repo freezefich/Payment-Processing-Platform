@@ -53,9 +53,9 @@ export const useAuthStore = defineStore('auth', {
                 this.accessToken = token
                 this.isAuthenticated = true
                 this.user = response.data?.user || {
-                    username: credentials.username,
-                    fullName: credentials.username,
-                    role: 'USER', // to be updated with actual role from backend when available
+                    username: credentials.email,
+                    fullName: credentials.email,
+                    role: 'USER' // to be replaced with actual role from backend when available
                 }
 
                 localStorage.setItem(TOKEN_KEY, token)

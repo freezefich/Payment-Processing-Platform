@@ -30,7 +30,7 @@ const handleLogin = async () => {
 
   try {
     await authStore.login({
-      username: email.value,
+      email: email.value,
       password: password.value
     })
 

@@ -4,7 +4,7 @@ import axios from 'axios'
 export const useAuthService = () => {
   const login = (user) => {
     const formData = new URLSearchParams()
-    formData.append('username', user.username)
+    formData.append('email', user.email)
     formData.append('password', user.password)
 
     return axios.post('/api/auth/login', formData, {
