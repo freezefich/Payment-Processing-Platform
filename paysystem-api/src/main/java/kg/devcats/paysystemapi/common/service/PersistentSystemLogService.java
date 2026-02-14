@@ -31,7 +31,7 @@ public class PersistentSystemLogService implements SystemLogService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public SystemLogEntity save(SystemLogEntity log) {
         if (log.getOperation() == null || log.getOperation().isBlank()) {
-            throw new IllegalArgumentException("SystemLogEntity.operation must not be blank");
+            log.setOperation("UNKNOWN");
         }
         if (log.getLevel() == null || log.getLevel().isBlank()) {
             log.setLevel("INFO");
@@ -39,15 +39,36 @@ public class PersistentSystemLogService implements SystemLogService {
         if (log.getRequestTime() == null) {
             log.setRequestTime(OffsetDateTime.now());
         }
+        enrich(log);
         truncateFields(log);
         return repository.save(log);
     }
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void info(String operation, String message) {
-        persistLog(operation, "INFO", message, null, null);
+    public void info(String operation,
+                     String message,
+                     Long clientId,
+                     Long serviceId,
+                     Long paymentId,
+                     String requisite) {
+
+        SystemLogEntity log = SystemLogEntity.builder()
+                .operation(operation)
+                .level("INFO")
+                .message(message)
+                .clientId(clientId)
+                .serviceId(serviceId)
+                .paymentId(paymentId)
+                .requisite(requisite)
+                .requestTime(OffsetDateTime.now())
+                .build();
+
+        enrich(log);
+        truncateFields(log);
+        repository.save(log);
     }
+
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -59,21 +80,29 @@ public class PersistentSystemLogService implements SystemLogService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void error(String operation, String message, Throwable ex) {
         persistLog(operation, "ERROR", message,
-            ex != null ? ex.getMessage() : null,
-            ex != null ? stackTrace(ex) : null);
+                ex != null ? ex.getMessage() : null,
+                ex != null ? stackTrace(ex) : null);
+    }
+
+    private void enrich(SystemLogEntity log) {
+        log.setCorrelationId(CorrelationContext.get());
+        if (log.getRequestTime() == null) {
+            log.setRequestTime(OffsetDateTime.now());
+        }
     }
 
     private void persistLog(String operation, String level, String message,
                             String errorMessage, String stackTrace) {
         SystemLogEntity log = SystemLogEntity.builder()
-            .operation(operation)
-            .level(level)
-            .message(message)
-            .errorMessage(errorMessage)
-            .stackTrace(stackTrace)
-            .requestTime(OffsetDateTime.now())
-            .build();
+                .operation(operation)
+                .level(level)
+                .message(message)
+                .errorMessage(errorMessage)
+                .stackTrace(stackTrace)
+                .requestTime(OffsetDateTime.now())
+                .build();
 
+        enrich(log);
         truncateFields(log);
         repository.save(log);
     }
