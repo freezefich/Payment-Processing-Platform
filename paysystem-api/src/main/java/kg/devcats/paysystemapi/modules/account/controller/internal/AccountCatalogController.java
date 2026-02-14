@@ -22,11 +22,10 @@ public class AccountCatalogController {
 
     @GetMapping
     public ResponseEntity<PagedModel<AccountResponse>> getAllActiveAccounts(
-        @RequestParam(defaultValue = "0") int page,
-        @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
     ) {
         Page<AccountResponse> result = accountService.findAllRemovedAtIsNull(page, size);
         return ResponseEntity.ok(new PagedModel<>(result));
     }
 }
-

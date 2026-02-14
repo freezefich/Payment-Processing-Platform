@@ -5,6 +5,7 @@ import kg.devcats.paysystemapi.modules.service.mapper.ServiceMapper;
 import kg.devcats.paysystemapi.persistence.entity.ServiceEntity;
 import kg.devcats.paysystemapi.persistence.repository.ServiceRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -18,6 +19,7 @@ public class ServiceCatalogManagementService implements ServiceCatalogService {
     private final ServiceMapper serviceMapper;
 
     @Override
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public List<ServiceResponse> getAllServices() {
         List<ServiceEntity> services = serviceRepository.findAllByEnabledTrue();
 
@@ -25,5 +27,4 @@ public class ServiceCatalogManagementService implements ServiceCatalogService {
                 .map(serviceMapper::toResponse)
                 .collect(Collectors.toList());
     }
-
 }

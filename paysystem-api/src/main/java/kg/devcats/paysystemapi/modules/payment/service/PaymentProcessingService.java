@@ -17,6 +17,7 @@ import kg.devcats.paysystemapi.persistence.repository.ClientRepository;
 import kg.devcats.paysystemapi.persistence.repository.PaymentRepository;
 import kg.devcats.paysystemapi.persistence.repository.ServiceEntityRepository;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,7 +42,9 @@ public class PaymentProcessingService implements PaymentService {
                                     ServiceEntityRepository serviceEntityRepository,
                                     AccountRepository accountRepository,
                                     PaymentMapper paymentMapper,
-                                    SystemLogService systemLogService, PaymentCommandService paymentCommandService, PaymentBusinessService paymentBusinessService) {
+                                    SystemLogService systemLogService,
+                                    PaymentCommandService paymentCommandService,
+                                    PaymentBusinessService paymentBusinessService) {
         this.paymentRepository = paymentRepository;
         this.clientRepository = clientRepository;
         this.serviceEntityRepository = serviceEntityRepository;
@@ -54,6 +57,7 @@ public class PaymentProcessingService implements PaymentService {
 
     @Override
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public PaymentResponse createPayment(PaymentRequest payment) {
         Client client = clientRepository.findById(payment.clientId())
                 .orElseThrow(() -> new EntityNotFoundException("Client not found"));
@@ -75,6 +79,8 @@ public class PaymentProcessingService implements PaymentService {
     }
 
     @Override
+    @Transactional
+    @PreAuthorize("hasAnyRole('ADMIN', 'INCIDENT_MANAGER')")
     public PaymentResponse processPayment(Long paymentId) {
         log.info("Processing payment {}", paymentId);
 
@@ -120,10 +126,9 @@ public class PaymentProcessingService implements PaymentService {
         }
     }
 
-
-
     @Override
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public PaymentStatusResponse executePayment(PaymentRequest request) {
 
         Client client = clientRepository.findActiveClientWithLock(request.clientId())
@@ -176,7 +181,6 @@ public class PaymentProcessingService implements PaymentService {
             );
             return new PaymentStatusResponse(savedPayment.getId(), savedPayment.getStatus());
 
-
         } catch (Exception e) {
             paymentCommandService.saveFailedPayment(paymentId);
             log.error("Payment {} failed: {}", paymentId, e.getMessage());
@@ -185,6 +189,7 @@ public class PaymentProcessingService implements PaymentService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'INCIDENT_MANAGER')")
     public PaymentStatusResponse getPaymentStatus(Long paymentId) {
         Payment payment = paymentRepository.findByIdAndRemovedAtIsNull(paymentId)
                 .orElseThrow(() -> new EntityNotFoundException("Payment not found with id: " + paymentId));
