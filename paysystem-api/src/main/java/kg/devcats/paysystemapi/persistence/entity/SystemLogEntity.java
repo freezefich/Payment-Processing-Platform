@@ -39,6 +39,9 @@ public class SystemLogEntity {
     @Column(name = "actor")
     private String actor;
 
+    @Column(name = "correlation_id", length = 36)
+    private String correlationId;
+
     @Column(name = "payment_id")
     private Long paymentId;
 

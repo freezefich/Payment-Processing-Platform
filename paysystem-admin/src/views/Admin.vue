@@ -1,7 +1,7 @@
-  <script setup>
-  import { onMounted, computed, ref, watch } from 'vue'
-  import { useRouter, useRoute } from 'vue-router'
-  import { useAuthStore } from '../stores/auth.store'
+<script setup>
+import {onMounted, computed, ref, watch} from 'vue'
+import {useRouter, useRoute} from 'vue-router'
+import {useAuthStore} from '../stores/auth.store'
 
   const router = useRouter()
   const route = useRoute()
@@ -58,7 +58,8 @@ const activeSection = computed(() => {
 })
 
 const handleMenuClick = (path) => {
-  router.push(path).catch(() => {})
+  router.push(path).catch(() => {
+  })
 }
 
 const handleLogout = () => {
@@ -83,7 +84,7 @@ const handleLogout = () => {
             {{ userRole }}
           </v-chip>
 
-          <v-divider vertical class="topbar-divider" />
+          <v-divider vertical class="topbar-divider"/>
 
           <div class="d-flex align-center ga-3">
             <span class="text-subtitle-2 font-weight-medium d-none d-sm-inline text-white">
@@ -104,7 +105,10 @@ const handleLogout = () => {
                 <v-list-item prepend-icon="mdi-cog" link>
                   <v-list-item-title>Настройки</v-list-item-title>
                 </v-list-item>
-                <v-divider class="my-1" />
+                <v-list-item prepend-icon="mdi-lock-reset" @click="router.push('/change-password')">
+                  <v-list-item-title>Сменить пароль</v-list-item-title>
+                </v-list-item>
+                <v-divider class="my-1"/>
                 <v-list-item prepend-icon="mdi-logout" class="text-error" @click="handleLogout">
                   <v-list-item-title>Выйти</v-list-item-title>
                 </v-list-item>
@@ -141,7 +145,7 @@ const handleLogout = () => {
         </div>
       </div>
 
-      <v-divider class="drawer-divider" />
+      <v-divider class="drawer-divider"/>
 
       <v-list density="compact" nav class="px-2 mt-2">
         <v-list-item
@@ -158,14 +162,14 @@ const handleLogout = () => {
             {{ item.title }}
           </v-list-item-title>
           <template #append v-if="!collapsed">
-            <v-badge :content="item.badge" color="primary" inline />
+            <v-badge :content="item.badge" color="primary" inline/>
           </template>
         </v-list-item>
       </v-list>
 
       <template #append>
         <div v-show="!collapsed" class="pa-4">
-          <v-divider class="drawer-divider mb-3" />
+          <v-divider class="drawer-divider mb-3"/>
           <div class="text-caption text-medium-emphasis d-flex align-center">
             <v-icon size="16" class="mr-2">mdi-information-outline</v-icon>
             Версия 1.0.0
@@ -177,7 +181,7 @@ const handleLogout = () => {
     <v-main class="main-bg">
       <v-container fluid class="pa-6">
         <div class="content-container">
-          <router-view />
+          <router-view/>
         </div>
       </v-container>
     </v-main>

@@ -6,7 +6,12 @@ public interface SystemLogService {
 
     SystemLogEntity save(SystemLogEntity log);
 
-    void info(String operation, String message);
+    void info(String operation,
+              String message,
+              Long clientId,
+              Long serviceId,
+              Long paymentId,
+              String requisite);
 
     void warn(String operation, String message);
 

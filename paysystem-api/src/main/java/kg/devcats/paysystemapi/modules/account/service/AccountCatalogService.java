@@ -8,6 +8,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +25,7 @@ public class AccountCatalogService implements AccountService {
 
   @Override
   @Transactional(readOnly = true)
+  @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
   public Page<AccountResponse> findAllRemovedAtIsNull(int page, int size) {
     int safeSize = Math.min(Math.max(size, 1), 100);
     Pageable pageable = PageRequest.of(page, safeSize, Sort.by(Sort.Direction.DESC, "id"));
@@ -33,4 +35,3 @@ public class AccountCatalogService implements AccountService {
     return accounts.map(accountMapper::toResponse);
   }
 }
-

@@ -8,9 +8,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
@@ -24,7 +26,6 @@ import static org.springframework.util.MimeTypeUtils.APPLICATION_JSON_VALUE;
 public class CustomAuthenticationFilter extends UsernamePasswordAuthenticationFilter {
 
     private final String secret;
-
     private final long accessTtlMs;
     private final long refreshTtlMs;
 
@@ -42,14 +43,36 @@ public class CustomAuthenticationFilter extends UsernamePasswordAuthenticationFi
     public Authentication attemptAuthentication(HttpServletRequest request,
                                                 HttpServletResponse response)
             throws AuthenticationException {
+        try {
+            String email;
+            String password;
 
-        String username = request.getParameter("username");
-        String password = request.getParameter("password");
+            String contentType = request.getContentType();
 
-        UsernamePasswordAuthenticationToken token =
-                new UsernamePasswordAuthenticationToken(username, password);
+            if (contentType != null && contentType.toLowerCase().contains(APPLICATION_JSON_VALUE)) {
+                @SuppressWarnings("unchecked")
+                Map<String, String> credentials = new ObjectMapper()
+                        .readValue(request.getInputStream(), Map.class);
 
-        return getAuthenticationManager().authenticate(token);
+                email = credentials.get("email");
+                password = credentials.get("password");
+            } else {
+                email = request.getParameter("email");
+                password = request.getParameter("password");
+            }
+
+            if (email == null || email.isBlank() || password == null || password.isBlank()) {
+                throw new BadCredentialsException("Email or password is missing");
+            }
+
+            UsernamePasswordAuthenticationToken token =
+                    new UsernamePasswordAuthenticationToken(email, password);
+
+            return getAuthenticationManager().authenticate(token);
+
+        } catch (IOException e) {
+            throw new BadCredentialsException("Failed to parse authentication request");
+        }
     }
 
     @Override
@@ -58,10 +81,14 @@ public class CustomAuthenticationFilter extends UsernamePasswordAuthenticationFi
                                             FilterChain chain,
                                             Authentication authentication) throws IOException {
 
-        UserDetails user = (UserDetails)    authentication.getPrincipal();
+        UserDetails user = (UserDetails) authentication.getPrincipal();
 
         Algorithm algorithm = Algorithm.HMAC256(secret.getBytes());
         Date now = new Date();
+
+        String[] roles = user.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .toArray(String[]::new);
 
         String accessToken = JWT.create()
                 .withSubject(user.getUsername())
@@ -69,6 +96,7 @@ public class CustomAuthenticationFilter extends UsernamePasswordAuthenticationFi
                 .withExpiresAt(new Date(now.getTime() + accessTtlMs))
                 .withIssuer(request.getRequestURL().toString())
                 .withClaim("type", "access")
+                .withArrayClaim("roles", roles)
                 .sign(algorithm);
 
         String refreshToken = JWT.create()
