@@ -18,7 +18,6 @@ const submit = () => {
   errorMessage.value = "";
 
   setTimeout(() => {
-    // mock: пароль "изменили"
     ok.value = true;
     loading.value = false;
 
