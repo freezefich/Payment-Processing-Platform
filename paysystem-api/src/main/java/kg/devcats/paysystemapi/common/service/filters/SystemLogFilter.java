@@ -86,10 +86,15 @@ public class SystemLogFilter extends OncePerRequestFilter {
         }
     }
 
+    private static String stripNul(String s) {
+        return s == null ? null : s.replace("\u0000", "");
+    }
+
     private static String safeBody(byte[] bytes, String encoding) {
         if (bytes == null || bytes.length == 0) return null;
         try {
-            return new String(bytes, encoding != null ? encoding : StandardCharsets.UTF_8.name());
+            String s = new String(bytes, encoding != null ? encoding : StandardCharsets.UTF_8.name());
+            return stripNul(s);
         } catch (Exception e) {
             return null;
         }
@@ -97,8 +102,10 @@ public class SystemLogFilter extends OncePerRequestFilter {
 
     private static String truncate(String s, int max) {
         if (s == null) return null;
+        s = stripNul(s);
         return s.length() <= max ? s : s.substring(0, max);
     }
+
 
     private static String stackTrace(Throwable ex) {
         StringWriter sw = new StringWriter();

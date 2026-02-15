@@ -15,9 +15,6 @@ import java.util.Optional;
 
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
-    @Query("SELECT p FROM Payment p WHERE p.id = :id")
-    Optional<Payment> findPaymentById(@Param("id") Long id);
-
     Optional<Payment> findByIdAndRemovedAtIsNull(@Param("id") Long id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -44,14 +41,17 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     @Modifying
     @Query("""
-        update Payment p
-           set p.status = :finalStatus,
-               p.finalizedAt = :finalizedAt
-         where p.id = :id
+        UPDATE Payment p
+        SET p.status = :status, p.finalizedAt = :finalizedAt
+        WHERE p.id = :id
+        AND p.status = 'IN_PROGRESS'
+        AND p.finalizedAt IS NULL
         """)
-    int updateFinalStatus(@Param("id") Long id,
-                          @Param("finalStatus") PaymentStatus finalStatus,
-                          @Param("finalizedAt") LocalDateTime finalizedAt);
+    int updateFinalStatus(
+        @Param("id") Long id,
+        @Param("status") PaymentStatus status,
+        @Param("finalizedAt") LocalDateTime finalizedAt
+    );
 
     List<Payment> findAllByStatusAndCreatedAtBefore(PaymentStatus status, LocalDateTime createdAtBefore);
 }
