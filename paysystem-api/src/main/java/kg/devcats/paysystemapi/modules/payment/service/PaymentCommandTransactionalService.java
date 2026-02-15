@@ -70,6 +70,7 @@ public class PaymentCommandTransactionalService implements PaymentCommandService
             );
         }
     }
+    @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markRefundInProgress(Long paymentId) {
         int updated = paymentRepository.updateStatusIfCurrent(
@@ -84,7 +85,7 @@ public class PaymentCommandTransactionalService implements PaymentCommandService
             throw new BadRequestException("Refund not allowed. Status: " + cur);
         }
     }
-
+    @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markRefunded(Long paymentId) {
         paymentRepository.updateFinalStatus(
@@ -93,7 +94,7 @@ public class PaymentCommandTransactionalService implements PaymentCommandService
                 LocalDateTime.now()
         );
     }
-
+    @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markRefundFailed(Long paymentId) {
         paymentRepository.updateFinalStatus(
