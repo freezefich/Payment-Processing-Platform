@@ -30,7 +30,7 @@ const submit = async () => {
       <div class="text-center mb-6">
         <h2 class="text-h5 font-weight-bold mb-2">Восстановление пароля</h2>
         <p class="text-body-2 text-medium-emphasis">
-          Введите email — отправим ссылку для сброса (mock).
+          Введите email — отправим ссылку для сброса.
         </p>
       </div>
 
@@ -64,9 +64,6 @@ const submit = async () => {
         <router-link to="/login">Назад к входу</router-link>
       </div>
 
-      <div class="text-center mt-2 text-caption text-medium-emphasis">
-        Пример: <router-link to="/reset-password?token=demo">перейти на сброс пароля</router-link>
-      </div>
     </v-card>
   </div>
 </template>
