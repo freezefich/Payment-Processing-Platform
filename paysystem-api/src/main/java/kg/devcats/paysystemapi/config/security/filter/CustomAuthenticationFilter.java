@@ -1,4 +1,4 @@
-package kg.devcats.paysystemapi.config.security.filters;
+package kg.devcats.paysystemapi.config.security.filter;
 
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;

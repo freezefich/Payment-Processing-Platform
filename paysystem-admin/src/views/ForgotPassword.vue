@@ -1,25 +1,28 @@
 <script setup>
+import axios from "axios";
 import { ref } from "vue";
-import { useRouter } from "vue-router";
 
-const router = useRouter();
 const email = ref("");
 const loading = ref(false);
 const done = ref(false);
 const errorMessage = ref("");
 
-const submit = () => {
+const submit = async () => {
   loading.value = true;
   errorMessage.value = "";
   done.value = false;
 
-  setTimeout(() => {
-    // mock: всегда "успешно"
+  try {
+    await axios.post("/api/auth/password/reset/request", { email: email.value });
     done.value = true;
+  } catch (e) {
+    errorMessage.value = e?.response?.data?.message || "Не удалось отправить письмо";
+  } finally {
     loading.value = false;
-  }, 700);
+  }
 };
 </script>
+
 
 <template>
   <div class="login-wrapper">
@@ -27,7 +30,7 @@ const submit = () => {
       <div class="text-center mb-6">
         <h2 class="text-h5 font-weight-bold mb-2">Восстановление пароля</h2>
         <p class="text-body-2 text-medium-emphasis">
-          Введите email — отправим ссылку для сброса (mock).
+          Введите email — отправим ссылку для сброса.
         </p>
       </div>
 
@@ -61,9 +64,6 @@ const submit = () => {
         <router-link to="/login">Назад к входу</router-link>
       </div>
 
-      <div class="text-center mt-2 text-caption text-medium-emphasis">
-        Пример: <router-link to="/reset-password?token=demo">перейти на сброс пароля</router-link>
-      </div>
     </v-card>
   </div>
 </template>
