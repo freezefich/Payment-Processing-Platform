@@ -14,7 +14,9 @@ const errorMessage = ref("");
 
 const showToast = ref(false);
 
-const canSubmit = computed(() => newPassword.value.length >= 6 && newPassword.value === confirm.value);
+const canSubmit = computed(
+  () => newPassword.value.length >= 6 && newPassword.value === confirm.value
+);
 
 const submit = async () => {
   if (!canSubmit.value) return;
@@ -28,17 +30,19 @@ const submit = async () => {
     if (!accessToken) throw new Error("Нет accessToken. Перезайдите в систему.");
 
     await axios.post(
-        "/api/auth/password/change",
-        {
-          oldPassword: currentPassword.value,
-          newPassword: newPassword.value,
+      "/api/auth/password/change",
+      {
+        oldPassword: currentPassword.value,
+        newPassword: newPassword.value,
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
         },
-        {
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-          },
-        }
+      }
     );
+
+    ok.value = true;
 
     localStorage.removeItem("accessToken");
     localStorage.removeItem("refreshToken");
@@ -49,9 +53,9 @@ const submit = async () => {
     setTimeout(() => {
       router.push("/login");
     }, 1200);
-
   } catch (e) {
-    errorMessage.value = e?.response?.data?.message || e?.message || "Ошибка смены пароля";
+    errorMessage.value =
+      e?.response?.data?.message || e?.message || "Ошибка смены пароля";
   } finally {
     loading.value = false;
   }

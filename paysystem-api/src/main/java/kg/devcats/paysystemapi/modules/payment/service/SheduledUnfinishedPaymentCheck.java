@@ -29,7 +29,7 @@ public class SheduledUnfinishedPaymentCheck {
     public void checkUnfinishedPayments() {
         LocalDateTime threshold = LocalDateTime.now().minusMinutes(4);
         List<Payment> inProgress = paymentRepository.findAllByStatusAndCreatedAtBefore(
-                PaymentStatus.IN_PROGRESS,
+                PaymentStatus.CREATED,
                 threshold);
         if (inProgress.isEmpty()) {
             return;

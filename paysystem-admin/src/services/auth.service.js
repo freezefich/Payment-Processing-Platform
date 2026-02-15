@@ -1,5 +1,4 @@
-import axios from 'axios'
-
+import api from './api'
 
 export const useAuthService = () => {
   const login = (user) => {
@@ -7,16 +6,14 @@ export const useAuthService = () => {
     formData.append('email', user.email)
     formData.append('password', user.password)
 
-    return axios.post('/api/auth/login', formData, {
+    return api.post('/auth/login', formData, {
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded'
-      },
-      withCredentials: true
+      }
     })
   }
 
   const logout = () => {
-    // to be implemented when backend logout endpoint is ready
   }
 
   return {
