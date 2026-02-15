@@ -50,12 +50,16 @@ export const useAuthStore = defineStore('auth', {
 
                 const token = response.data?.accessToken
                 
+                if (!token) {
+                    throw new Error('Токен не получен от сервера')
+                }
+                
                 this.accessToken = token
                 this.isAuthenticated = true
-                this.user = response.data?.user || {
+                this.user = {
                     username: credentials.email,
                     fullName: credentials.email,
-                    role: 'USER' // to be replaced with actual role from backend when available
+                    role: 'USER' // Можно декодировать из JWT токена при необходимости
                 }
 
                 localStorage.setItem(TOKEN_KEY, token)

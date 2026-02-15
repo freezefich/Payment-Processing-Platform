@@ -75,14 +75,14 @@ public class PaymentBusinessService {
 
         if (client == null || service == null) {
             paymentCommandService.markFailed(paymentId);
-            log.info("Payment {} stuck: IN_PROGRESS -> FAILED (missing context)", paymentId);
+            log.info("Payment {} stuck: CREATED -> FAILED (missing context)", paymentId);
             return;
         }
 
         try {
             validatePaymentContext(client, service);
             paymentCommandService.markFailed(paymentId);
-            log.info("Payment {} stuck: IN_PROGRESS -> FAILED", paymentId);
+            log.info("Payment {} stuck: CREATED -> FAILED", paymentId);
         } catch (BadRequestException | EntityNotFoundException e) {
             paymentCommandService.markFailed(paymentId);
             log.warn("Payment {} invalid, marking failed: {}", paymentId, e.getMessage());
