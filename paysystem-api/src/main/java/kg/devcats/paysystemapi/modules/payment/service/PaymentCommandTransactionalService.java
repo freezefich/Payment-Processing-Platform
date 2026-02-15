@@ -2,6 +2,7 @@ package kg.devcats.paysystemapi.modules.payment.service;
 
 import kg.devcats.paysystemapi.common.exception.BadRequestException;
 import kg.devcats.paysystemapi.common.exception.EntityNotFoundException;
+import kg.devcats.paysystemapi.common.service.SystemLogService;
 import kg.devcats.paysystemapi.persistence.entity.PaymentStatus;
 import kg.devcats.paysystemapi.persistence.repository.PaymentRepository;
 import org.springframework.stereotype.Service;
@@ -14,9 +15,11 @@ import java.time.LocalDateTime;
 public class PaymentCommandTransactionalService implements PaymentCommandService {
 
     private final PaymentRepository paymentRepository;
+    private final SystemLogService systemLogService;
 
-    public PaymentCommandTransactionalService(PaymentRepository paymentRepository) {
+    public PaymentCommandTransactionalService(PaymentRepository paymentRepository, SystemLogService systemLogService) {
         this.paymentRepository = paymentRepository;
+        this.systemLogService = systemLogService;
     }
 
     @Override
@@ -36,14 +39,36 @@ public class PaymentCommandTransactionalService implements PaymentCommandService
         }
     }
 
+    @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markSuccess(Long paymentId) {
-        paymentRepository.updateFinalStatus(paymentId, PaymentStatus.SUCCESS, LocalDateTime.now());
+        int updated = paymentRepository.updateFinalStatus(
+            paymentId,
+            PaymentStatus.SUCCESS,
+            LocalDateTime.now()
+        );
+        if (updated == 0) {
+            systemLogService.warn(
+                "PAYMENT_FINALIZE",
+                "Payment " + paymentId + " already finalized, skipping SUCCESS"
+            );
+        }
     }
 
+    @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markFailed(Long paymentId) {
-        paymentRepository.updateFinalStatus(paymentId, PaymentStatus.FAILED, LocalDateTime.now());
+        int updated = paymentRepository.updateFinalStatus(
+            paymentId,
+            PaymentStatus.FAILED,
+            LocalDateTime.now()
+        );
+        if (updated == 0) {
+            systemLogService.warn(
+                "PAYMENT_FINALIZE",
+                "Payment " + paymentId + " already finalized, skipping FAILED"
+            );
+        }
     }
 
 

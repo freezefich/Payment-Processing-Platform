@@ -19,6 +19,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -171,7 +173,16 @@ public class PaymentProcessingService implements PaymentService {
             payment.getRequisite()
         );
 
-        paymentAsyncProcessor.processPaymentAsync(payment.getId());
+        Long paymentId = payment.getId();
+
+        TransactionSynchronizationManager.registerSynchronization(
+            new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    paymentAsyncProcessor.processPaymentAsync(paymentId);
+                }
+            }
+        );
 
         return paymentMapper.mapToPaymentResponse(payment);
     }

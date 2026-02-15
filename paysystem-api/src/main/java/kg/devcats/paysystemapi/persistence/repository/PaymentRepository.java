@@ -36,19 +36,22 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
            and p.status = :currentStatus
         """)
     int updateStatusIfCurrent(@Param("id") Long id,
-                                @Param("currentStatus") PaymentStatus currentStatus,
-                                @Param("newStatus") PaymentStatus newStatus);
+                              @Param("currentStatus") PaymentStatus currentStatus,
+                              @Param("newStatus") PaymentStatus newStatus);
 
     @Modifying
     @Query("""
-        update Payment p
-           set p.status = :finalStatus,
-               p.finalizedAt = :finalizedAt
-         where p.id = :id
+        UPDATE Payment p
+        SET p.status = :status, p.finalizedAt = :finalizedAt
+        WHERE p.id = :id
+        AND p.status = 'IN_PROGRESS'
+        AND p.finalizedAt IS NULL
         """)
-    int updateFinalStatus(@Param("id") Long id,
-                          @Param("finalStatus") PaymentStatus finalStatus,
-                          @Param("finalizedAt") LocalDateTime finalizedAt);
+    int updateFinalStatus(
+        @Param("id") Long id,
+        @Param("status") PaymentStatus status,
+        @Param("finalizedAt") LocalDateTime finalizedAt
+    );
 
     List<Payment> findAllByStatusAndCreatedAtBefore(PaymentStatus status, LocalDateTime createdAtBefore);
 }
