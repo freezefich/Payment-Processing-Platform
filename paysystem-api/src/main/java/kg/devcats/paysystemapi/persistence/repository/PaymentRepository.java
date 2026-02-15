@@ -15,9 +15,6 @@ import java.util.Optional;
 
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
-    @Query("SELECT p FROM Payment p WHERE p.id = :id")
-    Optional<Payment> findPaymentById(@Param("id") Long id);
-
     Optional<Payment> findByIdAndRemovedAtIsNull(@Param("id") Long id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -39,8 +36,8 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
            and p.status = :currentStatus
         """)
     int updateStatusIfCurrent(@Param("id") Long id,
-                              @Param("currentStatus") PaymentStatus currentStatus,
-                              @Param("newStatus") PaymentStatus newStatus);
+                                @Param("currentStatus") PaymentStatus currentStatus,
+                                @Param("newStatus") PaymentStatus newStatus);
 
     @Modifying
     @Query("""

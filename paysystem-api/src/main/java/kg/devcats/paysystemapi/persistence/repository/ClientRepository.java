@@ -6,12 +6,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import java.util.Optional;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface ClientRepository extends JpaRepository<Client, Long> {
-    Client findClientById(Long id);
     List<Client> findAllByRemovedAtIsNull();
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -26,4 +25,8 @@ public interface ClientRepository extends JpaRepository<Client, Long> {
             AND c.isBlocked = false
     """)
     Optional<Client> findActiveClientWithLock(@Param("id") Long id);
+
+    Optional<Client> findByIdAndRemovedAtIsNullAndIsBlockedFalse(Long id);
+
+
 }

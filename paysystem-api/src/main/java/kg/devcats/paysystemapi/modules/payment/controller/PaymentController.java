@@ -17,8 +17,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import org.springframework.web.bind.annotation.*;
-
 @RestController
 @RequestMapping("/api/payments")
 @Validated
@@ -49,8 +47,8 @@ public class PaymentController {
     }
 
     @PostMapping("/direct")
-    public ResponseEntity<PaymentStatusResponse> createAndProcessPayment(@Valid @RequestBody PaymentRequest request) {
-        PaymentStatusResponse payment = service.executePayment(request);
+    public ResponseEntity<PaymentResponse> createAndProcessPayment(@Valid @RequestBody PaymentRequest request) {
+        PaymentResponse payment = service.executePayment(request);
         return new ResponseEntity<>(payment, HttpStatus.OK);
     }
 }

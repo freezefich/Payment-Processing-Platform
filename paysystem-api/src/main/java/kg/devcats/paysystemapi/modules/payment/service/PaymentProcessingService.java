@@ -1,17 +1,16 @@
 package kg.devcats.paysystemapi.modules.payment.service;
 
+import kg.devcats.paysystemapi.common.exception.BadRequestException;
+import kg.devcats.paysystemapi.common.exception.EntityNotFoundException;
 import kg.devcats.paysystemapi.common.service.SystemLogService;
 import kg.devcats.paysystemapi.modules.payment.dto.request.PaymentRequest;
 import kg.devcats.paysystemapi.modules.payment.dto.response.PaymentResponse;
 import kg.devcats.paysystemapi.modules.payment.dto.response.PaymentStatusResponse;
-import kg.devcats.paysystemapi.persistence.entity.Account;
+import kg.devcats.paysystemapi.modules.payment.mapper.PaymentMapper;
 import kg.devcats.paysystemapi.persistence.entity.Client;
 import kg.devcats.paysystemapi.persistence.entity.Payment;
 import kg.devcats.paysystemapi.persistence.entity.PaymentStatus;
 import kg.devcats.paysystemapi.persistence.entity.ServiceEntity;
-import kg.devcats.paysystemapi.common.exception.BadRequestException;
-import kg.devcats.paysystemapi.common.exception.EntityNotFoundException;
-import kg.devcats.paysystemapi.modules.payment.mapper.PaymentMapper;
 import kg.devcats.paysystemapi.persistence.repository.AccountRepository;
 import kg.devcats.paysystemapi.persistence.repository.ClientRepository;
 import kg.devcats.paysystemapi.persistence.repository.PaymentRepository;
@@ -33,9 +32,10 @@ public class PaymentProcessingService implements PaymentService {
     private final ServiceEntityRepository serviceEntityRepository;
     private final AccountRepository accountRepository;
     private final PaymentMapper paymentMapper;
-    private final PaymentCommandService paymentCommandService;
     private final SystemLogService systemLogService;
     private final PaymentBusinessService paymentBusinessService;
+    private final PaymentCommandService paymentCommandService;
+    private final PaymentAsyncProcessor paymentAsyncProcessor;
 
     public PaymentProcessingService(PaymentRepository paymentRepository,
                                     ClientRepository clientRepository,
@@ -43,16 +43,16 @@ public class PaymentProcessingService implements PaymentService {
                                     AccountRepository accountRepository,
                                     PaymentMapper paymentMapper,
                                     SystemLogService systemLogService,
-                                    PaymentCommandService paymentCommandService,
-                                    PaymentBusinessService paymentBusinessService) {
+                                    PaymentBusinessService paymentBusinessService, PaymentCommandService paymentCommandService, PaymentAsyncProcessor paymentAsyncProcessor) {
         this.paymentRepository = paymentRepository;
         this.clientRepository = clientRepository;
         this.serviceEntityRepository = serviceEntityRepository;
         this.accountRepository = accountRepository;
         this.paymentMapper = paymentMapper;
-        this.paymentCommandService = paymentCommandService;
         this.systemLogService = systemLogService;
         this.paymentBusinessService = paymentBusinessService;
+        this.paymentCommandService = paymentCommandService;
+        this.paymentAsyncProcessor = paymentAsyncProcessor;
     }
 
     @Override
@@ -79,12 +79,11 @@ public class PaymentProcessingService implements PaymentService {
     }
 
     @Override
-    @Transactional
     @PreAuthorize("hasAnyRole('ADMIN', 'INCIDENT_MANAGER')")
     public PaymentResponse processPayment(Long paymentId) {
         log.info("Processing payment {}", paymentId);
 
-        paymentBusinessService.markInProgress(paymentId);
+        paymentCommandService.markInProgress(paymentId);
         systemLogService.info(
                 "PAYMENT_PROCESS",
                 "TWO-STEP Processing payment",
@@ -96,7 +95,7 @@ public class PaymentProcessingService implements PaymentService {
         try {
             Payment payment = paymentBusinessService.doBusiness(paymentId);
 
-            paymentBusinessService.markSuccess(paymentId);
+            paymentCommandService.markSuccess(paymentId);
             payment.setStatus(PaymentStatus.SUCCESS);
             systemLogService.info(
                     "PAYMENT_PROCESS",
@@ -110,14 +109,14 @@ public class PaymentProcessingService implements PaymentService {
             return paymentMapper.mapToPaymentResponse(payment);
 
         } catch (BadRequestException | EntityNotFoundException e) {
-            paymentBusinessService.markFailed(paymentId);
+            paymentCommandService.markFailed(paymentId);
 
             log.error("Payment {} failed: {}", paymentId, e.getMessage());
             systemLogService.error("TWO-STEP PAYMENT_PROCESS", "Payment " + paymentId + " failed: " + e.getMessage(), e);
             throw e;
 
         } catch (Exception e) {
-            paymentBusinessService.markFailed(paymentId);
+            paymentCommandService.markFailed(paymentId);
 
             log.error("Payment {} system error", paymentId, e);
             systemLogService.error("TWO-STEP PAYMENT_PROCESS", "Payment " + paymentId + " system error", e);
@@ -129,64 +128,54 @@ public class PaymentProcessingService implements PaymentService {
     @Override
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
-    public PaymentStatusResponse executePayment(PaymentRequest request) {
+    public PaymentResponse executePayment(PaymentRequest request) {
 
-        Client client = clientRepository.findActiveClientWithLock(request.clientId())
-                .orElseThrow(() -> new BadRequestException("Client is not found"));
+        Client client = clientRepository
+            .findByIdAndRemovedAtIsNullAndIsBlockedFalse(request.clientId())
+            .orElseThrow(() -> new BadRequestException("Client is not found"));
 
-        ServiceEntity service = serviceEntityRepository.findActiveService(request.serviceId())
-                .orElseThrow(() -> new BadRequestException("Service is not found"));
+        ServiceEntity service = serviceEntityRepository
+            .findByIdAndRemovedAtIsNullAndEnabledTrue(request.serviceId())
+            .orElseThrow(() -> new BadRequestException("Service is not found"));
 
-        Account account = accountRepository
-                .findActiveAccountByServiceAndRequisiteWithLock(service.getId(), request.requisite())
-                .orElseThrow(() -> new BadRequestException("Account is not found"));
+        accountRepository
+            .findByService_IdAndRequisiteAndRemovedAtIsNullAndEnabledTrue(
+                service.getId(),
+                request.requisite()
+            )
+            .orElseThrow(() -> new BadRequestException("Account is not found"));
 
-        BigDecimal amount = request.amount();
-        BigDecimal balance = client.getBalance() != null ? client.getBalance() : BigDecimal.ZERO;
+        if (request.amount() == null || request.amount().signum() <= 0) {
+            throw new BadRequestException("Amount must be positive");
+        }
 
-        if (balance.compareTo(amount) < 0) {
+        BigDecimal balance = client.getBalance() != null
+            ? client.getBalance()
+            : BigDecimal.ZERO;
+
+        if (balance.compareTo(request.amount()) < 0) {
             throw new BadRequestException("Insufficient balance");
         }
 
-        Payment payment = paymentMapper.mapToPayment(request, client, service, PaymentStatus.IN_PROGRESS);
-        payment = paymentCommandService.savePayment(payment);
+        Payment payment = paymentMapper
+            .mapToPayment(request, client, service, PaymentStatus.IN_PROGRESS);
+
+        payment = paymentRepository.save(payment);
+
         systemLogService.info(
-                "PAYMENT_PROCESS",
-                "ONE-STEP Processing payment",
-                payment.getClient().getId(),
-                payment.getService().getId(),
-                payment.getId(),
-                payment.getRequisite()
+            "PAYMENT_PROCESS",
+            "ONE-STEP Processing payment",
+            payment.getClient().getId(),
+            payment.getService().getId(),
+            payment.getId(),
+            payment.getRequisite()
         );
 
-        Long paymentId = payment.getId();
+        paymentAsyncProcessor.processPaymentAsync(payment.getId());
 
-        try {
-            client.setBalance(balance.subtract(amount));
-
-            BigDecimal accountBalance = account.getBalance() != null ? account.getBalance() : BigDecimal.ZERO;
-            account.setBalance(accountBalance.add(amount));
-
-            payment.setStatus(PaymentStatus.SUCCESS);
-            payment.setFinalizedAt(LocalDateTime.now());
-
-            Payment savedPayment = paymentRepository.save(payment);
-            systemLogService.info(
-                    "PAYMENT_PROCESS",
-                    "ONE-STEP Processing payment SUCCESS",
-                    payment.getClient().getId(),
-                    payment.getService().getId(),
-                    payment.getId(),
-                    payment.getRequisite()
-            );
-            return new PaymentStatusResponse(savedPayment.getId(), savedPayment.getStatus());
-
-        } catch (Exception e) {
-            paymentCommandService.saveFailedPayment(paymentId);
-            log.error("Payment {} failed: {}", paymentId, e.getMessage());
-            throw new BadRequestException("Payment processing failed");
-        }
+        return paymentMapper.mapToPaymentResponse(payment);
     }
+
 
     @Override
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'INCIDENT_MANAGER')")
