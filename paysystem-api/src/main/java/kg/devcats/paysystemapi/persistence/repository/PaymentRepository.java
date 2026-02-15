@@ -18,8 +18,14 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     Optional<Payment> findByIdAndRemovedAtIsNull(@Param("id") Long id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT p FROM Payment p WHERE p.id = :id")
-    Optional<Payment> findByIdWithLock(@Param("id") Long id);
+    @Query("""
+    SELECT p
+      FROM Payment p
+     WHERE p.id = :id
+       AND p.removedAt IS NULL
+""")
+    Optional<Payment> findActiveByIdWithLock(@Param("id") Long id);
+
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Payment p WHERE p.id = :id AND p.status = :status")

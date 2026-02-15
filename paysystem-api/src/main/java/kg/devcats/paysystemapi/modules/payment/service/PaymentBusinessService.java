@@ -67,7 +67,7 @@ public class PaymentBusinessService {
 
     @Transactional
     public Payment refundMoney(Long paymentId) {
-        Payment payment = paymentRepository.findByIdWithLock(paymentId)
+        Payment payment = paymentRepository.findActiveByIdWithLock(paymentId)
                 .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
 
         if (payment.getStatus() != PaymentStatus.REFUND_IN_PROGRESS) {
@@ -94,7 +94,6 @@ public class PaymentBusinessService {
 
         BigDecimal clientBalance = client.getBalance() != null ? client.getBalance() : BigDecimal.ZERO;
 
-        // обратная операция
         client.setBalance(clientBalance.add(amount));
         account.setBalance(accountBalance.subtract(amount));
 
