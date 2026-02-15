@@ -1,25 +1,28 @@
 <script setup>
+import axios from "axios";
 import { ref } from "vue";
-import { useRouter } from "vue-router";
 
-const router = useRouter();
 const email = ref("");
 const loading = ref(false);
 const done = ref(false);
 const errorMessage = ref("");
 
-const submit = () => {
+const submit = async () => {
   loading.value = true;
   errorMessage.value = "";
   done.value = false;
 
-  setTimeout(() => {
-    // mock: всегда "успешно"
+  try {
+    await axios.post("/api/auth/password/reset/request", { email: email.value });
     done.value = true;
+  } catch (e) {
+    errorMessage.value = e?.response?.data?.message || "Не удалось отправить письмо";
+  } finally {
     loading.value = false;
-  }, 700);
+  }
 };
 </script>
+
 
 <template>
   <div class="login-wrapper">

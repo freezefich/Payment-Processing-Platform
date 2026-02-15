@@ -1,4 +1,5 @@
 <script setup>
+import axios from "axios";
 import { ref, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -13,7 +14,7 @@ const errorMessage = ref("");
 
 const canSubmit = computed(() => newPassword.value.length >= 6 && newPassword.value === confirm.value);
 
-const submit = () => {
+const submit = async () => {
   if (!token.value) {
     errorMessage.value = "Нет token в ссылке (?token=...)";
     return;
@@ -23,12 +24,26 @@ const submit = () => {
   loading.value = true;
   errorMessage.value = "";
 
-  setTimeout(() => {
+  try {
+    const { data } = await axios.post("/api/auth/password/reset/confirm", {
+      token: token.value,
+      newPassword: newPassword.value,
+    });
+
+    localStorage.setItem("accessToken", data.accessToken);
+    localStorage.setItem("refreshToken", data.refreshToken);
     localStorage.setItem("isAuthenticated", "true");
+
     router.push("/admin");
-  }, 700);
+  } catch (e) {
+    const msg = e?.response?.data?.message || "Ошибка сброса пароля";
+    errorMessage.value = msg;
+  } finally {
+    loading.value = false;
+  }
 };
 </script>
+
 
 <template>
   <div class="login-wrapper">
