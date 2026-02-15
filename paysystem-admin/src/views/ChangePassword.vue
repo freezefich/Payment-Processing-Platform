@@ -1,5 +1,9 @@
 <script setup>
+import axios from "axios";
 import { ref, computed } from "vue";
+import { useRouter } from "vue-router";
+
+const router = useRouter();
 
 const currentPassword = ref("");
 const newPassword = ref("");
@@ -8,23 +12,53 @@ const loading = ref(false);
 const ok = ref(false);
 const errorMessage = ref("");
 
-const canSubmit = computed(() => newPassword.value.length >= 6 && newPassword.value === confirm.value);
+const showToast = ref(false);
 
-const submit = () => {
+const canSubmit = computed(
+  () => newPassword.value.length >= 6 && newPassword.value === confirm.value
+);
+
+const submit = async () => {
   if (!canSubmit.value) return;
 
   loading.value = true;
   ok.value = false;
   errorMessage.value = "";
 
-  setTimeout(() => {
-    ok.value = true;
-    loading.value = false;
+  try {
+    const accessToken = localStorage.getItem("accessToken");
+    if (!accessToken) throw new Error("Нет accessToken. Перезайдите в систему.");
 
-    currentPassword.value = "";
-    newPassword.value = "";
-    confirm.value = "";
-  }, 700);
+    await axios.post(
+      "/api/auth/password/change",
+      {
+        oldPassword: currentPassword.value,
+        newPassword: newPassword.value,
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      }
+    );
+
+    ok.value = true;
+
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("refreshToken");
+    localStorage.removeItem("isAuthenticated");
+
+    showToast.value = true;
+
+    setTimeout(() => {
+      router.push("/login");
+    }, 1200);
+  } catch (e) {
+    errorMessage.value =
+      e?.response?.data?.message || e?.message || "Ошибка смены пароля";
+  } finally {
+    loading.value = false;
+  }
 };
 </script>
 
@@ -33,7 +67,7 @@ const submit = () => {
     <v-card class="pa-8 pa-md-10" max-width="480" width="100%" elevation="12" rounded="xl">
       <div class="text-center mb-6">
         <h2 class="text-h5 font-weight-bold mb-2">Смена пароля</h2>
-        <p class="text-body-2 text-medium-emphasis">Доступно только в админке (mock).</p>
+        <p class="text-body-2 text-medium-emphasis">Доступно только в админке.</p>
       </div>
 
       <v-form @submit.prevent="submit">
@@ -92,5 +126,14 @@ const submit = () => {
         </v-alert>
       </v-form>
     </v-card>
+
+    <v-snackbar
+        v-model="showToast"
+        color="success"
+        timeout="1500"
+        location="top right"
+    >
+      Пароль изменён, войдите заново
+    </v-snackbar>
   </div>
 </template>

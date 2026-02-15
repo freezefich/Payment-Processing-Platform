@@ -1,4 +1,4 @@
-package kg.devcats.paysystemapi.config.security.filters;
+package kg.devcats.paysystemapi.config.security.filter;
 
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.JWTVerifier;
@@ -36,7 +36,9 @@ public class CustomAuthorizationFilter extends OncePerRequestFilter {
                                     FilterChain filterChain) throws IOException, ServletException {
 
         String path = request.getServletPath();
-        if (path.startsWith("/api/auth/")) {
+        if (path.equals("/api/auth/login")
+                || path.equals("/api/auth/refresh")
+                || path.startsWith("/api/auth/password/reset/")) {
             filterChain.doFilter(request, response);
             return;
         }
