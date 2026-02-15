@@ -17,4 +17,7 @@ public interface ServiceEntityRepository extends JpaRepository<ServiceEntity, Lo
             AND s.enabled = true
     """)
     Optional<ServiceEntity> findActiveService(@Param("id") Long id);
+
+    Optional<ServiceEntity> findByIdAndRemovedAtIsNullAndEnabledTrue(Long id);
+
 }
