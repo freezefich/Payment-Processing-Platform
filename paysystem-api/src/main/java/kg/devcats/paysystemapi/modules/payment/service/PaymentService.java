@@ -12,4 +12,6 @@ public interface PaymentService {
     PaymentResponse executePayment(PaymentRequest request);
 
     PaymentStatusResponse getPaymentStatus(Long paymentId);
+
+    PaymentStatusResponse refundPayment(Long paymentId);
 }

@@ -51,4 +51,9 @@ public class PaymentController {
         PaymentResponse payment = service.executePayment(request);
         return new ResponseEntity<>(payment, HttpStatus.OK);
     }
+
+    @PostMapping("/{id}/refund")
+    public PaymentStatusResponse refund(@PathVariable("id") Long id) {
+        return service.refundPayment(id);
+    }
 }

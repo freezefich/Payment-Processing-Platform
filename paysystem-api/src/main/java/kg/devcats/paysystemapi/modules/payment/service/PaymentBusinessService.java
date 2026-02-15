@@ -14,9 +14,12 @@ import kg.devcats.paysystemapi.persistence.repository.ServiceEntityRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -60,6 +63,99 @@ public class PaymentBusinessService {
         accountRepository.save(account);
 
         return payment;
+    }
+
+    @Transactional
+    public Payment refundMoney(Long paymentId) {
+        Payment payment = paymentRepository.findByIdWithLock(paymentId)
+                .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
+
+        if (payment.getStatus() != PaymentStatus.REFUND_IN_PROGRESS) {
+            throw new BadRequestException("Payment is not REFUND_IN_PROGRESS: " + paymentId);
+        }
+
+        Long clientId = payment.getClient().getId();
+        Client client = clientRepository.findByIdWithLock(clientId)
+                .orElseThrow(() -> new EntityNotFoundException("Client not found: " + clientId));
+
+        ServiceEntity service = payment.getService();
+        String requisite = payment.getRequisite();
+
+        Account account = accountRepository
+                .findActiveAccountByServiceAndRequisiteWithLock(service.getId(), requisite)
+                .orElseThrow(() -> new EntityNotFoundException("Account not found"));
+
+        BigDecimal amount = payment.getAmount();
+
+        BigDecimal accountBalance = account.getBalance() != null ? account.getBalance() : BigDecimal.ZERO;
+        if (accountBalance.compareTo(amount) < 0) {
+            throw new BadRequestException("Account has insufficient funds for refund");
+        }
+
+        BigDecimal clientBalance = client.getBalance() != null ? client.getBalance() : BigDecimal.ZERO;
+
+        // обратная операция
+        client.setBalance(clientBalance.add(amount));
+        account.setBalance(accountBalance.subtract(amount));
+
+        clientRepository.save(client);
+        accountRepository.save(account);
+
+        return payment;
+    }
+
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markRefundInProgress(Long paymentId) {
+        int updated = paymentRepository.updateStatusIfCurrent(
+                paymentId,
+                PaymentStatus.SUCCESS,
+                PaymentStatus.REFUND_IN_PROGRESS
+        );
+
+        if (updated == 0) {
+            PaymentStatus cur = paymentRepository.findStatusById(paymentId)
+                    .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
+            throw new BadRequestException("Refund not allowed. Status: " + cur);
+        }
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markRefunded(Long paymentId) {
+        paymentRepository.updateFinalStatus(
+                paymentId,
+                PaymentStatus.REFUNDED,
+                LocalDateTime.now()
+        );
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markRefundFailed(Long paymentId) {
+        paymentRepository.updateFinalStatus(
+                paymentId,
+                PaymentStatus.REFUND_FAILED,
+                LocalDateTime.now()
+        );
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markInProgress(Long paymentId) {
+        int updated = paymentRepository.updateStatusIfCurrent(paymentId, PaymentStatus.CREATED, PaymentStatus.IN_PROGRESS);
+        if (updated == 0) {
+            PaymentStatus cur = paymentRepository.findStatusById(paymentId)
+                    .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
+            throw new BadRequestException("Payment cannot be processed. Status: " + cur);
+        }
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markSuccess(Long paymentId) {
+        paymentRepository.updateFinalStatus(paymentId, PaymentStatus.SUCCESS, LocalDateTime.now());
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markFailed(Long paymentId) {
+        paymentRepository.updateFinalStatus(paymentId, PaymentStatus.FAILED, LocalDateTime.now());
     }
 
     @Transactional
