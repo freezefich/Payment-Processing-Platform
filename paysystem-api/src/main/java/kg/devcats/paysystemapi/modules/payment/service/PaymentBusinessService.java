@@ -104,58 +104,6 @@ public class PaymentBusinessService {
     }
 
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void markRefundInProgress(Long paymentId) {
-        int updated = paymentRepository.updateStatusIfCurrent(
-                paymentId,
-                PaymentStatus.SUCCESS,
-                PaymentStatus.REFUND_IN_PROGRESS
-        );
-
-        if (updated == 0) {
-            PaymentStatus cur = paymentRepository.findStatusById(paymentId)
-                    .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
-            throw new BadRequestException("Refund not allowed. Status: " + cur);
-        }
-    }
-
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void markRefunded(Long paymentId) {
-        paymentRepository.updateFinalStatus(
-                paymentId,
-                PaymentStatus.REFUNDED,
-                LocalDateTime.now()
-        );
-    }
-
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void markRefundFailed(Long paymentId) {
-        paymentRepository.updateFinalStatus(
-                paymentId,
-                PaymentStatus.REFUND_FAILED,
-                LocalDateTime.now()
-        );
-    }
-
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void markInProgress(Long paymentId) {
-        int updated = paymentRepository.updateStatusIfCurrent(paymentId, PaymentStatus.CREATED, PaymentStatus.IN_PROGRESS);
-        if (updated == 0) {
-            PaymentStatus cur = paymentRepository.findStatusById(paymentId)
-                    .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
-            throw new BadRequestException("Payment cannot be processed. Status: " + cur);
-        }
-    }
-
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void markSuccess(Long paymentId) {
-        paymentRepository.updateFinalStatus(paymentId, PaymentStatus.SUCCESS, LocalDateTime.now());
-    }
-
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void markFailed(Long paymentId) {
-        paymentRepository.updateFinalStatus(paymentId, PaymentStatus.FAILED, LocalDateTime.now());
-    }
 
     @Transactional
     public void checkUnfinishedPayment(Payment payment) {

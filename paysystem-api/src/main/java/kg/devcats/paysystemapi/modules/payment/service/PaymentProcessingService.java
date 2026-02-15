@@ -38,6 +38,7 @@ public class PaymentProcessingService implements PaymentService {
     private final PaymentBusinessService paymentBusinessService;
     private final PaymentCommandService paymentCommandService;
     private final PaymentAsyncProcessor paymentAsyncProcessor;
+    private final PaymentCommandTransactionalService paymentCommandTransactionalService;
 
     public PaymentProcessingService(PaymentRepository paymentRepository,
                                     ClientRepository clientRepository,
@@ -45,7 +46,7 @@ public class PaymentProcessingService implements PaymentService {
                                     AccountRepository accountRepository,
                                     PaymentMapper paymentMapper,
                                     SystemLogService systemLogService,
-                                    PaymentBusinessService paymentBusinessService, PaymentCommandService paymentCommandService, PaymentAsyncProcessor paymentAsyncProcessor) {
+                                    PaymentBusinessService paymentBusinessService, PaymentCommandService paymentCommandService, PaymentAsyncProcessor paymentAsyncProcessor, PaymentCommandTransactionalService paymentCommandTransactionalService) {
         this.paymentRepository = paymentRepository;
         this.clientRepository = clientRepository;
         this.serviceEntityRepository = serviceEntityRepository;
@@ -55,6 +56,7 @@ public class PaymentProcessingService implements PaymentService {
         this.paymentBusinessService = paymentBusinessService;
         this.paymentCommandService = paymentCommandService;
         this.paymentAsyncProcessor = paymentAsyncProcessor;
+        this.paymentCommandTransactionalService = paymentCommandTransactionalService;
     }
 
     @Override
@@ -191,8 +193,7 @@ public class PaymentProcessingService implements PaymentService {
     @PreAuthorize("hasAnyRole('ADMIN', 'INCIDENT_MANAGER')")
     public PaymentStatusResponse refundPayment(Long paymentId) {
 
-        // 1️⃣ SUCCESS → REFUND_IN_PROGRESS (фиксируем право на возврат)
-        paymentBusinessService.markRefundInProgress(paymentId);
+        paymentCommandTransactionalService.markRefundInProgress(paymentId);
 
         systemLogService.warn(
                 "PAYMENT_REFUND",
@@ -200,11 +201,9 @@ public class PaymentProcessingService implements PaymentService {
         );
 
         try {
-            // 2️⃣ атомарный возврат денег
             Payment payment = paymentBusinessService.refundMoney(paymentId);
 
-            // 3️⃣ финальный статус
-            paymentBusinessService.markRefunded(paymentId);
+            paymentCommandTransactionalService.markRefunded(paymentId);
 
             systemLogService.info(
                     "PAYMENT_REFUND",
@@ -218,7 +217,7 @@ public class PaymentProcessingService implements PaymentService {
             return new PaymentStatusResponse(paymentId, PaymentStatus.REFUNDED);
 
         } catch (Exception e) {
-            paymentBusinessService.markRefundFailed(paymentId);
+            paymentCommandTransactionalService.markRefundFailed(paymentId);
 
             systemLogService.error(
                     "PAYMENT_REFUND",

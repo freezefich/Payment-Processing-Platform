@@ -54,6 +54,7 @@ public class PaymentController {
 
     @PostMapping("/{id}/refund")
     public ResponseEntity<PaymentStatusResponse> refund(@PathVariable("id") Long id) {
-        return ResponseEntity.ok(service.refundPayment(id));
+        PaymentStatusResponse paymentStatusResponse = service.refundPayment(id);
+        return ResponseEntity.ok(paymentStatusResponse);
     }
 }
