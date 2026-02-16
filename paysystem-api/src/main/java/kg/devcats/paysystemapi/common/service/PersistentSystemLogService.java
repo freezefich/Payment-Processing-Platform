@@ -69,6 +69,11 @@ public class PersistentSystemLogService implements SystemLogService {
         repository.save(log);
     }
 
+    @Override
+    public void info(String operation, String message) {
+        persistLog(operation, "INFO", message, null, null);
+    }
+
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)

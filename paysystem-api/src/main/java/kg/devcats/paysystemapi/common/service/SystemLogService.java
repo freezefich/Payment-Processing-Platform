@@ -13,6 +13,8 @@ public interface SystemLogService {
               Long paymentId,
               String requisite);
 
+    void info(String operation, String message);
+
     void warn(String operation, String message);
 
     void error(String operation, String message, Throwable ex);
