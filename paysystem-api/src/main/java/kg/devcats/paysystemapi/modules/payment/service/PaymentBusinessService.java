@@ -14,9 +14,12 @@ import kg.devcats.paysystemapi.persistence.repository.ServiceEntityRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -61,6 +64,46 @@ public class PaymentBusinessService {
 
         return payment;
     }
+
+    @Transactional
+    public Payment refundMoney(Long paymentId) {
+        Payment payment = paymentRepository.findActiveByIdWithLock(paymentId)
+                .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
+
+        if (payment.getStatus() != PaymentStatus.REFUND_IN_PROGRESS) {
+            throw new BadRequestException("Payment is not REFUND_IN_PROGRESS: " + paymentId);
+        }
+
+        Long clientId = payment.getClient().getId();
+        Client client = clientRepository.findByIdWithLock(clientId)
+                .orElseThrow(() -> new EntityNotFoundException("Client not found: " + clientId));
+
+        ServiceEntity service = payment.getService();
+        String requisite = payment.getRequisite();
+
+        Account account = accountRepository
+                .findActiveAccountByServiceAndRequisiteWithLock(service.getId(), requisite)
+                .orElseThrow(() -> new EntityNotFoundException("Account not found"));
+
+        BigDecimal amount = payment.getAmount();
+
+        BigDecimal accountBalance = account.getBalance() != null ? account.getBalance() : BigDecimal.ZERO;
+        if (accountBalance.compareTo(amount) < 0) {
+            throw new BadRequestException("Account has insufficient funds for refund");
+        }
+
+        BigDecimal clientBalance = client.getBalance() != null ? client.getBalance() : BigDecimal.ZERO;
+
+        client.setBalance(clientBalance.add(amount));
+        account.setBalance(accountBalance.subtract(amount));
+
+        clientRepository.save(client);
+        accountRepository.save(account);
+
+        return payment;
+    }
+
+
 
     @Transactional
     public void checkUnfinishedPayment(Payment payment) {

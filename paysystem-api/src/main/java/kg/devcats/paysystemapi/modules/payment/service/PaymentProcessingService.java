@@ -188,6 +188,46 @@ public class PaymentProcessingService implements PaymentService {
     }
 
 
+    @PreAuthorize("hasAnyRole('ADMIN', 'INCIDENT_MANAGER')")
+    public PaymentStatusResponse refundPayment(Long paymentId) {
+
+        paymentCommandService.markRefundInProgress(paymentId);
+
+        systemLogService.warn(
+                "PAYMENT_REFUND",
+                "Refund requested"
+        );
+
+        try {
+            Payment payment = paymentBusinessService.refundMoney(paymentId);
+
+            paymentCommandService.markRefunded(paymentId);
+
+            systemLogService.info(
+                    "PAYMENT_REFUND",
+                    "Refund SUCCESS",
+                    payment.getClient().getId(),
+                    payment.getService().getId(),
+                    payment.getId(),
+                    payment.getRequisite()
+            );
+
+            return new PaymentStatusResponse(paymentId, PaymentStatus.REFUNDED);
+
+        } catch (Exception e) {
+            paymentCommandService.markRefundFailed(paymentId);
+
+            systemLogService.error(
+                    "PAYMENT_REFUND",
+                    "Refund FAILED" + ", error=" + e.getMessage(),
+                    e
+            );
+
+            throw e;
+        }
+    }
+
+
     @Override
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'INCIDENT_MANAGER')")
     public PaymentStatusResponse getPaymentStatus(Long paymentId) {
