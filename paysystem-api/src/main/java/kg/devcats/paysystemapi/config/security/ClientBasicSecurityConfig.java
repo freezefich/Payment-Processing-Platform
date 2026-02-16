@@ -19,10 +19,8 @@ public class ClientBasicSecurityConfig {
     public SecurityFilterChain basicClientChain(
             HttpSecurity http,
             @Qualifier("clientUserDetailsService") UserDetailsService uds
-    ) throws Exception {
-
+    ) {
         return http
-                // скрам просил добавить /api/payments для клиента:
                 .securityMatcher("/api/client/**", "/api/payments/**")
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
