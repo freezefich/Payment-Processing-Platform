@@ -7,6 +7,7 @@ import Clients from '../components/Clients.vue'
 import ForgotPassword from '../views/ForgotPassword.vue'
 import ResetPassword from '../views/ResetPassword.vue'
 import ChangePassword from '../views/ChangePassword.vue'
+import Payments from '../components/Payments.vue'
 
 
 
@@ -63,7 +64,13 @@ const routes = [
         path: 'clients',
         name: 'AdminClients',
         component: Clients
+      },
+      {
+        path: 'payments',
+        name: 'AdminPayments',
+        component: Payments
       }
+
     ],
   },
 ]

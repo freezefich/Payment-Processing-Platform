@@ -2,7 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { VDataTable } from 'vuetify/components'
 import { useAccountsStore } from '../stores/accounts.store'
-import { useServicesStore } from '../stores/services'
+import { useServicesStore } from '../stores/services.store'
 
 const headers = [
   { title: 'ID', key: 'id', width: '80px', align: 'start' },

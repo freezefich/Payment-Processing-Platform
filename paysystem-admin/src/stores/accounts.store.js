@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { useAccountsService } from '@/services/accounts.service'
-import { useServicesStore } from './services'
+import { useServicesStore } from './services.store'
 
 const accountsService = useAccountsService()
 

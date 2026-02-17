@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useServicesStore } from '../stores/services.js'
+import { useServicesStore } from '../stores/services.store.js'
 
 const store = useServicesStore()
 
