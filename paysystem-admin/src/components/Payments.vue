@@ -3,6 +3,8 @@ import { computed, onMounted, ref  } from 'vue'
 import { usePaymentsStore } from '@/stores/payments.store.js'
 
 import PaymentDetailsDialog from '@/components/PaymentDetailsDialog.vue'
+import { PAYMENT_STATUS } from '@/constants/paymentStatus.js'
+
 
 const headers = [
   { title: 'ID', key: 'id', width: '90px', align: 'start' },
@@ -27,14 +29,14 @@ const size = computed(() => paymentsStore.size)
 const totalPages = computed(() => paymentsStore.totalPages)
 
 const STATUS_MAP = {
-  CREATED: { color: 'info', icon: 'mdi-plus-circle' },
-  IN_PROGRESS: { color: 'warning', icon: 'mdi-progress-clock' },
-  SUCCESS: { color: 'success', icon: 'mdi-check-circle' },
-  FAILED: { color: 'error', icon: 'mdi-close-circle' },
-  EXPIRED: { color: 'grey', icon: 'mdi-timer-off' },
-  REFUND_IN_PROGRESS: { color: 'warning', icon: 'mdi-cash-refund' },
-  REFUNDED: { color: 'success', icon: 'mdi-cash-check' },
-  REFUND_FAILED: { color: 'error', icon: 'mdi-cash-remove' },
+  [PAYMENT_STATUS.CREATED]: { color: 'info', icon: 'mdi-plus-circle' },
+  [PAYMENT_STATUS.IN_PROGRESS]: { color: 'warning', icon: 'mdi-progress-clock' },
+  [PAYMENT_STATUS.SUCCESS]: { color: 'success', icon: 'mdi-check-circle' },
+  [PAYMENT_STATUS.FAILED]: { color: 'error', icon: 'mdi-close-circle' },
+  [PAYMENT_STATUS.EXPIRED]: { color: 'grey', icon: 'mdi-timer-off' },
+  [PAYMENT_STATUS.REFUND_IN_PROGRESS]: { color: 'warning', icon: 'mdi-cash-refund' },
+  [PAYMENT_STATUS.REFUNDED]: { color: 'success', icon: 'mdi-cash-check' },
+  [PAYMENT_STATUS.REFUND_FAILED]: { color: 'error', icon: 'mdi-cash-remove' },
 }
 
 const statusUi = (status) => ({

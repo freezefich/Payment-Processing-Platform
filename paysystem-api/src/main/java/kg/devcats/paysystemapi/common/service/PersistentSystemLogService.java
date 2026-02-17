@@ -21,6 +21,12 @@ public class PersistentSystemLogService implements SystemLogService {
     private static final int MAX_RESPONSE_BODY_LENGTH = 2000;
     private static final int MAX_REQUEST_URL_LENGTH = 500;
 
+    private static final String INFO = "INFO";
+    private static final String WARN = "WARN";
+    private static final String ERROR = "ERROR";
+    private static final String UNKNOWN = "UNKNOWN";
+
+
     private final SystemLogRepository repository;
 
     public PersistentSystemLogService(SystemLogRepository repository) {
@@ -31,10 +37,10 @@ public class PersistentSystemLogService implements SystemLogService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public SystemLogEntity save(SystemLogEntity log) {
         if (log.getOperation() == null || log.getOperation().isBlank()) {
-            log.setOperation("UNKNOWN");
+            log.setOperation(UNKNOWN);
         }
         if (log.getLevel() == null || log.getLevel().isBlank()) {
-            log.setLevel("INFO");
+            log.setLevel(INFO);
         }
         if (log.getRequestTime() == null) {
             log.setRequestTime(OffsetDateTime.now());
@@ -55,7 +61,7 @@ public class PersistentSystemLogService implements SystemLogService {
 
         SystemLogEntity log = SystemLogEntity.builder()
                 .operation(operation)
-                .level("INFO")
+                .level(INFO)
                 .message(message)
                 .clientId(clientId)
                 .serviceId(serviceId)
@@ -70,21 +76,22 @@ public class PersistentSystemLogService implements SystemLogService {
     }
 
     @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void info(String operation, String message) {
-        persistLog(operation, "INFO", message, null, null);
+        persistLog(operation, INFO, message, null, null);
     }
 
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void warn(String operation, String message) {
-        persistLog(operation, "WARN", message, null, null);
+        persistLog(operation, WARN, message, null, null);
     }
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void error(String operation, String message, Throwable ex) {
-        persistLog(operation, "ERROR", message,
+        persistLog(operation, ERROR, message,
                 ex != null ? ex.getMessage() : null,
                 ex != null ? stackTrace(ex) : null);
     }

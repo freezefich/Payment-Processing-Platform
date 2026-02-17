@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { usePaymentsStore } from '@/stores/payments.store.js'
+import { PAYMENT_STATUS } from '@/constants/paymentStatus.js'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -66,7 +67,7 @@ const finalize = async () => {
         <div class="d-flex align-center ga-3">
           <span>Детали платежа #{{ paymentId }}</span>
 
-          <v-btn v-if="payment && payment.status === 'IN_PROGRESS'" color="#6d5efc" size="small" variant="tonal"
+          <v-btn v-if="payment && payment.status === PAYMENT_STATUS.IN_PROGRESS" color="#6d5efc" size="small" variant="tonal"
             :loading="loading" @click="finalize">
             Финализировать
           </v-btn>
