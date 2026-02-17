@@ -17,6 +17,8 @@ import kg.devcats.paysystemapi.persistence.repository.PaymentRepository;
 import kg.devcats.paysystemapi.persistence.repository.ServiceEntityRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -61,8 +63,10 @@ public class PaymentProcessingService implements PaymentService {
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
     public PaymentResponse createPayment(PaymentRequest payment) {
-        Client client = clientRepository.findById(payment.clientId())
-                .orElseThrow(() -> new EntityNotFoundException("Client not found"));
+        Long clientId = extractClientIdFromSecurityContext();
+        Client client = clientRepository
+                .findByIdAndRemovedAtIsNullAndIsBlockedFalse(clientId)
+                .orElseThrow(() -> new BadRequestException("Client is not found or blocked"));
 
         ServiceEntity serviceEntity = serviceEntityRepository.findById(payment.serviceId())
                 .orElseThrow(() -> new EntityNotFoundException("Service not found"));
@@ -131,10 +135,10 @@ public class PaymentProcessingService implements PaymentService {
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
     public PaymentResponse executePayment(PaymentRequest request) {
-
+        Long clientId = extractClientIdFromSecurityContext();
         Client client = clientRepository
-            .findByIdAndRemovedAtIsNullAndIsBlockedFalse(request.clientId())
-            .orElseThrow(() -> new BadRequestException("Client is not found"));
+                .findByIdAndRemovedAtIsNullAndIsBlockedFalse(clientId)
+                .orElseThrow(() -> new BadRequestException("Client is not found or blocked"));
 
         ServiceEntity service = serviceEntityRepository
             .findByIdAndRemovedAtIsNullAndEnabledTrue(request.serviceId())
@@ -236,4 +240,22 @@ public class PaymentProcessingService implements PaymentService {
 
         return new PaymentStatusResponse(payment.getId(), payment.getStatus());
     }
+
+    private Long extractClientIdFromSecurityContext() {
+        Authentication authentication = SecurityContextHolder
+                .getContext()
+                .getAuthentication();
+
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new org.springframework.security.access.AccessDeniedException("Not authenticated");
+        }
+
+        String username = authentication.getName();
+
+        return clientRepository
+                .findByUsernameAndRemovedAtIsNullAndIsBlockedFalse(username)
+                .orElseThrow(() -> new BadRequestException("Client not found or blocked: " + username))
+                .getId();
+    }
+
 }

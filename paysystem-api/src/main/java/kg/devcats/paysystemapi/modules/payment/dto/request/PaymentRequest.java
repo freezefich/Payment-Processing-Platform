@@ -5,9 +5,6 @@ import java.math.BigDecimal;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 public record PaymentRequest(
-        @JsonProperty("payment_clientId")
-        @NotNull(message = "payment.clientId is required")
-        Long clientId,
 
         @JsonProperty("payment_serviceId")
         @NotNull(message = "payment.serviceId is required")
