@@ -24,7 +24,7 @@ public class ClientBasicSecurityConfig {
                 .securityMatcher("/api/client/**", "/api/payments/**")
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authenticationManager(clientAuthManager)  // ← ЯВНО УКАЗАТЬ
+                .authenticationManager(clientAuthManager)
                 .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
                 .httpBasic(Customizer.withDefaults())
                 .build();
