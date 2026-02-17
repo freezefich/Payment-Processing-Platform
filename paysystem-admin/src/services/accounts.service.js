@@ -1,4 +1,5 @@
 import api from './api'
+import { formatDateTime } from '@/utils/dateTimeFormatter.js'
 
 export const useAccountsService = () => {
   const getAllAccounts = async (page = 0, size = 20) => {
@@ -75,18 +76,3 @@ export const useAccountsService = () => {
   }
 }
 
-const formatDateTime = (dateTimeString) => {
-  if (!dateTimeString) return null
-  try {
-    const date = new Date(dateTimeString)
-    return date.toLocaleString('ru-RU', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-  } catch (e) {
-    return dateTimeString
-  }
-}

@@ -2,6 +2,8 @@ package kg.devcats.paysystemapi.persistence.repository;
 
 import kg.devcats.paysystemapi.persistence.entity.Payment;
 import kg.devcats.paysystemapi.persistence.entity.PaymentStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -16,6 +18,7 @@ import java.util.Optional;
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     Optional<Payment> findByIdAndRemovedAtIsNull(@Param("id") Long id);
+    Page<Payment> findAllByRemovedAtIsNull(Pageable pageable);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
