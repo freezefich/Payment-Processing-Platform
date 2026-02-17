@@ -15,26 +15,41 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 
 @Service
-public class AdminPaymentService {
+public class AdminPaymentManagementService implements PaymentManagementService {
 
     private final PaymentRepository paymentRepository;
     private final SystemLogService systemLogService;
     private final PaymentMapper paymentMapper;
 
-    public AdminPaymentService(PaymentRepository paymentRepository, SystemLogService systemLogService, PaymentMapper paymentMapper) {
+    public AdminPaymentManagementService(PaymentRepository paymentRepository, SystemLogService systemLogService, PaymentMapper paymentMapper) {
         this.paymentRepository = paymentRepository;
         this.systemLogService = systemLogService;
         this.paymentMapper = paymentMapper;
     }
 
-    @Transactional
-    public Page<PaymentResponse> findAll(Pageable pageable) {
-        return paymentRepository.findAll(pageable)
-            .map(paymentMapper::mapToPaymentResponse);
+    @Override
+    @Transactional(readOnly = true)
+    public PaymentResponse findById(Long paymentId) {
+        PaymentResponse paymentResponse = paymentRepository
+            .findByIdAndRemovedAtIsNull(paymentId)
+            .map(paymentMapper::mapToPaymentResponse)
+            .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
+        return paymentResponse;
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public Page<PaymentResponse> findAll(Pageable pageable) {
+        Page<PaymentResponse> paymentResponsePage = paymentRepository
+            .findAllByRemovedAtIsNull(pageable)
+            .map(paymentMapper::mapToPaymentResponse);
+        return paymentResponsePage;
+    }
+
+
+    @Override
     @Transactional
-    public PaymentFinalizeResponse finalizeFailed(Long paymentId) {
+    public PaymentFinalizeResponse finalizeInProgressPayment(Long paymentId) {
         if (paymentId == null || paymentId <= 0) {
             throw new IllegalArgumentException("Invalid payment ID: " + paymentId);
         }

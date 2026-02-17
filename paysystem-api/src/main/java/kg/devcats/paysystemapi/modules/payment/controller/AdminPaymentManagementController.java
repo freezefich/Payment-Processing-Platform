@@ -3,7 +3,8 @@ package kg.devcats.paysystemapi.modules.payment.controller;
 import jakarta.validation.constraints.Positive;
 import kg.devcats.paysystemapi.modules.payment.dto.response.PaymentFinalizeResponse;
 import kg.devcats.paysystemapi.modules.payment.dto.response.PaymentResponse;
-import kg.devcats.paysystemapi.modules.payment.service.AdminPaymentService;
+import kg.devcats.paysystemapi.modules.payment.service.AdminPaymentManagementService;
+import kg.devcats.paysystemapi.modules.payment.service.PaymentManagementService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -19,27 +20,35 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 @RestController
 @RequestMapping("/api/admin/payments")
-public class PaymentManagementController {
+public class AdminPaymentManagementController {
 
-    private final AdminPaymentService adminPaymentService;
+    private final PaymentManagementService paymentManagementService;
 
-    public PaymentManagementController(AdminPaymentService adminPaymentService) {
-        this.adminPaymentService = adminPaymentService;
+    public AdminPaymentManagementController(AdminPaymentManagementService paymentManagementService) {
+        this.paymentManagementService = paymentManagementService;
     }
 
     @GetMapping
     public ResponseEntity<Page<PaymentResponse>> getAllPayments(
         @PageableDefault(size = 20, sort = "createdAt") Pageable pageable
     ) {
-        Page<PaymentResponse> payments = adminPaymentService.findAll(pageable);
+        Page<PaymentResponse> payments = paymentManagementService.findAll(pageable);
         return new ResponseEntity<>(payments, HttpStatus.OK);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<PaymentResponse> getPaymentById(
+        @PathVariable("id") @Positive Long paymentId
+    ) {
+        PaymentResponse payment = paymentManagementService.findById(paymentId);
+        return new ResponseEntity<>(payment, HttpStatus.OK);
     }
 
     @PostMapping("/{id}/finalize")
     public ResponseEntity<PaymentFinalizeResponse> finalizePayment(
         @PathVariable("id") @Positive Long paymentId
     ) {
-        PaymentFinalizeResponse response = adminPaymentService.finalizeFailed(paymentId);
+        PaymentFinalizeResponse response = paymentManagementService.finalizeInProgressPayment(paymentId);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }
