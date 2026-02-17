@@ -22,7 +22,6 @@ public class ClientBasicSecurityConfig {
     ) throws Exception {
 
         return http
-                // скрам просил добавить /api/payments для клиента:
                 .securityMatcher("/api/client/**", "/api/payments/**")
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
