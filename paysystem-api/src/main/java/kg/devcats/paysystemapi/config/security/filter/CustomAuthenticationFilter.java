@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.springframework.util.MimeTypeUtils.APPLICATION_JSON_VALUE;
 
@@ -101,6 +102,7 @@ public class CustomAuthenticationFilter extends UsernamePasswordAuthenticationFi
 
         String refreshToken = JWT.create()
                 .withSubject(user.getUsername())
+                .withJWTId(UUID.randomUUID().toString())
                 .withIssuedAt(now)
                 .withExpiresAt(new Date(now.getTime() + refreshTtlMs))
                 .withIssuer(request.getRequestURL().toString())
@@ -111,6 +113,7 @@ public class CustomAuthenticationFilter extends UsernamePasswordAuthenticationFi
         payload.put("accessToken", accessToken);
         payload.put("refreshToken", refreshToken);
         payload.put("expiresInSeconds", accessTtlMs  / 1000);
+        payload.put("refreshExpiresInSeconds", refreshTtlMs / 1000);
 
         response.setStatus(HttpStatus.OK.value());
         response.setContentType(APPLICATION_JSON_VALUE);

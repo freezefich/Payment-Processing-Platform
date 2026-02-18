@@ -104,5 +104,21 @@ public class PaymentCommandTransactionalService implements PaymentCommandService
         );
     }
 
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markExpired(Long paymentId) {
+        int updated = paymentRepository.updateFinalStatus(
+                paymentId,
+                PaymentStatus.EXPIRED,
+                LocalDateTime.now()
+        );
+        if (updated == 0) {
+            systemLogService.warn(
+                    "PAYMENT_FINALIZE",
+                    "Payment " + paymentId + " already finalized, skipping EXPIRED"
+            );
+        }
+    }
+
 
 }

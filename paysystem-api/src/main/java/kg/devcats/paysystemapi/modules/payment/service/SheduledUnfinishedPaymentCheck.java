@@ -27,14 +27,23 @@ public class SheduledUnfinishedPaymentCheck {
 
     @Scheduled(fixedDelayString = "${app.scheduler.unfinished-payment.interval-ms:300000}")
     public void checkUnfinishedPayments() {
-        LocalDateTime threshold = LocalDateTime.now().minusMinutes(4);
-        List<Payment> inProgress = paymentRepository.findAllByStatusAndCreatedAtBefore(
-                PaymentStatus.CREATED,
-                threshold);
+
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime from = now.minusHours(1);
+        LocalDateTime to = now.minusMinutes(4);
+        List<Payment> inProgress = paymentRepository
+                .findAllByStatusAndCreatedAtBetween(
+                        PaymentStatus.CREATED,
+                        from,
+                        to
+                );
+
         if (inProgress.isEmpty()) {
             return;
         }
-        log.info("Checking {} payment(s) in IN_PROGRESS", inProgress.size());
+
+        log.info("Checking {} payment(s) in CREATED", inProgress.size());
+
         for (Payment payment : inProgress) {
             try {
                 paymentBusinessService.checkUnfinishedPayment(payment);

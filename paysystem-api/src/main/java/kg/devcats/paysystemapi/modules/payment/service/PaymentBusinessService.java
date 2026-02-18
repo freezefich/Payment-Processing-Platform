@@ -107,7 +107,7 @@ public class PaymentBusinessService {
 
     @Transactional
     public void checkUnfinishedPayment(Payment payment) {
-        if (payment.getStatus() != PaymentStatus.IN_PROGRESS) return;
+        if (payment.getStatus() != PaymentStatus.CREATED) return;
 
         Long paymentId = payment.getId();
         Long clientId = payment.getClient().getId();
@@ -124,8 +124,8 @@ public class PaymentBusinessService {
 
         try {
             validatePaymentContext(client, service);
-            paymentCommandService.markFailed(paymentId);
-            log.info("Payment {} stuck: CREATED -> FAILED", paymentId);
+            paymentCommandService.markExpired(paymentId);
+            log.info("Payment {} stuck: CREATED -> EXPIRED", paymentId);
         } catch (BadRequestException | EntityNotFoundException e) {
             paymentCommandService.markFailed(paymentId);
             log.warn("Payment {} invalid, marking failed: {}", paymentId, e.getMessage());
