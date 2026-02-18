@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
@@ -71,11 +72,23 @@ public class SecurityConfig {
 
 
     @Bean("jwtAuthenticationManager")
+    @Primary
     public AuthenticationManager jwtAuthenticationManager(
             @Qualifier("customUserDetailsService") UserDetailsService uds,
             PasswordEncoder encoder
     ) {
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider(uds);
+        provider.setPasswordEncoder(encoder);
+        return new ProviderManager(provider);
+    }
+
+
+    @Bean("clientAuthenticationManager")
+    public AuthenticationManager clientAuthenticationManager(
+            @Qualifier("clientUserDetailsService") UserDetailsService clientUserDetailsService,
+            PasswordEncoder encoder
+    ) {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(clientUserDetailsService);
         provider.setPasswordEncoder(encoder);
         return new ProviderManager(provider);
     }

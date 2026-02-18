@@ -3,6 +3,7 @@ package kg.devcats.paysystemapi.modules.payment.service;
 import kg.devcats.paysystemapi.common.exception.BadRequestException;
 import kg.devcats.paysystemapi.common.exception.EntityNotFoundException;
 import kg.devcats.paysystemapi.common.service.SystemLogService;
+import kg.devcats.paysystemapi.config.security.service.ClientSecurityService;
 import kg.devcats.paysystemapi.modules.payment.dto.request.PaymentRequest;
 import kg.devcats.paysystemapi.modules.payment.dto.response.PaymentResponse;
 import kg.devcats.paysystemapi.modules.payment.dto.response.PaymentStatusResponse;
@@ -15,8 +16,11 @@ import kg.devcats.paysystemapi.persistence.repository.AccountRepository;
 import kg.devcats.paysystemapi.persistence.repository.ClientRepository;
 import kg.devcats.paysystemapi.persistence.repository.PaymentRepository;
 import kg.devcats.paysystemapi.persistence.repository.ServiceEntityRepository;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -27,6 +31,7 @@ import java.time.LocalDateTime;
 
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class PaymentProcessingService implements PaymentService {
 
     private final PaymentRepository paymentRepository;
@@ -38,34 +43,27 @@ public class PaymentProcessingService implements PaymentService {
     private final PaymentBusinessService paymentBusinessService;
     private final PaymentCommandService paymentCommandService;
     private final PaymentAsyncProcessor paymentAsyncProcessor;
+    private final ClientSecurityService clientSecurityService;
 
-    public PaymentProcessingService(PaymentRepository paymentRepository,
-                                    ClientRepository clientRepository,
-                                    ServiceEntityRepository serviceEntityRepository,
-                                    AccountRepository accountRepository,
-                                    PaymentMapper paymentMapper,
-                                    SystemLogService systemLogService,
-                                    PaymentBusinessService paymentBusinessService, PaymentCommandService paymentCommandService, PaymentAsyncProcessor paymentAsyncProcessor) {
-        this.paymentRepository = paymentRepository;
-        this.clientRepository = clientRepository;
-        this.serviceEntityRepository = serviceEntityRepository;
-        this.accountRepository = accountRepository;
-        this.paymentMapper = paymentMapper;
-        this.systemLogService = systemLogService;
-        this.paymentBusinessService = paymentBusinessService;
-        this.paymentCommandService = paymentCommandService;
-        this.paymentAsyncProcessor = paymentAsyncProcessor;
-    }
 
     @Override
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
     public PaymentResponse createPayment(PaymentRequest payment) {
-        Client client = clientRepository.findById(payment.clientId())
-                .orElseThrow(() -> new EntityNotFoundException("Client not found"));
+        Client client = clientSecurityService.getCurrentClient();
+        ServiceEntity serviceEntity = serviceEntityRepository
+                .findByIdAndRemovedAtIsNullAndEnabledTrue(payment.serviceId())
+                .orElseThrow(() -> new BadRequestException("Service not found or disabled"));
 
-        ServiceEntity serviceEntity = serviceEntityRepository.findById(payment.serviceId())
-                .orElseThrow(() -> new EntityNotFoundException("Service not found"));
+        accountRepository
+                .findByService_IdAndRequisiteAndRemovedAtIsNullAndEnabledTrue(
+                        serviceEntity.getId(),
+                        payment.requisite()
+                )
+                .orElseThrow(() -> new BadRequestException(
+                        "Account not found for service " + serviceEntity.getName() +
+                        " and requisite " + payment.requisite()
+                ));
 
         Payment paymentEntity = paymentMapper.mapToPayment(payment, client, serviceEntity, PaymentStatus.CREATED);
         Payment saved = paymentRepository.save(paymentEntity);
@@ -131,10 +129,7 @@ public class PaymentProcessingService implements PaymentService {
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
     public PaymentResponse executePayment(PaymentRequest request) {
-
-        Client client = clientRepository
-            .findByIdAndRemovedAtIsNullAndIsBlockedFalse(request.clientId())
-            .orElseThrow(() -> new BadRequestException("Client is not found"));
+        Client client = clientSecurityService.getCurrentClient();
 
         ServiceEntity service = serviceEntityRepository
             .findByIdAndRemovedAtIsNullAndEnabledTrue(request.serviceId())
@@ -236,4 +231,5 @@ public class PaymentProcessingService implements PaymentService {
 
         return new PaymentStatusResponse(payment.getId(), payment.getStatus());
     }
+
 }
