@@ -8,6 +8,7 @@ import ForgotPassword from '../views/ForgotPassword.vue'
 import ResetPassword from '../views/ResetPassword.vue'
 import ChangePassword from '../views/ChangePassword.vue'
 import Payments from '../components/Payments.vue'
+import ReportsView from '../views/ReportsView.vue'
 
 
 
@@ -54,6 +55,11 @@ const routes = [
         path: 'services',
         name: 'AdminServices',
         component: Services
+      },
+      {
+        path: 'reports',
+        name: 'AdminReports',
+        component: ReportsView
       },
       {
         path: 'accounts',
