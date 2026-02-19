@@ -29,15 +29,18 @@ public class CustomRefreshFilter extends OncePerRequestFilter {
     private final String secret;
     private final long accessTtlMs;
     private final long refreshTtlMs;
+    private final ObjectMapper objectMapper;
 
     public CustomRefreshFilter(UserRepository userRepository,
                                String secret,
+                               ObjectMapper objectMapper,
                                long accessTtlMs,
                                long refreshTtlMs) {
         this.userRepository = userRepository;
         this.secret = secret;
         this.accessTtlMs = accessTtlMs;
         this.refreshTtlMs = refreshTtlMs;
+        this.objectMapper = objectMapper;
     }
 
     @Override
@@ -52,7 +55,7 @@ public class CustomRefreshFilter extends OncePerRequestFilter {
 
         try {
             @SuppressWarnings("unchecked")
-            Map<String, String> body = new ObjectMapper().readValue(request.getInputStream(), Map.class);
+            Map<String, String> body = objectMapper.readValue(request.getInputStream(), Map.class);
             String refreshToken = body.get("refreshToken");
 
             if (refreshToken == null || refreshToken.isBlank()) {
@@ -108,7 +111,7 @@ public class CustomRefreshFilter extends OncePerRequestFilter {
 
             response.setStatus(HttpStatus.OK.value());
             response.setContentType(APPLICATION_JSON_VALUE);
-            new ObjectMapper().writeValue(response.getOutputStream(), payload);
+            objectMapper.writeValue(response.getOutputStream(), payload);
 
         } catch (Exception e) {
             Map<String, Object> err = new HashMap<>();
@@ -117,7 +120,7 @@ public class CustomRefreshFilter extends OncePerRequestFilter {
 
             response.setStatus(HttpStatus.UNAUTHORIZED.value());
             response.setContentType(APPLICATION_JSON_VALUE);
-            new ObjectMapper().writeValue(response.getOutputStream(), err);
+            objectMapper.writeValue(response.getOutputStream(), err);
         }
     }
 }
