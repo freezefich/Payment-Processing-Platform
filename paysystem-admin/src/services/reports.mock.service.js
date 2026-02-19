@@ -1,4 +1,3 @@
-// src/services/reports.mock.service.js
 // Фейковый "бэкенд" для отчётов: генерим данные один раз и фильтруем.
 
 function randInt(min, max) {
@@ -14,7 +13,6 @@ function pad2(n) {
 }
 
 function toIsoLocal(dt) {
-  // YYYY-MM-DDTHH:mm:ss
   return (
     dt.getFullYear() +
     "-" +
@@ -31,7 +29,6 @@ function toIsoLocal(dt) {
 }
 
 function parseDateTimeLocal(v) {
-  // ожидаем "YYYY-MM-DDTHH:mm" (из input datetime-local) или ISO с секундами
   if (!v) return null;
   const d = new Date(v);
   if (isNaN(d.getTime())) return null;
@@ -76,7 +73,7 @@ function makeFakePayments(count = 250) {
       finalizedAt.setMinutes(finalizedAt.getMinutes() + randInt(1, 120));
     }
 
-    const amount = Number((randInt(100, 200000) / 100).toFixed(2)); // 1.00..2000.00
+    const amount = Number((randInt(100, 200000) / 100).toFixed(2));
 
     rows.push({
       id: 100000 + i,
@@ -84,7 +81,7 @@ function makeFakePayments(count = 250) {
       clientName: client.name,
       serviceId: service.id,
       serviceName: service.name,
-      requisite: "996" + randInt(500000000, 799999999), // условный номер
+      requisite: "996" + randInt(500000000, 799999999),
       amount,
       status,
       createdAt: toIsoLocal(created),
@@ -92,12 +89,10 @@ function makeFakePayments(count = 250) {
     });
   }
 
-  // по умолчанию newest first
   rows.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
   return rows;
 }
 
-// Один раз генерим и держим в памяти
 const DB = {
   payments: makeFakePayments(400),
   services: SERVICES,
@@ -127,7 +122,6 @@ function applyFilters(rows, filters) {
 }
 
 function applySort(rows, sort) {
-  // sort: "createdAt,desc" | "amount,asc" | "id,desc" | "status,asc"
   const s = sort || "createdAt,desc";
   const [field, dirRaw] = s.split(",");
   const dir = (dirRaw || "desc").toLowerCase() === "asc" ? 1 : -1;
@@ -191,7 +185,6 @@ export function getMockAggregations({ filters }) {
   });
 }
 
-// Экспорт на фронте (без бэка)
 export function exportToCsv(rows) {
   const header = ["id","clientName","serviceName","requisite","amount","status","createdAt","finalizedAt"];
   const lines = [header.join(",")];
