@@ -1,7 +1,10 @@
 package kg.devcats.paysystemapi.config.security;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import kg.devcats.paysystemapi.config.security.filter.CustomAuthenticationFilter;
 import kg.devcats.paysystemapi.config.security.filter.CustomAuthorizationFilter;
+import kg.devcats.paysystemapi.config.security.filter.CustomRefreshFilter;
+import kg.devcats.paysystemapi.persistence.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -38,32 +41,39 @@ public class SecurityConfig {
     @Bean
     @Order(2)
     public SecurityFilterChain jwtChain(HttpSecurity http,
-                                        @Qualifier("jwtAuthenticationManager") AuthenticationManager authenticationManager) throws Exception {
+                                        @Qualifier("jwtAuthenticationManager") AuthenticationManager authenticationManager,
+                                        UserRepository userRepository,
+                                        ObjectMapper objectMapper) throws Exception {
 
         CustomAuthenticationFilter authFilter =
                 new CustomAuthenticationFilter(authenticationManager, secret, accessTtlMs, refreshTtlMs);
         authFilter.setFilterProcessesUrl("/api/auth/login");
 
+        CustomRefreshFilter refreshFilter =
+                new CustomRefreshFilter(userRepository, secret, accessTtlMs, refreshTtlMs, objectMapper);
+
+
         CustomAuthorizationFilter authorizationFilter = new CustomAuthorizationFilter(secret);
 
         http
-            .cors(cors -> {})
-            .csrf(AbstractHttpConfigurer::disable)
-            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(auth -> auth
-                .requestMatchers(
-                    "/v3/api-docs/**",
-                            "/swagger-ui/**",
-                            "/swagger-ui.html",
-                            "/api/auth/login",
-                            "/api/auth/refresh",
-                            "/api/auth/password/reset/**",
-                            "/api/public/**"
-                ).permitAll()
-                .anyRequest().authenticated()
-            );
+                .cors(cors -> {})
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/api/auth/login",
+                                "/api/auth/refresh",
+                                "/api/auth/password/reset/**",
+                                "/api/public/**"
+                        ).permitAll()
+                        .anyRequest().authenticated()
+                );
 
         http.addFilter(authFilter);
+        http.addFilterBefore(refreshFilter, UsernamePasswordAuthenticationFilter.class);
         http.addFilterBefore(authorizationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

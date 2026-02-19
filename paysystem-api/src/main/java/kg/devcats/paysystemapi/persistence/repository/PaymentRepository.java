@@ -62,5 +62,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
         @Param("finalizedAt") LocalDateTime finalizedAt
     );
 
-    List<Payment> findAllByStatusAndCreatedAtBefore(PaymentStatus status, LocalDateTime createdAtBefore);
+    List<Payment> findAllByStatusAndCreatedAtBetween(PaymentStatus status,
+                                                     LocalDateTime from,
+                                                     LocalDateTime to);
 }
