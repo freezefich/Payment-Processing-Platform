@@ -25,54 +25,69 @@ public class PaymentCommandTransactionalService implements PaymentCommandService
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markInProgress(Long paymentId) {
-        int updated = paymentRepository.updateStatusIfCurrent(
-            paymentId,
-            PaymentStatus.CREATED,
-            PaymentStatus.IN_PROGRESS
-        );
-        if (updated == 0) {
-            PaymentStatus cur = paymentRepository.findStatusById(paymentId)
+
+        PaymentStatus cur = paymentRepository.findStatusById(paymentId)
                 .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
+
+        int updated = paymentRepository.updateStatusIfCurrent(
+                paymentId,
+                PaymentStatus.CREATED,
+                PaymentStatus.IN_PROGRESS
+        );
+
+        if (updated == 0) {
             throw new BadRequestException(
-                "Payment cannot be processed. Status: " + cur
+                    "Payment cannot be processed. Status: " + cur
             );
         }
+
+        logStatusChanged(paymentId, cur, PaymentStatus.IN_PROGRESS);
     }
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markSuccess(Long paymentId) {
+
+        PaymentStatus cur = paymentRepository.findStatusById(paymentId)
+                .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
+
         int updated = paymentRepository.updateFinalStatus(
-            paymentId,
-            PaymentStatus.SUCCESS,
-            LocalDateTime.now()
+                paymentId,
+                PaymentStatus.SUCCESS,
+                LocalDateTime.now()
         );
-        if (updated == 0) {
-            systemLogService.warn(
-                "PAYMENT_FINALIZE",
-                "Payment " + paymentId + " already finalized, skipping SUCCESS"
-            );
+
+        if (updated > 0) {
+            logStatusChanged(paymentId, cur, PaymentStatus.SUCCESS);
+        }
+    }
+
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markFailed(Long paymentId) {
+
+        PaymentStatus cur = paymentRepository.findStatusById(paymentId)
+                .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
+
+        int updated = paymentRepository.updateFinalStatus(
+                paymentId,
+                PaymentStatus.FAILED,
+                LocalDateTime.now()
+        );
+
+        if (updated > 0) {
+            logStatusChanged(paymentId, cur, PaymentStatus.FAILED);
         }
     }
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void markFailed(Long paymentId) {
-        int updated = paymentRepository.updateFinalStatus(
-            paymentId,
-            PaymentStatus.FAILED,
-            LocalDateTime.now()
-        );
-        if (updated == 0) {
-            systemLogService.warn(
-                "PAYMENT_FINALIZE",
-                "Payment " + paymentId + " already finalized, skipping FAILED"
-            );
-        }
-    }
-    @Override
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markRefundInProgress(Long paymentId) {
+
+        PaymentStatus cur = paymentRepository.findStatusById(paymentId)
+                .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
+
         int updated = paymentRepository.updateStatusIfCurrent(
                 paymentId,
                 PaymentStatus.SUCCESS,
@@ -80,27 +95,57 @@ public class PaymentCommandTransactionalService implements PaymentCommandService
         );
 
         if (updated == 0) {
-            PaymentStatus cur = paymentRepository.findStatusById(paymentId)
-                    .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
-            throw new BadRequestException("Refund not allowed. Status: " + cur);
+            throw new BadRequestException("Cannot start refund. Status: " + cur);
         }
+
+        logStatusChanged(paymentId, cur, PaymentStatus.REFUND_IN_PROGRESS);
     }
+
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markRefunded(Long paymentId) {
-        paymentRepository.updateFinalStatus(
+
+        PaymentStatus cur = paymentRepository.findStatusById(paymentId)
+                .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
+
+        int updated = paymentRepository.updateFinalStatus(
                 paymentId,
                 PaymentStatus.REFUNDED,
                 LocalDateTime.now()
         );
+
+        if (updated > 0) {
+            logStatusChanged(paymentId, cur, PaymentStatus.REFUNDED);
+        }
     }
+
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markRefundFailed(Long paymentId) {
-        paymentRepository.updateFinalStatus(
+
+        PaymentStatus cur = paymentRepository.findStatusById(paymentId)
+                .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
+
+        int updated = paymentRepository.updateFinalStatus(
                 paymentId,
-                PaymentStatus.REFUND_FAILED,
+                PaymentStatus.FAILED,
                 LocalDateTime.now()
+        );
+
+        if (updated > 0) {
+            logStatusChanged(paymentId, cur, PaymentStatus.FAILED);
+        }
+    }
+
+
+    private void logStatusChanged(Long paymentId, PaymentStatus from, PaymentStatus to) {
+        systemLogService.info(
+                "PAYMENT_STATUS_CHANGED",
+                from.name() + " -> " + to.name(),
+                null,
+                null,
+                paymentId,
+                null
         );
     }
 
