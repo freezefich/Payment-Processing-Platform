@@ -88,19 +88,20 @@ public class PaymentCommandTransactionalService implements PaymentCommandService
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markRefunded(Long paymentId) {
-        paymentRepository.updateFinalStatus(
-                paymentId,
-                PaymentStatus.REFUNDED,
-                LocalDateTime.now()
+        paymentRepository.updateStatusIfCurrent(
+            paymentId,
+            PaymentStatus.REFUND_IN_PROGRESS,
+            PaymentStatus.REFUNDED
         );
     }
+
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markRefundFailed(Long paymentId) {
-        paymentRepository.updateFinalStatus(
-                paymentId,
-                PaymentStatus.REFUND_FAILED,
-                LocalDateTime.now()
+        paymentRepository.updateStatusIfCurrent(
+            paymentId,
+            PaymentStatus.REFUND_IN_PROGRESS,
+            PaymentStatus.REFUNDED
         );
     }
 
