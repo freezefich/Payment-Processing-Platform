@@ -2,6 +2,7 @@ package kg.devcats.paysystemapi.modules.payment.service;
 
 import kg.devcats.paysystemapi.common.exception.BadRequestException;
 import kg.devcats.paysystemapi.common.exception.EntityNotFoundException;
+import kg.devcats.paysystemapi.common.logging.PaymentAuditOperation;
 import kg.devcats.paysystemapi.common.service.SystemLogService;
 import kg.devcats.paysystemapi.config.security.service.ClientSecurityService;
 import kg.devcats.paysystemapi.modules.payment.dto.request.PaymentRequest;
@@ -12,6 +13,7 @@ import kg.devcats.paysystemapi.persistence.entity.Client;
 import kg.devcats.paysystemapi.persistence.entity.Payment;
 import kg.devcats.paysystemapi.persistence.entity.PaymentStatus;
 import kg.devcats.paysystemapi.persistence.entity.ServiceEntity;
+import kg.devcats.paysystemapi.persistence.entity.SystemLogEntity;
 import kg.devcats.paysystemapi.persistence.repository.AccountRepository;
 import kg.devcats.paysystemapi.persistence.repository.ClientRepository;
 import kg.devcats.paysystemapi.persistence.repository.PaymentRepository;
@@ -68,7 +70,7 @@ public class PaymentProcessingService implements PaymentService {
         Payment paymentEntity = paymentMapper.mapToPayment(payment, client, serviceEntity, PaymentStatus.CREATED);
         Payment saved = paymentRepository.save(paymentEntity);
         systemLogService.info(
-                "PAYMENT_CREATE",
+                PaymentAuditOperation.PAYMENT_CREATE.name(),
                 "TWO-STEP Payment created",
                 client.getId(),
                 serviceEntity.getId(),
@@ -81,11 +83,9 @@ public class PaymentProcessingService implements PaymentService {
     @Override
     @PreAuthorize("hasAnyRole('ADMIN', 'INCIDENT_MANAGER')")
     public PaymentResponse processPayment(Long paymentId) {
-        log.info("Processing payment {}", paymentId);
-
         paymentCommandService.markInProgress(paymentId);
         systemLogService.info(
-                "PAYMENT_PROCESS",
+                PaymentAuditOperation.PAYMENT_PROCESS.name(),
                 "TWO-STEP Processing payment",
                 null,
                 null,
@@ -98,7 +98,7 @@ public class PaymentProcessingService implements PaymentService {
             paymentCommandService.markSuccess(paymentId);
             payment.setStatus(PaymentStatus.SUCCESS);
             systemLogService.info(
-                    "PAYMENT_PROCESS",
+                    PaymentAuditOperation.PAYMENT_PROCESS.name(),
                     "TWO-STEP Payment " + paymentId + " completed successfully",
                     payment.getClient().getId(),
                     payment.getService().getId(),
@@ -111,15 +111,15 @@ public class PaymentProcessingService implements PaymentService {
         } catch (BadRequestException | EntityNotFoundException e) {
             paymentCommandService.markFailed(paymentId);
 
-            log.error("Payment {} failed: {}", paymentId, e.getMessage());
-            systemLogService.error("TWO-STEP PAYMENT_PROCESS", "Payment " + paymentId + " failed: " + e.getMessage(), e);
+            systemLogService.error(PaymentAuditOperation.PAYMENT_PROCESS.name(),
+                "Payment " + paymentId + " failed: " + e.getMessage(), e);
             throw e;
 
         } catch (Exception e) {
             paymentCommandService.markFailed(paymentId);
 
-            log.error("Payment {} system error", paymentId, e);
-            systemLogService.error("TWO-STEP PAYMENT_PROCESS", "Payment " + paymentId + " system error", e);
+            systemLogService.error(PaymentAuditOperation.PAYMENT_PROCESS.name(),
+                "Payment " + paymentId + " system error", e);
 
             throw new BadRequestException("Payment processing failed");
         }
@@ -160,7 +160,7 @@ public class PaymentProcessingService implements PaymentService {
         payment = paymentRepository.save(payment);
 
         systemLogService.info(
-            "PAYMENT_PROCESS",
+            PaymentAuditOperation.PAYMENT_PROCESS.name(),
             "ONE-STEP Processing payment",
             payment.getClient().getId(),
             payment.getService().getId(),
@@ -188,40 +188,41 @@ public class PaymentProcessingService implements PaymentService {
 
         paymentCommandService.markRefundInProgress(paymentId);
 
-        systemLogService.warn(
-                "PAYMENT_REFUND",
-                "Refund requested"
-        );
+        systemLogService.save(SystemLogEntity.builder()
+            .operation(PaymentAuditOperation.PAYMENT_REFUND.name())
+            .message("Refund requested")
+            .paymentId(paymentId)
+            .build());
 
         try {
             Payment payment = paymentBusinessService.refundMoney(paymentId);
 
             paymentCommandService.markRefunded(paymentId);
 
-            systemLogService.info(
-                    "PAYMENT_REFUND",
-                    "Refund SUCCESS",
-                    payment.getClient().getId(),
-                    payment.getService().getId(),
-                    payment.getId(),
-                    payment.getRequisite()
-            );
+            systemLogService.save(SystemLogEntity.builder()
+                .operation(PaymentAuditOperation.PAYMENT_REFUND.name())
+                .message("Refund SUCCESS")
+                .paymentId(payment.getId())
+                .clientId(payment.getClient().getId())
+                .serviceId(payment.getService().getId())
+                .requisite(payment.getRequisite())
+                .build());
 
             return new PaymentStatusResponse(paymentId, PaymentStatus.REFUNDED);
 
         } catch (Exception e) {
             paymentCommandService.markRefundFailed(paymentId);
 
-            systemLogService.error(
-                    "PAYMENT_REFUND",
-                    "Refund FAILED" + ", error=" + e.getMessage(),
-                    e
-            );
+            systemLogService.save(SystemLogEntity.builder()
+                .operation(PaymentAuditOperation.PAYMENT_REFUND.name())
+                .message("Refund FAILED")
+                .paymentId(paymentId)
+                .errorMessage(e.getMessage())
+                .build());
 
             throw e;
         }
     }
-
 
     @Override
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'INCIDENT_MANAGER')")
