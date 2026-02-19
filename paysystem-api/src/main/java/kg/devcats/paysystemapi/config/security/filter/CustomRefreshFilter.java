@@ -33,9 +33,10 @@ public class CustomRefreshFilter extends OncePerRequestFilter {
 
     public CustomRefreshFilter(UserRepository userRepository,
                                String secret,
-                               ObjectMapper objectMapper,
                                long accessTtlMs,
-                               long refreshTtlMs) {
+                               long refreshTtlMs,
+                               ObjectMapper objectMapper
+                               ) {
         this.userRepository = userRepository;
         this.secret = secret;
         this.accessTtlMs = accessTtlMs;

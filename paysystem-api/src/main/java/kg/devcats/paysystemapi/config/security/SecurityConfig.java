@@ -1,5 +1,6 @@
 package kg.devcats.paysystemapi.config.security;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import kg.devcats.paysystemapi.config.security.filter.CustomAuthenticationFilter;
 import kg.devcats.paysystemapi.config.security.filter.CustomAuthorizationFilter;
 import kg.devcats.paysystemapi.config.security.filter.CustomRefreshFilter;
@@ -40,15 +41,16 @@ public class SecurityConfig {
     @Bean
     @Order(2)
     public SecurityFilterChain jwtChain(HttpSecurity http,
-                                             @Qualifier("jwtAuthenticationManager") AuthenticationManager authenticationManager,
-                                        UserRepository userRepository) throws Exception {
+                                        @Qualifier("jwtAuthenticationManager") AuthenticationManager authenticationManager,
+                                        UserRepository userRepository,
+                                        ObjectMapper objectMapper) throws Exception {
 
         CustomAuthenticationFilter authFilter =
                 new CustomAuthenticationFilter(authenticationManager, secret, accessTtlMs, refreshTtlMs);
         authFilter.setFilterProcessesUrl("/api/auth/login");
 
         CustomRefreshFilter refreshFilter =
-                new CustomRefreshFilter(userRepository, secret, accessTtlMs, refreshTtlMs);
+                new CustomRefreshFilter(userRepository, secret, accessTtlMs, refreshTtlMs, objectMapper);
 
 
         CustomAuthorizationFilter authorizationFilter = new CustomAuthorizationFilter(secret);
