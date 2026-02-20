@@ -52,7 +52,13 @@ const menuItems = [
     value: 'payments',
     path: '/admin/payments',
     icon: 'mdi-cash-multiple',
-  }
+  },
+  {
+    title: 'Пользователи',
+    value: 'users',
+    path: '/admin/users',
+    icon: 'mdi-account-multiple',
+  },
 ]
 
 const activeSection = computed(() => {

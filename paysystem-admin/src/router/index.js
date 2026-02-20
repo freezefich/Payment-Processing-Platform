@@ -8,7 +8,7 @@ import ForgotPassword from '../views/ForgotPassword.vue'
 import ResetPassword from '../views/ResetPassword.vue'
 import ChangePassword from '../views/ChangePassword.vue'
 import Payments from '../components/Payments.vue'
-
+import Users from '../components/Users.vue'
 
 
 const requireAuth = (to, from, next) => {
@@ -69,8 +69,12 @@ const routes = [
         path: 'payments',
         name: 'AdminPayments',
         component: Payments
+      },
+      {
+        path: 'users',
+        name: 'AdminUsers',
+        component: Users
       }
-
     ],
   },
 ]

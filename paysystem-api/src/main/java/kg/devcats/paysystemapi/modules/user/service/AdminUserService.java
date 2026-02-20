@@ -48,10 +48,10 @@ public class AdminUserService {
         return userMapper.toResponse(userRepository.save(user));
     }
 
-
+    @Transactional
     public UserResponse update(Long id, UserUpdateRequest req) {
         User user = userRepository.findById(id).orElseThrow();
-        if (userRepository.existsByEmail(req.email())) {
+        if (!user.getEmail().equals(req.email()) & userRepository.existsByEmail(req.email())) {
             throw new BadRequestException("Email already exists");
         }
 
