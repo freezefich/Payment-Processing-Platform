@@ -34,21 +34,24 @@ const menuItems = [
     value: 'clients',
     path: '/admin/clients',
     icon: 'mdi-account-group',
-    badge: 10
   },
   {
     title: 'Сервисы',
     value: 'services',
     path: '/admin/services',
     icon: 'mdi-cog',
-    badge: 7
   },
   {
     title: 'Реквизиты',
     value: 'accounts',
     path: '/admin/accounts',
     icon: 'mdi-credit-card',
-    badge: 10
+  },
+  {
+    title: 'Платежи',
+    value: 'payments',
+    path: '/admin/payments',
+    icon: 'mdi-cash-multiple',
   }
 ]
 
@@ -161,9 +164,7 @@ const handleLogout = () => {
           <v-list-item-title v-if="!collapsed">
             {{ item.title }}
           </v-list-item-title>
-          <template #append v-if="!collapsed">
-            <v-badge :content="item.badge" color="primary" inline/>
-          </template>
+
         </v-list-item>
       </v-list>
 

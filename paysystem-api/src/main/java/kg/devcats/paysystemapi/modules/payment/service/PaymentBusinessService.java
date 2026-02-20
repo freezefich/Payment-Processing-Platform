@@ -14,9 +14,12 @@ import kg.devcats.paysystemapi.persistence.repository.ServiceEntityRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -63,8 +66,48 @@ public class PaymentBusinessService {
     }
 
     @Transactional
+    public Payment refundMoney(Long paymentId) {
+        Payment payment = paymentRepository.findActiveByIdWithLock(paymentId)
+                .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
+
+        if (payment.getStatus() != PaymentStatus.REFUND_IN_PROGRESS) {
+            throw new BadRequestException("Payment is not REFUND_IN_PROGRESS: " + paymentId);
+        }
+
+        Long clientId = payment.getClient().getId();
+        Client client = clientRepository.findByIdWithLock(clientId)
+                .orElseThrow(() -> new EntityNotFoundException("Client not found: " + clientId));
+
+        ServiceEntity service = payment.getService();
+        String requisite = payment.getRequisite();
+
+        Account account = accountRepository
+                .findActiveAccountByServiceAndRequisiteWithLock(service.getId(), requisite)
+                .orElseThrow(() -> new EntityNotFoundException("Account not found"));
+
+        BigDecimal amount = payment.getAmount();
+
+        BigDecimal accountBalance = account.getBalance() != null ? account.getBalance() : BigDecimal.ZERO;
+        if (accountBalance.compareTo(amount) < 0) {
+            throw new BadRequestException("Account has insufficient funds for refund");
+        }
+
+        BigDecimal clientBalance = client.getBalance() != null ? client.getBalance() : BigDecimal.ZERO;
+
+        client.setBalance(clientBalance.add(amount));
+        account.setBalance(accountBalance.subtract(amount));
+
+        clientRepository.save(client);
+        accountRepository.save(account);
+
+        return payment;
+    }
+
+
+
+    @Transactional
     public void checkUnfinishedPayment(Payment payment) {
-        if (payment.getStatus() != PaymentStatus.IN_PROGRESS) return;
+        if (payment.getStatus() != PaymentStatus.CREATED) return;
 
         Long paymentId = payment.getId();
         Long clientId = payment.getClient().getId();
@@ -75,14 +118,14 @@ public class PaymentBusinessService {
 
         if (client == null || service == null) {
             paymentCommandService.markFailed(paymentId);
-            log.info("Payment {} stuck: IN_PROGRESS -> FAILED (missing context)", paymentId);
+            log.info("Payment {} stuck: CREATED -> FAILED (missing context)", paymentId);
             return;
         }
 
         try {
             validatePaymentContext(client, service);
-            paymentCommandService.markFailed(paymentId);
-            log.info("Payment {} stuck: IN_PROGRESS -> FAILED", paymentId);
+            paymentCommandService.markExpired(paymentId);
+            log.info("Payment {} stuck: CREATED -> EXPIRED", paymentId);
         } catch (BadRequestException | EntityNotFoundException e) {
             paymentCommandService.markFailed(paymentId);
             log.warn("Payment {} invalid, marking failed: {}", paymentId, e.getMessage());

@@ -1,7 +1,8 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { VDataTable } from 'vuetify/components'
 import { useAccountsStore } from '../stores/accounts.store'
+import { useServicesStore } from '../stores/services.store'
 
 const headers = [
   { title: 'ID', key: 'id', width: '80px', align: 'start' },
@@ -15,18 +16,31 @@ const headers = [
 ]
 
 const accountStore = useAccountsStore()
-const loading = ref(false)
+const servicesStore = useServicesStore()
+const loading = computed(() => accountStore.loading || servicesStore.loading)
+const error = computed(() => accountStore.error || servicesStore.error)
 
 const items = computed(() => accountStore.allAccounts)
 
 const statusLabel = (value) => value ? 'Да' : 'Нет'
 
-const handleRefresh = () => {
-  loading.value = true
-  setTimeout(() => {
-    loading.value = false
-  }, 1000)
+const handleRefresh = async () => {
+  try {
+    // Сначала загружаем сервисы, чтобы обогатить аккаунты
+    if (servicesStore.items.length === 0) {
+      await servicesStore.fetchServices()
+    }
+    await accountStore.fetchAccounts()
+  } catch (error) {
+    console.error('Failed to refresh accounts:', error)
+  }
 }
+
+onMounted(async () => {
+  if (accountStore.items.length === 0) {
+    await handleRefresh()
+  }
+})
 </script>
 
 <template>
@@ -48,6 +62,17 @@ const handleRefresh = () => {
 
     <v-card class="content-card" variant="outlined">
       <v-card-text>
+        <v-alert
+            v-if="error"
+            type="error"
+            variant="tonal"
+            class="mb-4"
+            closable
+            @click:close="accountStore.error = null; servicesStore.error = null"
+        >
+          {{ error }}
+        </v-alert>
+        
         <v-data-table
             :headers="headers"
             :items="items"
@@ -58,7 +83,7 @@ const handleRefresh = () => {
           <template #item.balance="{ value }">
             <div class="balance-cell">
               <v-icon size="16" class="mr-1">mdi-currency-usd</v-icon>
-              <span>{{ value.toFixed(2) }}</span>
+              <span>{{ (value || 0).toFixed(2) }}</span>
             </div>
           </template>
 

@@ -1,14 +1,14 @@
-package kg.devcats.paysystemapi.common.service.filters;
+package kg.devcats.paysystemapi.common.service.filter;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import kg.devcats.paysystemapi.common.service.CorrelationContext;
+import kg.devcats.paysystemapi.common.logging.LoggingContextProvider;
 import kg.devcats.paysystemapi.common.service.SystemLogService;
 import kg.devcats.paysystemapi.persistence.entity.SystemLogEntity;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.ContentCachingRequestWrapper;
@@ -26,6 +26,7 @@ import java.util.UUID;
 public class SystemLogFilter extends OncePerRequestFilter {
 
     private final SystemLogService systemLogService;
+    private final LoggingContextProvider loggingContextProvider;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -52,13 +53,13 @@ public class SystemLogFilter extends OncePerRequestFilter {
             long ms = (int) (System.currentTimeMillis() - start);
             OffsetDateTime endTime = OffsetDateTime.now();
 
-            String actor = resolveActor(); // из SecurityContext
-            String ip = resolveClientIp(request);
+            String actor = loggingContextProvider.resolveActor();
+            String ip = loggingContextProvider.resolveClientIp(request);
 
             String requestBody = safeBody(req.getContentAsByteArray(), request.getCharacterEncoding());
             String responseBody = safeBody(res.getContentAsByteArray(), response.getCharacterEncoding());
 
-            Integer status = res.getStatus();
+            int status = res.getStatus();
 
             SystemLogEntity log = SystemLogEntity.builder()
                     .operation("HTTP_REQUEST")
@@ -78,10 +79,8 @@ public class SystemLogFilter extends OncePerRequestFilter {
                     .stackTrace(error != null ? truncate(stackTrace(error), 3000) : null)
                     .build();
 
-            // Сохраняем в БД (REQUIRES_NEW, чтобы не откатилось)
             systemLogService.save(log);
 
-            // обязательно!
             res.copyBodyToResponse();
         }
     }
@@ -116,17 +115,5 @@ public class SystemLogFilter extends OncePerRequestFilter {
     private static String buildMessage(HttpServletRequest req, int status, long ms, Throwable ex) {
         if (ex == null) return req.getMethod() + " " + req.getRequestURI() + " -> " + status + " (" + ms + "ms)";
         return req.getMethod() + " " + req.getRequestURI() + " -> ERROR (" + ms + "ms): " + ex.getClass().getSimpleName();
-    }
-
-    private static String resolveClientIp(HttpServletRequest request) {
-        String xff = request.getHeader("X-Forwarded-For");
-        if (xff != null && !xff.isBlank()) return xff.split(",")[0].trim();
-        return request.getRemoteAddr();
-    }
-
-    private static String resolveActor() {
-        var ctx = SecurityContextHolder.getContext();
-        if (ctx == null || ctx.getAuthentication() == null || !ctx.getAuthentication().isAuthenticated()) return "anonymous";
-        return ctx.getAuthentication().getName();
     }
 }

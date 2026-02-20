@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { VDataTable } from 'vuetify/components'
 import { useClientsStore } from "../stores/clients.store.js"
 
@@ -13,18 +13,27 @@ const headers = [
 ]
 
 const clientStore = useClientsStore()
-const loading = ref(false)
+const loading = computed(() => clientStore.loading)
+const error = computed(() => clientStore.error)
 
 const items = computed(() => clientStore.allClients)
 
 const statusLabel = (value) => value ? 'Нет' : 'Да'
 
-const handleRefresh = () => {
-  loading.value = true
-  setTimeout(() => {
-    loading.value = false
-  }, 1000)
+const handleRefresh = async () => {
+  try {
+    await clientStore.fetchClients()
+  } catch (error) {
+    console.error('Failed to refresh clients:', error)
+    // Ошибка уже сохранена в store
+  }
 }
+
+onMounted(async () => {
+  if (clientStore.items.length === 0) {
+    await handleRefresh()
+  }
+})
 </script>
 
 <template>
@@ -46,6 +55,17 @@ const handleRefresh = () => {
 
     <v-card class="content-card" variant="outlined">
       <v-card-text>
+        <v-alert
+            v-if="error"
+            type="error"
+            variant="tonal"
+            class="mb-4"
+            closable
+            @click:close="clientStore.error = null"
+        >
+          {{ error }}
+        </v-alert>
+        
         <v-data-table
             :headers="headers"
             :items="items"
@@ -56,7 +76,7 @@ const handleRefresh = () => {
           <template #item.balance="{ value }">
             <div class="balance-cell">
               <v-icon size="16" class="mr-1">mdi-currency-usd</v-icon>
-              <span>{{ value.toFixed(2) }}</span>
+              <span>{{ (value || 0).toFixed(2) }}</span>
             </div>
           </template>
 

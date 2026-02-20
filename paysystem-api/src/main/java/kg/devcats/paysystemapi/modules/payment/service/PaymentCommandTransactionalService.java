@@ -70,6 +70,56 @@ public class PaymentCommandTransactionalService implements PaymentCommandService
             );
         }
     }
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markRefundInProgress(Long paymentId) {
+        int updated = paymentRepository.updateStatusIfCurrent(
+                paymentId,
+                PaymentStatus.SUCCESS,
+                PaymentStatus.REFUND_IN_PROGRESS
+        );
+
+        if (updated == 0) {
+            PaymentStatus cur = paymentRepository.findStatusById(paymentId)
+                    .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
+            throw new BadRequestException("Refund not allowed. Status: " + cur);
+        }
+    }
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markRefunded(Long paymentId) {
+        paymentRepository.updateStatusIfCurrent(
+            paymentId,
+            PaymentStatus.REFUND_IN_PROGRESS,
+            PaymentStatus.REFUNDED
+        );
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markRefundFailed(Long paymentId) {
+        paymentRepository.updateStatusIfCurrent(
+            paymentId,
+            PaymentStatus.REFUND_IN_PROGRESS,
+            PaymentStatus.REFUNDED
+        );
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markExpired(Long paymentId) {
+        int updated = paymentRepository.updateFinalStatus(
+                paymentId,
+                PaymentStatus.EXPIRED,
+                LocalDateTime.now()
+        );
+        if (updated == 0) {
+            systemLogService.warn(
+                    "PAYMENT_FINALIZE",
+                    "Payment " + paymentId + " already finalized, skipping EXPIRED"
+            );
+        }
+    }
 
 
 }

@@ -2,6 +2,8 @@ package kg.devcats.paysystemapi.persistence.repository;
 
 import kg.devcats.paysystemapi.persistence.entity.Payment;
 import kg.devcats.paysystemapi.persistence.entity.PaymentStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -16,10 +18,17 @@ import java.util.Optional;
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     Optional<Payment> findByIdAndRemovedAtIsNull(@Param("id") Long id);
+    Page<Payment> findAllByRemovedAtIsNull(Pageable pageable);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT p FROM Payment p WHERE p.id = :id")
-    Optional<Payment> findByIdWithLock(@Param("id") Long id);
+    @Query("""
+    SELECT p
+      FROM Payment p
+     WHERE p.id = :id
+       AND p.removedAt IS NULL
+""")
+    Optional<Payment> findActiveByIdWithLock(@Param("id") Long id);
+
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Payment p WHERE p.id = :id AND p.status = :status")
@@ -53,5 +62,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
         @Param("finalizedAt") LocalDateTime finalizedAt
     );
 
-    List<Payment> findAllByStatusAndCreatedAtBefore(PaymentStatus status, LocalDateTime createdAtBefore);
+    List<Payment> findAllByStatusAndCreatedAtBetween(PaymentStatus status,
+                                                     LocalDateTime from,
+                                                     LocalDateTime to);
 }

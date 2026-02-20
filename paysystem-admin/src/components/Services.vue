@@ -1,6 +1,6 @@
 <script setup>
-import { ref, computed } from 'vue'
-import { useServicesStore } from '../stores/services.js'
+import { ref, computed, onMounted } from 'vue'
+import { useServicesStore } from '../stores/services.store.js'
 
 const store = useServicesStore()
 
@@ -13,7 +13,8 @@ const headers = [
   { title: 'Удалён', key: 'removedat', sortable: true },
 ]
 
-const loading = ref(false)
+const loading = computed(() => store.loading)
+const error = computed(() => store.error)
 
 const items = computed(() => store.allServices)
 
@@ -33,12 +34,19 @@ const formatDate = (value) => {
   }
 }
 
-const handleRefresh = () => {
-  loading.value = true
-  setTimeout(() => {
-    loading.value = false
-  }, 1000)
+const handleRefresh = async () => {
+  try {
+    await store.fetchServices()
+  } catch (error) {
+    console.error('Failed to refresh services:', error)
+  }
 }
+
+onMounted(async () => {
+  if (store.items.length === 0) {
+    await handleRefresh()
+  }
+})
 </script>
 
 <template>
@@ -60,6 +68,17 @@ const handleRefresh = () => {
 
     <v-card class="content-card" variant="outlined">
       <v-card-text>
+        <v-alert
+            v-if="error"
+            type="error"
+            variant="tonal"
+            class="mb-4"
+            closable
+            @click:close="store.error = null"
+        >
+          {{ error }}
+        </v-alert>
+        
         <v-data-table
             :headers="headers"
             :items="items"

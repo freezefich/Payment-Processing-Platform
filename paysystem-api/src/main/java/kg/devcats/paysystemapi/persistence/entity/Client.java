@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "clients")
-@Getter 
+@Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
@@ -40,7 +40,7 @@ public class Client {
     @Column(precision = 19, scale = 2)
     private BigDecimal balance;
 
-    @Column(nullable = false)
+    @Column(name = "is_blocked", nullable = false)
     private boolean isBlocked;
 
     @CreationTimestamp
