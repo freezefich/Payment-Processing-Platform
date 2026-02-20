@@ -1,0 +1,87 @@
+package kg.devcats.paysystemapi.modules.user.service;
+
+import kg.devcats.paysystemapi.common.exception.BadRequestException;
+import kg.devcats.paysystemapi.modules.user.dto.request.UserCreateRequest;
+import kg.devcats.paysystemapi.modules.user.dto.request.UserUpdateRequest;
+import kg.devcats.paysystemapi.modules.user.dto.response.UserResponse;
+import kg.devcats.paysystemapi.modules.user.mapper.UserMapper;
+import kg.devcats.paysystemapi.persistence.entity.Role;
+import kg.devcats.paysystemapi.persistence.entity.User;
+import kg.devcats.paysystemapi.persistence.repository.RoleRepository;
+import kg.devcats.paysystemapi.persistence.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class AdminUserService {
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final UserMapper userMapper;
+    private final RoleRepository roleRepository;
+
+    public UserResponse create(UserCreateRequest req) {
+        if (userRepository.existsByEmail(req.email())) {
+            throw new BadRequestException("Email already exists");
+        }
+
+        User user = userMapper.fromCreate(req);
+        user.setPassword(passwordEncoder.encode(req.password()));
+
+        if (req.roles() != null && !req.roles().isEmpty()) {
+            for (String roleName : req.roles()) {
+                Role role = roleRepository.findByName(roleName)
+                        .orElseThrow(() -> new NoSuchElementException("Role not found: " + roleName));
+                user.addRole(role);
+            }
+        }
+
+        return userMapper.toResponse(userRepository.save(user));
+    }
+
+
+    public UserResponse update(Long id, UserUpdateRequest req) {
+        User user = userRepository.findById(id).orElseThrow();
+        if (userRepository.existsByEmail(req.email())) {
+            throw new BadRequestException("Email already exists");
+        }
+
+        userMapper.update(user, req);
+
+        if (req.password() != null) {
+            user.setPassword(passwordEncoder.encode(req.password()));
+        }
+        if (req.roles() != null && !req.roles().isEmpty()) {
+            for (String roleName : req.roles()) {
+                Role role = roleRepository.findByName(roleName)
+                        .orElseThrow(() -> new NoSuchElementException("Role not found: " + roleName));
+                user.getUserRoles().clear();
+                user.addRole(role);
+            }
+        }
+        return userMapper.toResponse(user);
+    }
+
+    public void delete(Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("User not found"));
+
+        user.setEnabled(false);
+        userRepository.save(user);
+    }
+
+    @Transactional(readOnly = true)
+    public List<UserResponse> list() {
+        List<User> users = userRepository.findAllByEnabledTrue();
+        return users.stream().map(userMapper::toResponse).toList();
+    }
+}
