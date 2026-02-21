@@ -16,6 +16,8 @@ public interface PaymentsReportsService {
             LocalDateTime dateTo,
             String status,
             Long serviceId,
+            Long clientId,
+            String requisite,
             BigDecimal amountFrom,
             BigDecimal amountTo,
             Pageable pageable
@@ -30,6 +32,8 @@ public interface PaymentsReportsService {
             LocalDateTime dateTo,
             String status,
             Long serviceId,
+            Long clientId,
+            String requisite,
             BigDecimal amountFrom,
             BigDecimal amountTo,
             HttpServletResponse response
@@ -40,10 +44,10 @@ public interface PaymentsReportsService {
             LocalDateTime dateTo,
             String status,
             Long serviceId,
+            Long clientId,
+            String requisite,
             BigDecimal amountFrom,
             BigDecimal amountTo,
             HttpServletResponse response
     ) throws Exception;
 }
-
-

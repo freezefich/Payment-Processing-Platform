@@ -1,22 +1,20 @@
 package kg.devcats.paysystemapi.modules.report.service;
 
+import jakarta.servlet.http.HttpServletResponse;
 import kg.devcats.paysystemapi.modules.report.dto.*;
 import kg.devcats.paysystemapi.persistence.repository.PaymentsReportRepository;
 import kg.devcats.paysystemapi.persistence.repository.SystemLogRepository;
 import lombok.RequiredArgsConstructor;
+import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
+import java.io.PrintWriter;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-
-import jakarta.servlet.http.HttpServletResponse;
-import org.apache.poi.xssf.streaming.SXSSFWorkbook;
-import org.springframework.data.domain.PageRequest;
-
-import java.io.PrintWriter;
 
 @Service
 @RequiredArgsConstructor
@@ -31,6 +29,8 @@ public class PaymentsReportsManager implements PaymentsReportsService {
             LocalDateTime dateTo,
             String status,
             Long serviceId,
+            Long clientId,
+            String requisite,
             BigDecimal amountFrom,
             BigDecimal amountTo,
             Pageable pageable
@@ -40,6 +40,8 @@ public class PaymentsReportsManager implements PaymentsReportsService {
                         dateTo,
                         status,
                         serviceId,
+                        clientId,
+                        requisite,
                         amountFrom,
                         amountTo,
                         pageable
@@ -98,6 +100,8 @@ public class PaymentsReportsManager implements PaymentsReportsService {
             LocalDateTime dateTo,
             String status,
             Long serviceId,
+            Long clientId,
+            String requisite,
             BigDecimal amountFrom,
             BigDecimal amountTo,
             HttpServletResponse response
@@ -108,7 +112,6 @@ public class PaymentsReportsManager implements PaymentsReportsService {
         response.setHeader("Content-Disposition", "attachment; filename=\"payments.csv\"");
 
         try (PrintWriter w = response.getWriter()) {
-            // Заголовки
             w.println("id;createdAt;clientUsername;serviceName;requisite;amount;status;finalizedAt");
 
             int page = 0;
@@ -116,7 +119,7 @@ public class PaymentsReportsManager implements PaymentsReportsService {
 
             while (true) {
                 var part = list(
-                        dateFrom, dateTo, status, serviceId, amountFrom, amountTo,
+                        dateFrom, dateTo, status, serviceId, clientId, requisite, amountFrom, amountTo,
                         PageRequest.of(page, size)
                 );
 
@@ -147,6 +150,8 @@ public class PaymentsReportsManager implements PaymentsReportsService {
             LocalDateTime dateTo,
             String status,
             Long serviceId,
+            Long clientId,
+            String requisite,
             BigDecimal amountFrom,
             BigDecimal amountTo,
             HttpServletResponse response
@@ -158,7 +163,6 @@ public class PaymentsReportsManager implements PaymentsReportsService {
         try (SXSSFWorkbook wb = new SXSSFWorkbook(100)) {
             var sheet = wb.createSheet("payments");
 
-            // Header row
             var header = sheet.createRow(0);
             header.createCell(0).setCellValue("ID");
             header.createCell(1).setCellValue("CreatedAt");
@@ -175,7 +179,7 @@ public class PaymentsReportsManager implements PaymentsReportsService {
 
             while (true) {
                 var part = list(
-                        dateFrom, dateTo, status, serviceId, amountFrom, amountTo,
+                        dateFrom, dateTo, status, serviceId, clientId, requisite, amountFrom, amountTo,
                         PageRequest.of(page, size)
                 );
 
@@ -190,7 +194,6 @@ public class PaymentsReportsManager implements PaymentsReportsService {
                     row.createCell(3).setCellValue(nullToEmpty(r.serviceName()));
                     row.createCell(4).setCellValue(nullToEmpty(r.requisite()));
 
-                    // amount лучше числом
                     if (r.amount() == null) {
                         row.createCell(5).setCellValue("");
                     } else {
@@ -216,11 +219,8 @@ public class PaymentsReportsManager implements PaymentsReportsService {
     private String safeCsv(Object v) {
         if (v == null) return "";
         String s = String.valueOf(v);
-        // чтобы не ломать CSV с разделителем ';'
         return s.replace("\n", " ")
                 .replace("\r", " ")
                 .replace(";", ",");
     }
-
 }
-

@@ -32,11 +32,15 @@ public class PaymentsReportsController {
 
             @RequestParam(required = false) String status,
             @RequestParam(required = false) Long serviceId,
+
+            @RequestParam(required = false) Long clientId,
+            @RequestParam(required = false) String requisite,
+
             @RequestParam(required = false) BigDecimal amountFrom,
             @RequestParam(required = false) BigDecimal amountTo,
             Pageable pageable
     ) {
-        return service.list(dateFrom, dateTo, status, serviceId, amountFrom, amountTo, pageable);
+        return service.list(dateFrom, dateTo, status, serviceId, clientId, requisite, amountFrom, amountTo, pageable);
     }
 
     @GetMapping("/aggregations/statuses")
@@ -61,11 +65,15 @@ public class PaymentsReportsController {
 
             @RequestParam(required = false) String status,
             @RequestParam(required = false) Long serviceId,
+
+            @RequestParam(required = false) Long clientId,
+            @RequestParam(required = false) String requisite,
+
             @RequestParam(required = false) BigDecimal amountFrom,
             @RequestParam(required = false) BigDecimal amountTo,
             HttpServletResponse response
     ) throws Exception {
-        service.exportCsv(dateFrom, dateTo, status, serviceId, amountFrom, amountTo, response);
+        service.exportCsv(dateFrom, dateTo, status, serviceId, clientId, requisite, amountFrom, amountTo, response);
     }
 
     @GetMapping("/export.xlsx")
@@ -80,11 +88,14 @@ public class PaymentsReportsController {
 
             @RequestParam(required = false) String status,
             @RequestParam(required = false) Long serviceId,
+
+            @RequestParam(required = false) Long clientId,
+            @RequestParam(required = false) String requisite,
+
             @RequestParam(required = false) BigDecimal amountFrom,
             @RequestParam(required = false) BigDecimal amountTo,
             HttpServletResponse response
     ) throws Exception {
-        service.exportXlsx(dateFrom, dateTo, status, serviceId, amountFrom, amountTo, response);
+        service.exportXlsx(dateFrom, dateTo, status, serviceId, clientId, requisite, amountFrom, amountTo, response);
     }
-
 }

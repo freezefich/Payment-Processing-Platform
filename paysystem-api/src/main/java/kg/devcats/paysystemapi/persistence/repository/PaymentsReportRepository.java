@@ -32,37 +32,41 @@ public interface PaymentsReportRepository extends Repository<Payment, Long> {
 
     @Query(
             value = """
-        SELECT
-            p.id           AS id,
-            p.created_at  AS createdAt,
-            c.username    AS clientUsername,
-            s.name        AS serviceName,
-            p.requisite   AS requisite,
-            p.amount      AS amount,
-            p.status      AS status,
-            p.finalized_at AS finalizedAt
-        FROM payments p
-        JOIN clients c ON c.id = p.client_id
-        JOIN services s ON s.id = p.service_id
-        WHERE p.removed_at IS NULL
-          AND (:dateFrom IS NULL OR p.created_at >= :dateFrom)
-          AND (:dateTo IS NULL OR p.created_at <= :dateTo)
-          AND (:status IS NULL OR p.status = :status)
-          AND (:serviceId IS NULL OR p.service_id = :serviceId)
-          AND (:amountFrom IS NULL OR p.amount >= :amountFrom)
-          AND (:amountTo IS NULL OR p.amount <= :amountTo)
-        """,
+                        SELECT
+                            p.id           AS id,
+                            p.created_at   AS createdAt,
+                            c.username     AS clientUsername,
+                            s.name         AS serviceName,
+                            p.requisite    AS requisite,
+                            p.amount       AS amount,
+                            p.status       AS status,
+                            p.finalized_at AS finalizedAt
+                        FROM payments p
+                        JOIN clients c ON c.id = p.client_id
+                        JOIN services s ON s.id = p.service_id
+                        WHERE p.removed_at IS NULL
+                          AND (CAST(:dateFrom AS timestamp) IS NULL OR p.created_at >= CAST(:dateFrom AS timestamp))
+                          AND (CAST(:dateTo   AS timestamp) IS NULL OR p.created_at <= CAST(:dateTo   AS timestamp))
+                          AND (CAST(:status   AS text)      IS NULL OR p.status = CAST(:status AS text))
+                          AND (CAST(:serviceId AS bigint)   IS NULL OR p.service_id = CAST(:serviceId AS bigint))
+                          AND (CAST(:clientId AS bigint)    IS NULL OR p.client_id = CAST(:clientId AS bigint))
+                          AND (CAST(:requisite AS text)     IS NULL OR p.requisite ILIKE ('%' || CAST(:requisite AS text) || '%'))
+                          AND (CAST(:amountFrom AS numeric) IS NULL OR p.amount >= CAST(:amountFrom AS numeric))
+                          AND (CAST(:amountTo   AS numeric) IS NULL OR p.amount <= CAST(:amountTo   AS numeric))
+                    """,
             countQuery = """
-        SELECT COUNT(*)
-        FROM payments p
-        WHERE p.removed_at IS NULL
-          AND (:dateFrom IS NULL OR p.created_at >= :dateFrom)
-          AND (:dateTo IS NULL OR p.created_at <= :dateTo)
-          AND (:status IS NULL OR p.status = :status)
-          AND (:serviceId IS NULL OR p.service_id = :serviceId)
-          AND (:amountFrom IS NULL OR p.amount >= :amountFrom)
-          AND (:amountTo IS NULL OR p.amount <= :amountTo)
-        """,
+                SELECT COUNT(*)
+                FROM payments p
+                WHERE p.removed_at IS NULL
+                  AND (CAST(:dateFrom AS timestamp) IS NULL OR p.created_at >= CAST(:dateFrom AS timestamp))
+                  AND (CAST(:dateTo   AS timestamp) IS NULL OR p.created_at <= CAST(:dateTo   AS timestamp))
+                  AND (CAST(:status   AS text)      IS NULL OR p.status = CAST(:status AS text))
+                  AND (CAST(:serviceId AS bigint)   IS NULL OR p.service_id = CAST(:serviceId AS bigint))
+                  AND (CAST(:clientId AS bigint)    IS NULL OR p.client_id = CAST(:clientId AS bigint))
+                  AND (CAST(:requisite AS text)     IS NULL OR p.requisite ILIKE ('%' || CAST(:requisite AS text) || '%'))
+                  AND (CAST(:amountFrom AS numeric) IS NULL OR p.amount >= CAST(:amountFrom AS numeric))
+                  AND (CAST(:amountTo   AS numeric) IS NULL OR p.amount <= CAST(:amountTo   AS numeric))
+            """,
             nativeQuery = true
     )
     Page<PaymentRowView> findPayments(
@@ -70,6 +74,8 @@ public interface PaymentsReportRepository extends Repository<Payment, Long> {
             @Param("dateTo") LocalDateTime dateTo,
             @Param("status") String status,
             @Param("serviceId") Long serviceId,
+            @Param("clientId") Long clientId,
+            @Param("requisite") String requisite,
             @Param("amountFrom") BigDecimal amountFrom,
             @Param("amountTo") BigDecimal amountTo,
             Pageable pageable
