@@ -81,7 +81,7 @@ public class CustomAuthorizationFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
 
         } catch (JWTVerificationException e) {
-            writeJsonError(response, HttpStatus.FORBIDDEN, e.getMessage());
+            writeJsonError(response, HttpStatus.UNAUTHORIZED, e.getMessage());
         } catch (Exception e) {
             writeJsonError(response, HttpStatus.FORBIDDEN, "Token processing error");
         }
