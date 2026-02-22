@@ -102,40 +102,4 @@ public class PaymentBusinessService {
 
         return payment;
     }
-
-
-
-    @Transactional
-    public void checkUnfinishedPayment(Payment payment) {
-        if (payment.getStatus() != PaymentStatus.IN_PROGRESS) return;
-
-        Long paymentId = payment.getId();
-        Long clientId = payment.getClient().getId();
-        Long serviceId = payment.getService().getId();
-
-        Client client = clientRepository.findById(clientId).orElse(null);
-        ServiceEntity service = serviceEntityRepository.findById(serviceId).orElse(null);
-
-        if (client == null || service == null) {
-            paymentCommandService.markFailed(paymentId);
-            log.info("Payment {} stuck: CREATED -> FAILED (missing context)", paymentId);
-            return;
-        }
-
-        try {
-            validatePaymentContext(client, service);
-            paymentCommandService.markFailed(paymentId);
-            log.info("Payment {} stuck: CREATED -> FAILED", paymentId);
-        } catch (BadRequestException | EntityNotFoundException e) {
-            paymentCommandService.markFailed(paymentId);
-            log.warn("Payment {} invalid, marking failed: {}", paymentId, e.getMessage());
-        }
-    }
-
-    private void validatePaymentContext(Client client, ServiceEntity service) {
-        if (client.getRemovedAt() != null) throw new EntityNotFoundException("Client: " + client.getId());
-        if (client.isBlocked()) throw new BadRequestException("Client is blocked");
-        if (service.getRemovedAt() != null) throw new EntityNotFoundException("Service: " + service.getId());
-        if (!service.isEnabled()) throw new BadRequestException("Service is disabled");
-    }
 }

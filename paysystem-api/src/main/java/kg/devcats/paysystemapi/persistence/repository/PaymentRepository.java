@@ -62,5 +62,16 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
         @Param("finalizedAt") LocalDateTime finalizedAt
     );
 
-    List<Payment> findAllByStatusAndCreatedAtBefore(PaymentStatus status, LocalDateTime createdAtBefore);
+    @Modifying
+    @Query(value = """
+    UPDATE payments
+       SET status = 'EXPIRED',
+           finalized_at = :now
+     WHERE status = 'CREATED'
+       AND finalized_at IS NULL
+       AND removed_at IS NULL
+       AND created_at < :threshold
+    """, nativeQuery = true)
+    int expireStuckCreatedNative(@Param("now") LocalDateTime now,
+                                 @Param("threshold") LocalDateTime threshold);
 }
