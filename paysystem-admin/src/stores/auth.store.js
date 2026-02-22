@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { useAuthService } from '@/services/auth.service'
 import { jwtDecode } from 'jwt-decode'
-import { ROLES } from '@/constants/role.js'
+import { ROLES, resolveRole } from '@/constants/role.js'
 
 const authService = useAuthService()
 
@@ -20,7 +20,7 @@ export const useAuthStore = defineStore('auth', {
 
     getters: {
         userName: (s) => s.user?.fullName ?? s.user?.username ?? 'Unknown',
-        userRole: (s) => s.user?.role ?? ROLES.UNKNOWN,
+        userRole: (s) => s.user?.role ?? null,
         userInitial: (s) => {
             const name = s.user?.fullName ?? s.user?.username ?? 'U'
             return name[0].toUpperCase()
@@ -86,11 +86,11 @@ export const useAuthStore = defineStore('auth', {
                 }
 
                 const payload = jwtDecode(access)
-
+                
                 this.user = {
                     username: credentials.email,
                     fullName: credentials.email,
-                    role: payload?.roles?.[0] ?? ROLES.ADMIN
+                    role: resolveRole(payload.roles || []),
                 }
 
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(this.user))
