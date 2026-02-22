@@ -99,7 +99,7 @@ public class SecurityConfig {
 
                     .requestMatchers("/api/admin/payments/**")
                     .hasAnyRole("ADMIN", "MANAGER", "INCIDENT_MANAGER")
-
+                    .requestMatchers("/api/admin/users/**").hasRole("ADMIN")
                     .anyRequest().authenticated()
                 );
 
