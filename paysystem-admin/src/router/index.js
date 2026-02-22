@@ -9,16 +9,7 @@ import ResetPassword from '../views/ResetPassword.vue'
 import ChangePassword from '../views/ChangePassword.vue'
 import Payments from '../components/Payments.vue'
 import WelcomeView from '../views/WelcomeView.vue'
-
-
-
-const requireAuth = (to, from, next) => {
-  if (localStorage.getItem('isAuthenticated') === 'true') {
-    next()
-  } else {
-    next('/login')
-  }
-}
+import { requireAuth } from '@/services/auth.guard.service.js'
 
 const routes = [
   {
