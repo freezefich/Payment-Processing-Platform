@@ -29,32 +29,32 @@ public class PaymentController {
     }
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
     public ResponseEntity<PaymentResponse> createPayment(@Valid @RequestBody PaymentRequest paymentRequest) {
         PaymentResponse payment = service.createPayment(paymentRequest);
         return new ResponseEntity<>(payment, HttpStatus.CREATED);
     }
 
     @GetMapping("/{id}/status")
-    public PaymentStatusResponse getPaymentStatus(@PathVariable @Positive Long id) {
-        return service.getPaymentStatus(id);
+    public ResponseEntity<PaymentStatusResponse> getPaymentStatus(@PathVariable @Positive Long id) {
+        PaymentStatusResponse paymentStatusResponse = service.getPaymentStatus(id);
+        return new ResponseEntity<>(paymentStatusResponse, HttpStatus.OK);
     }
 
     @PostMapping("/{id}/process")
     public ResponseEntity<PaymentResponse> processPayment(@PathVariable @Positive Long id) {
         PaymentResponse payment = service.processPayment(id);
-        return ResponseEntity.ok(payment);
+        return new ResponseEntity<>(payment, HttpStatus.OK);
     }
 
     @PostMapping("/direct")
     public ResponseEntity<PaymentResponse> createAndProcessPayment(@Valid @RequestBody PaymentRequest request) {
         PaymentResponse payment = service.executePayment(request);
-        return new ResponseEntity<>(payment, HttpStatus.OK);
+        return new ResponseEntity<>(payment, HttpStatus.CREATED);
     }
 
     @PostMapping("/{id}/refund")
     public ResponseEntity<PaymentStatusResponse> refund(@PathVariable("id") Long id) {
         PaymentStatusResponse paymentStatusResponse = service.refundPayment(id);
-        return ResponseEntity.ok(paymentStatusResponse);
+        return new ResponseEntity<>(paymentStatusResponse, HttpStatus.OK);
     }
 }
