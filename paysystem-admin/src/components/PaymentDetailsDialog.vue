@@ -14,7 +14,7 @@ const emit = defineEmits(['update:modelValue'])
 const paymentsStore = usePaymentsStore()
 
 const auth = useAuthStore()
-const canFinalize = computed(() => auth.isIncidentManager)
+const canFinalize = computed(() => auth.isIncidentManager || auth.isAdmin)
 
 const loading = ref(false)
 const error = ref(null)

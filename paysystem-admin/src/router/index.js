@@ -8,6 +8,7 @@ import ForgotPassword from '../views/ForgotPassword.vue'
 import ResetPassword from '../views/ResetPassword.vue'
 import ChangePassword from '../views/ChangePassword.vue'
 import Payments from '../components/Payments.vue'
+import WelcomeView from '../views/WelcomeView.vue'
 
 
 
@@ -40,7 +41,7 @@ const routes = [
     path: '/change-password',
     component: ChangePassword,
     beforeEnter: requireAuth
-  },
+  },  
   {
     path: '/admin',
     component: Admin,
@@ -48,7 +49,8 @@ const routes = [
     children: [
       {
         path: '',
-        redirect: '/admin/services'
+        name: 'Welcome',
+        component: WelcomeView
       },
       {
         path: 'services',
