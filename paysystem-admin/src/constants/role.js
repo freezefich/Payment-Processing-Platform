@@ -1,0 +1,6 @@
+export const ROLES = Object.freeze({
+    UNKNOWN: 'ROLE_UNKNOWN',
+    ADMIN: 'ROLE_ADMIN',
+    MANAGER: 'ROLE_MANAGER',
+    INCIDENT_MANAGER: 'ROLE_INCIDENT_MANAGER',
+})

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { usePaymentsStore } from '@/stores/payments.store.js'
+import { useAuthStore } from '@/stores/auth.store'
 import { PAYMENT_STATUS } from '@/constants/paymentStatus.js'
 
 const props = defineProps({
@@ -11,6 +12,9 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue'])
 
 const paymentsStore = usePaymentsStore()
+
+const auth = useAuthStore()
+const canFinalize = computed(() => auth.isIncidentManager)
 
 const loading = ref(false)
 const error = ref(null)
@@ -65,9 +69,9 @@ const finalize = async () => {
     <v-card>
       <v-card-title class="d-flex align-center justify-space-between">
         <div class="d-flex align-center ga-3">
-          <span>Детали платежа #{{ paymentId }}</span>
+          <span>Детали платежа №{{ paymentId }}</span>
 
-          <v-btn v-if="payment && payment.status === PAYMENT_STATUS.IN_PROGRESS" color="#6d5efc" size="small" variant="tonal"
+          <v-btn v-if="payment && payment.status === PAYMENT_STATUS.IN_PROGRESS && canFinalize" color="#6d5efc" size="small" variant="tonal"
             :loading="loading" @click="finalize">
             Финализировать
           </v-btn>
