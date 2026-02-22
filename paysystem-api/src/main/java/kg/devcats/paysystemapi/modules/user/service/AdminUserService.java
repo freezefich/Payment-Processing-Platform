@@ -51,7 +51,7 @@ public class AdminUserService {
     @Transactional
     public UserResponse update(Long id, UserUpdateRequest req) {
         User user = userRepository.findById(id).orElseThrow();
-        if (!user.getEmail().equals(req.email()) & userRepository.existsByEmail(req.email())) {
+        if (!user.getEmail().equals(req.email()) && userRepository.existsByEmail(req.email())) {
             throw new BadRequestException("Email already exists");
         }
 
@@ -61,10 +61,10 @@ public class AdminUserService {
             user.setPassword(passwordEncoder.encode(req.password()));
         }
         if (req.roles() != null && !req.roles().isEmpty()) {
+            user.getUserRoles().clear();
             for (String roleName : req.roles()) {
                 Role role = roleRepository.findByName(roleName)
                         .orElseThrow(() -> new NoSuchElementException("Role not found: " + roleName));
-                user.getUserRoles().clear();
                 user.addRole(role);
             }
         }
