@@ -81,7 +81,7 @@ public class AdminUserService {
 
     @Transactional(readOnly = true)
     public List<UserResponse> list() {
-        List<User> users = userRepository.findAllByEnabledTrue();
+        List<User> users = userRepository.findAll();
         return users.stream().map(userMapper::toResponse).toList();
     }
 }
