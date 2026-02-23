@@ -12,7 +12,7 @@ const headers = [
   { title: 'Роли', key: 'roles' },
   { title: 'Создан', key: 'createdAt' },
   { title: 'Обновлён', key: 'updatedAt' },
-  { title: 'Last login', key: 'lastLoginAt' },
+  { title: 'Последний сеанс', key: 'lastLoginAt' },
   { title: 'Действия', key: 'actions', sortable: false, align: 'end', width: '160px' },
 ]
 
