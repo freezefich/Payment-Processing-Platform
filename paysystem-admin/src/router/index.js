@@ -11,6 +11,7 @@ import Payments from '../components/Payments.vue'
 import WelcomeView from '../views/WelcomeView.vue'
 import Users from '../components/Users.vue'
 import { requireAuth } from '@/services/auth.guard.service.js'
+import ReportsView from '../views/ReportsView.vue'
 
 const routes = [
   {
@@ -58,6 +59,11 @@ const routes = [
         path: 'clients',
         name: 'AdminClients',
         component: Clients
+      },
+      {
+        path: 'reports',
+        name: 'AdminReports',
+        component: ReportsView
       },
       {
         path: 'payments',
