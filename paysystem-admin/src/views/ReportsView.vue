@@ -2,8 +2,7 @@
   <div class="page">
     <div class="header">
       <div class="title">
-        <span class="gear">⚙️</span>
-        <h1>Отчёты</h1>
+        <h1>Отчёты по платежам</h1>
       </div>
 
       <div class="actions">
@@ -13,24 +12,22 @@
 
     <ReportFilters
       :filters="store.filters"
-      :services="store.meta.services"
-      :statuses="store.meta.statuses"
       :loading="store.loading"
       @apply="onApply"
       @reset="onReset"
     />
 
-    <ReportAggregations :data="store.aggregations" :loading="store.loading" />
+    <ReportAggregations :data="store.agg" :loading="store.loading" />
 
     <ExportButtons
       :loading="store.loading"
       :hasData="store.totalElements > 0"
-      @exportCsv="exportCsv"
-      @exportXlsx="exportXlsx"
+      @csv="onCsv"
+      @xlsx="onXlsx"
     />
 
     <ReportTable
-      :rows="store.payments"
+      :rows="store.rows"
       :loading="store.loading"
       :page="store.page"
       :size="store.size"
@@ -41,49 +38,44 @@
 </template>
 
 <script setup>
-import { onMounted } from "vue";
-import { useReportsMockStore } from "@/stores/reports.mock.store";
-import ReportFilters from "@/components/reports/ReportFilters.vue";
-import ReportAggregations from "@/components/reports/ReportAggregations.vue";
-import ExportButtons from "@/components/reports/ExportButtons.vue";
-import ReportTable from "@/components/reports/ReportTable.vue";
+import { onMounted } from 'vue'
+import { useReportsStore } from '@/stores/reports.store'
+import { downloadPaymentsCsv, downloadPaymentsXlsx } from '@/services/reports.service'
 
-import { exportToCsv, exportToXlsxLike } from "@/services/reports.mock.service";
+import ReportFilters from '@/components/reports/ReportFilters.vue'
+import ReportAggregations from '@/components/reports/ReportAggregations.vue'
+import ExportButtons from '@/components/reports/ExportButtons.vue'
+import ReportTable from '@/components/reports/ReportTable.vue'
 
-const store = useReportsMockStore();
+const store = useReportsStore()
 
 onMounted(async () => {
-  store.init();
-  await store.load();
-});
+  await store.load()
+})
 
 async function onApply(filters) {
-  store.setFilters(filters);
-  await store.load();
+  store.setFilters(filters)
+  await store.load()
 }
 
 async function onReset() {
-  store.reset();
-  await store.load();
+  store.reset()
+  await store.load()
 }
 
-function exportCsv() {
-  // экспортируем ВСЕ отфильтрованные: берём большой size
-  // проще: вызовем mock service напрямую, но тут быстро: экспортим текущую страницу.
-  exportToCsv(store.payments);
+async function onCsv() {
+  await downloadPaymentsCsv(store.filters)
 }
 
-function exportXlsx() {
-  exportToXlsxLike(store.payments);
+async function onXlsx() {
+  await downloadPaymentsXlsx(store.filters)
 }
 </script>
 
 <style scoped>
 .page { padding: 18px; }
 .header { display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px; }
-.title { display:flex; gap:10px; align-items:center; }
-.title h1 { margin:0; font-size: 28px; }
-.gear { font-size: 22px; }
+.title h1 { margin:0; font-size: 26px; }
 .actions .btn {
   padding: 10px 12px; border-radius: 10px; border: 1px solid #ddd;
   background: #fff; cursor: pointer;

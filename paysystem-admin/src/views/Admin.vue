@@ -29,18 +29,48 @@ import { ROLES } from '@/constants/role.js'
   const userRole = computed(() => auth.userRole)
   const userInitial = computed(() => auth.userInitial)
   const menuItems = [
-      { title: 'Пользователи', value: 'users', path: '/admin/users', icon: 'mdi-account-multiple',
-          roles: [ROLES.ADMIN] },
-      { title: 'Клиенты', value: 'clients', path: '/admin/clients', icon: 'mdi-account-group',
-          roles: [ROLES.ADMIN, ROLES.MANAGER] },
-      { title: 'Сервисы', value: 'services', path: '/admin/services', icon: 'mdi-cog',
-          roles: [ROLES.ADMIN, ROLES.MANAGER] },
-      { title: 'Реквизиты', value: 'accounts', path: '/admin/accounts', icon: 'mdi-credit-card',
-          roles: [ROLES.ADMIN, ROLES.MANAGER] },
-      { title: 'Платежи', value: 'payments', path: '/admin/payments', icon: 'mdi-cash-multiple',
-          roles: [ROLES.ADMIN, ROLES.MANAGER, ROLES.INCIDENT_MANAGER] },
-      { title: 'Отчеты',  value: 'reports path: '/admin/reports' icon: 'mdi-chart-box',
-            roles: [ROLES.ADMIN, ROLES.MANAGER, ROLES.INCIDENT_MANAGER] },
+    {
+      title: 'Пользователи',
+      value: 'users',
+      path: '/admin/users',
+      icon: 'mdi-account-multiple',
+      roles: [ROLES.ADMIN]
+    },
+    {
+      title: 'Клиенты',
+      value: 'clients',
+      path: '/admin/clients',
+      icon: 'mdi-account-group',
+      roles: [ROLES.ADMIN, ROLES.MANAGER]
+    },
+    {
+      title: 'Сервисы',
+      value: 'services',
+      path: '/admin/services',
+      icon: 'mdi-cog',
+      roles: [ROLES.ADMIN, ROLES.MANAGER]
+    },
+    {
+      title: 'Реквизиты',
+      value: 'accounts',
+      path: '/admin/accounts',
+      icon: 'mdi-credit-card',
+      roles: [ROLES.ADMIN, ROLES.MANAGER]
+    },
+    {
+      title: 'Платежи',
+      value: 'payments',
+      path: '/admin/payments',
+      icon: 'mdi-cash-multiple',
+      roles: [ROLES.ADMIN, ROLES.MANAGER, ROLES.INCIDENT_MANAGER]
+    },
+    {
+      title: 'Отчеты',
+      value: 'reports',
+      path: '/admin/reports',
+      icon: 'mdi-chart-box',
+      roles: [ROLES.ADMIN, ROLES.MANAGER, ROLES.INCIDENT_MANAGER]
+    },
   ]
 
   const visibleMenuItems = computed(() => {

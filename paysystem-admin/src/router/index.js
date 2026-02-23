@@ -61,6 +61,11 @@ const routes = [
         component: Clients
       },
       {
+        path: 'reports',
+        name: 'AdminReports',
+        component: ReportsView
+      },
+      {
         path: 'payments',
         name: 'AdminPayments',
         component: Payments

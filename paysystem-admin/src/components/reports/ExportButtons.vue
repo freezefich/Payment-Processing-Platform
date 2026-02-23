@@ -1,13 +1,12 @@
 <template>
   <div class="card">
     <div class="row">
-      <div class="title">Выгрузка</div>
+      <div class="title">Экспорт</div>
       <div class="actions">
-        <button class="btn" @click="$emit('exportCsv')" :disabled="loading || !hasData">CSV</button>
-        <button class="btn" @click="$emit('exportXlsx')" :disabled="loading || !hasData">XLS/XLSX</button>
+        <button class="btn" @click="$emit('csv')" :disabled="loading || !hasData">CSV</button>
+        <button class="btn" @click="$emit('xlsx')" :disabled="loading || !hasData">XLSX</button>
       </div>
     </div>
-    <div class="hint">Сейчас экспортирует текущую страницу (потом подключим API экспорт).</div>
   </div>
 </template>
 
@@ -15,8 +14,8 @@
 defineProps({
   loading: { type: Boolean, default: false },
   hasData: { type: Boolean, default: false },
-});
-defineEmits(["exportCsv", "exportXlsx"]);
+})
+defineEmits(['csv', 'xlsx'])
 </script>
 
 <style scoped>
@@ -26,5 +25,4 @@ defineEmits(["exportCsv", "exportXlsx"]);
 .actions { display:flex; gap: 10px; }
 .btn { padding: 10px 12px; border-radius:10px; border:1px solid #ddd; background:#fff; cursor:pointer; }
 .btn:disabled { opacity:.6; cursor:not-allowed; }
-.hint { margin-top: 8px; font-size: 12px; color:#777; }
 </style>

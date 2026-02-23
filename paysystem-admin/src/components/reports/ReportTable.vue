@@ -5,13 +5,13 @@
         <thead>
           <tr>
             <th>ID</th>
-            <th>Клиент</th>
-            <th>Сервис</th>
-            <th>Реквизит</th>
-            <th class="right">Сумма</th>
-            <th>Статус</th>
-            <th>Создан</th>
-            <th>Финализ.</th>
+            <th>CreatedAt</th>
+            <th>Client</th>
+            <th>Service</th>
+            <th>Requisite</th>
+            <th class="right">Amount</th>
+            <th>Status</th>
+            <th>FinalizedAt</th>
           </tr>
         </thead>
 
@@ -26,12 +26,12 @@
         <tbody v-else>
           <tr v-for="r in rows" :key="r.id">
             <td>{{ r.id }}</td>
-            <td>{{ r.clientName }}</td>
+            <td>{{ dt(r.createdAt) }}</td>
+            <td>{{ r.clientUsername }}</td>
             <td>{{ r.serviceName }}</td>
             <td>{{ r.requisite }}</td>
             <td class="right">{{ money(r.amount) }}</td>
             <td><span class="badge" :class="badgeClass(r.status)">{{ r.status }}</span></td>
-            <td>{{ dt(r.createdAt) }}</td>
             <td>{{ dt(r.finalizedAt) }}</td>
           </tr>
         </tbody>
@@ -49,7 +49,7 @@
 </template>
 
 <script setup>
-import { computed } from "vue";
+import { computed } from 'vue'
 
 const props = defineProps({
   rows: { type: Array, default: () => [] },
@@ -57,28 +57,27 @@ const props = defineProps({
   page: { type: Number, default: 0 },
   size: { type: Number, default: 20 },
   total: { type: Number, default: 0 },
-});
-const emit = defineEmits(["pageChange"]);
+})
+const emit = defineEmits(['pageChange'])
 
-const totalPages = computed(() => Math.max(1, Math.ceil((props.total || 0) / (props.size || 20))));
+const totalPages = computed(() => Math.max(1, Math.ceil((props.total || 0) / (props.size || 20))))
 
-function prev() { emit("pageChange", props.page - 1); }
-function next() { emit("pageChange", props.page + 1); }
+function prev() { emit('pageChange', props.page - 1) }
+function next() { emit('pageChange', props.page + 1) }
 
 function money(v) {
-  if (v === null || v === undefined) return "—";
-  return Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (v === null || v === undefined) return '—'
+  return Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 function dt(v) {
-  if (!v) return "—";
-  return String(v).replace("T", " ").slice(0, 19);
+  if (!v) return '—'
+  return String(v).replace('T', ' ').slice(0, 19)
 }
 function badgeClass(s) {
-  if (s === "SUCCESS") return "ok";
-  if (s === "FAILED") return "bad";
-  if (s === "PENDING") return "warn";
-  if (s === "CANCELED") return "neutral";
-  return "neutral";
+  if (s === 'SUCCESS') return 'ok'
+  if (s === 'FAILED') return 'bad'
+  if (s === 'PENDING') return 'warn'
+  return 'neutral'
 }
 </script>
 
