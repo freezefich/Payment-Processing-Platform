@@ -136,6 +136,21 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(errorResponse);
     }
 
+   @ExceptionHandler(ReportExportException.class)
+    public ResponseEntity<ErrorResponse> handleReportExportException(
+            ReportExportException ex,
+            HttpServletRequest request) {
+
+        log.error("Report export error on path {}: {}", request.getRequestURI(), ex.getMessage());
+
+        ErrorResponse errorResponse = ErrorResponse.builder()
+                .message("Failed to export report: " + ex.getMessage())
+                .path(request.getRequestURI())
+                .build();
+
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
+    }
+
     @ExceptionHandler(NoSuchElementException.class)
     public ResponseEntity<ErrorResponse> handleNoSuchElementException(
             NoSuchElementException ex,
