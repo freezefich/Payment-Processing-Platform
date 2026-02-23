@@ -1,6 +1,7 @@
 package kg.devcats.paysystemapi.modules.report.controller;
 
 import jakarta.servlet.http.HttpServletResponse;
+import kg.devcats.paysystemapi.common.exception.ReportExportException;
 import kg.devcats.paysystemapi.modules.report.dto.*;
 import kg.devcats.paysystemapi.modules.report.service.PaymentsReportsService;
 import lombok.RequiredArgsConstructor;
@@ -56,46 +57,46 @@ public class PaymentsReportsController {
     @GetMapping("/export.csv")
     public void exportCsv(
             @RequestParam(required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
-            LocalDateTime dateFrom,
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime dateFrom,
 
             @RequestParam(required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
-            LocalDateTime dateTo,
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime dateTo,
 
             @RequestParam(required = false) String status,
             @RequestParam(required = false) Long serviceId,
-
             @RequestParam(required = false) Long clientId,
             @RequestParam(required = false) String requisite,
-
             @RequestParam(required = false) BigDecimal amountFrom,
             @RequestParam(required = false) BigDecimal amountTo,
             HttpServletResponse response
-    ) throws Exception {
-        service.exportCsv(dateFrom, dateTo, status, serviceId, clientId, requisite, amountFrom, amountTo, response);
+    ) {
+        try {
+            service.exportCsv(dateFrom, dateTo, status, serviceId, clientId, requisite, amountFrom, amountTo, response);
+        } catch (Exception e) {
+            throw new ReportExportException("CSV generation failed", e);
+        }
     }
 
     @GetMapping("/export.xlsx")
     public void exportXlsx(
             @RequestParam(required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
-            LocalDateTime dateFrom,
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime dateFrom,
 
             @RequestParam(required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
-            LocalDateTime dateTo,
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime dateTo,
 
             @RequestParam(required = false) String status,
             @RequestParam(required = false) Long serviceId,
-
             @RequestParam(required = false) Long clientId,
             @RequestParam(required = false) String requisite,
-
             @RequestParam(required = false) BigDecimal amountFrom,
             @RequestParam(required = false) BigDecimal amountTo,
             HttpServletResponse response
-    ) throws Exception {
-        service.exportXlsx(dateFrom, dateTo, status, serviceId, clientId, requisite, amountFrom, amountTo, response);
+    ) {
+        try {
+            service.exportXlsx(dateFrom, dateTo, status, serviceId, clientId, requisite, amountFrom, amountTo, response);
+        } catch (Exception e) {
+            throw new ReportExportException("Excel generation failed", e);
+        }
     }
 }
