@@ -13,5 +13,5 @@ public interface PaymentService {
 
     PaymentStatusResponse getPaymentStatus(Long paymentId);
 
-    PaymentStatusResponse refundPayment(Long paymentId);
+    PaymentStatusResponse refundPayment(Long paymentId, String reason);
 }

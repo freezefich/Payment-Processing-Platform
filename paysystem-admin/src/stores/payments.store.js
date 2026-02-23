@@ -72,6 +72,26 @@ export const usePaymentsStore = defineStore('payments', {
         this.loading = false
       }
     },
+      async refundPayment(paymentId, reason) {
+          this.loading = true
+          this.error = null
+
+          try {
+              await paymentsService.refundPayment(paymentId, reason)
+              await this.fetchPayments(this.page, this.size, this.sort)
+          } catch (error) {
+              const errorMessage =
+                  error.response?.data?.error_message ||
+                  error.response?.data?.message ||
+                  error.message ||
+                  'Ошибка при rollback (refund) платежа'
+
+              this.error = errorMessage
+              throw error
+          } finally {
+              this.loading = false
+          }
+      },
 
     async nextPage() {
       if (this.page + 1 < this.totalPages) {

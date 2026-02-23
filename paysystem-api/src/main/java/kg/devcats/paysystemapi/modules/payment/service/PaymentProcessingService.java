@@ -175,13 +175,13 @@ public class PaymentProcessingService implements PaymentService {
     }
 
 
-    public PaymentStatusResponse refundPayment(Long paymentId) {
+    public PaymentStatusResponse refundPayment(Long paymentId, String reason) {
 
         paymentCommandService.markRefundInProgress(paymentId);
 
         systemLogService.save(SystemLogEntity.builder()
             .operation(PaymentAuditOperation.PAYMENT_REFUND.name())
-            .message("Refund requested")
+            .message("Refund requested. Reason: " + reason)
             .paymentId(paymentId)
             .build());
 
@@ -192,7 +192,7 @@ public class PaymentProcessingService implements PaymentService {
 
             systemLogService.save(SystemLogEntity.builder()
                 .operation(PaymentAuditOperation.PAYMENT_REFUND.name())
-                .message("Refund SUCCESS")
+                .message("Refund SUCCESS. Reason: " + reason)
                 .paymentId(payment.getId())
                 .clientId(payment.getClient().getId())
                 .serviceId(payment.getService().getId())
@@ -206,7 +206,7 @@ public class PaymentProcessingService implements PaymentService {
 
             systemLogService.save(SystemLogEntity.builder()
                 .operation(PaymentAuditOperation.PAYMENT_REFUND.name())
-                .message("Refund FAILED")
+                .message("Refund FAILED. Reason: " + reason)
                 .paymentId(paymentId)
                 .errorMessage(e.getMessage())
                 .build());

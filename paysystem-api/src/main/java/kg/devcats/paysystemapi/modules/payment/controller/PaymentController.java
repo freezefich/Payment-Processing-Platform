@@ -3,6 +3,7 @@ package kg.devcats.paysystemapi.modules.payment.controller;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import kg.devcats.paysystemapi.modules.payment.dto.request.PaymentRequest;
+import kg.devcats.paysystemapi.modules.payment.dto.request.RefundRequest;
 import kg.devcats.paysystemapi.modules.payment.dto.response.PaymentResponse;
 import kg.devcats.paysystemapi.modules.payment.dto.response.PaymentStatusResponse;
 import kg.devcats.paysystemapi.modules.payment.service.PaymentService;
@@ -53,8 +54,9 @@ public class PaymentController {
     }
 
     @PostMapping("/{id}/refund")
-    public ResponseEntity<PaymentStatusResponse> refund(@PathVariable("id") Long id) {
-        PaymentStatusResponse paymentStatusResponse = service.refundPayment(id);
+    public ResponseEntity<PaymentStatusResponse> refund(@PathVariable("id") Long id,
+                                                        @Valid @RequestBody RefundRequest request) {
+        PaymentStatusResponse paymentStatusResponse = service.refundPayment(id, request.reason());
         return new ResponseEntity<>(paymentStatusResponse, HttpStatus.OK);
     }
 }

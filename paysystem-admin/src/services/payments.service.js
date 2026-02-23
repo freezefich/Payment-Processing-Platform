@@ -42,18 +42,26 @@ export const usePaymentsService = () => {
     }
   }
 
-  const finalizePayment = async (paymentId) => {
-    try {
-      const response = await api.post(`/admin/payments/${paymentId}/finalize`)
-      return response.data
-    } catch (error) {
-      console.error('Error finalizing payment:', error.response?.data || error.message)
-      throw error
+    const refundPayment = async (paymentId, reason) => {
+        try {
+            const response = await api.post(`/admin/payments/${paymentId}/refund`, { reason })
+            return response.data
+        } catch (error) {
+            console.error('Error refunding payment:', error.response?.data || error.message)
+            throw error
+        }
     }
-  }
+    const finalizePayment = async (paymentId) => {
+        try {
+            const response = await api.post(`/admin/payments/${paymentId}/finalize`)
+            return response.data
+        } catch (error) {
+            console.error('Error finalizing payment:', error.response?.data || error.message)
+            throw error
+        }
+    }
 
-
-  return { getPaymentById, getAllPayments, finalizePayment }
+  return { getPaymentById, getAllPayments, finalizePayment, refundPayment }
 
 }
 
