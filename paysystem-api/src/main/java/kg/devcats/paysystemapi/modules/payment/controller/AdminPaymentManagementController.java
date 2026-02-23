@@ -1,10 +1,14 @@
 package kg.devcats.paysystemapi.modules.payment.controller;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
+import kg.devcats.paysystemapi.modules.payment.dto.request.RefundRequest;
 import kg.devcats.paysystemapi.modules.payment.dto.response.PaymentFinalizeResponse;
 import kg.devcats.paysystemapi.modules.payment.dto.response.PaymentResponse;
+import kg.devcats.paysystemapi.modules.payment.dto.response.PaymentStatusResponse;
 import kg.devcats.paysystemapi.modules.payment.service.AdminPaymentManagementService;
 import kg.devcats.paysystemapi.modules.payment.service.PaymentManagementService;
+import kg.devcats.paysystemapi.modules.payment.service.PaymentProcessingService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -12,11 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @Validated
 @RestController
@@ -24,9 +24,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminPaymentManagementController {
 
     private final PaymentManagementService paymentManagementService;
+    private final PaymentProcessingService paymentProcessingService;
 
-    public AdminPaymentManagementController(AdminPaymentManagementService paymentManagementService) {
+    public AdminPaymentManagementController(AdminPaymentManagementService paymentManagementService, PaymentProcessingService paymentProcessingService) {
         this.paymentManagementService = paymentManagementService;
+        this.paymentProcessingService = paymentProcessingService;
     }
 
     @GetMapping
@@ -52,6 +54,15 @@ public class AdminPaymentManagementController {
     ) {
         PaymentFinalizeResponse response = paymentManagementService.finalizeInProgressPayment(paymentId);
         return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PostMapping("/{id}/refund")
+    public ResponseEntity<PaymentStatusResponse> refund(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody RefundRequest request
+    ) {
+        PaymentStatusResponse resp = paymentProcessingService.refundPayment(id, request.reason());
+        return ResponseEntity.ok(resp);
     }
 }
 
