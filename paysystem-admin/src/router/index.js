@@ -8,17 +8,10 @@ import ForgotPassword from '../views/ForgotPassword.vue'
 import ResetPassword from '../views/ResetPassword.vue'
 import ChangePassword from '../views/ChangePassword.vue'
 import Payments from '../components/Payments.vue'
+import WelcomeView from '../views/WelcomeView.vue'
+import Users from '../components/Users.vue'
+import { requireAuth } from '@/services/auth.guard.service.js'
 import ReportsView from '../views/ReportsView.vue'
-
-
-
-const requireAuth = (to, from, next) => {
-  if (localStorage.getItem('isAuthenticated') === 'true') {
-    next()
-  } else {
-    next('/login')
-  }
-}
 
 const routes = [
   {
@@ -41,7 +34,7 @@ const routes = [
     path: '/change-password',
     component: ChangePassword,
     beforeEnter: requireAuth
-  },
+  },  
   {
     path: '/admin',
     component: Admin,
@@ -49,17 +42,13 @@ const routes = [
     children: [
       {
         path: '',
-        redirect: '/admin/services'
+        name: 'Welcome',
+        component: WelcomeView
       },
       {
         path: 'services',
         name: 'AdminServices',
         component: Services
-      },
-      {
-        path: 'reports',
-        name: 'AdminReports',
-        component: ReportsView
       },
       {
         path: 'accounts',
@@ -75,8 +64,12 @@ const routes = [
         path: 'payments',
         name: 'AdminPayments',
         component: Payments
+      },
+      {
+        path: 'users',
+        name: 'AdminUsers',
+        component: Users
       }
-
     ],
   },
 ]
