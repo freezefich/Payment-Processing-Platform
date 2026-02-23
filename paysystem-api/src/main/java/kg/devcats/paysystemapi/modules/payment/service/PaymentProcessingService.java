@@ -15,14 +15,10 @@ import kg.devcats.paysystemapi.persistence.entity.PaymentStatus;
 import kg.devcats.paysystemapi.persistence.entity.ServiceEntity;
 import kg.devcats.paysystemapi.persistence.entity.SystemLogEntity;
 import kg.devcats.paysystemapi.persistence.repository.AccountRepository;
-import kg.devcats.paysystemapi.persistence.repository.ClientRepository;
 import kg.devcats.paysystemapi.persistence.repository.PaymentRepository;
 import kg.devcats.paysystemapi.persistence.repository.ServiceEntityRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -37,7 +33,6 @@ import java.time.LocalDateTime;
 public class PaymentProcessingService implements PaymentService {
 
     private final PaymentRepository paymentRepository;
-    private final ClientRepository clientRepository;
     private final ServiceEntityRepository serviceEntityRepository;
     private final AccountRepository accountRepository;
     private final PaymentMapper paymentMapper;
@@ -50,7 +45,6 @@ public class PaymentProcessingService implements PaymentService {
 
     @Override
     @Transactional
-    @PreAuthorize("hasRole('ADMIN')")
     public PaymentResponse createPayment(PaymentRequest payment) {
         Client client = clientSecurityService.getCurrentClient();
         ServiceEntity serviceEntity = serviceEntityRepository
@@ -81,7 +75,6 @@ public class PaymentProcessingService implements PaymentService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('ADMIN', 'INCIDENT_MANAGER')")
     public PaymentResponse processPayment(Long paymentId) {
         paymentCommandService.markInProgress(paymentId);
         systemLogService.info(
@@ -127,7 +120,6 @@ public class PaymentProcessingService implements PaymentService {
 
     @Override
     @Transactional
-    @PreAuthorize("hasRole('ADMIN')")
     public PaymentResponse executePayment(PaymentRequest request) {
         Client client = clientSecurityService.getCurrentClient();
 
@@ -183,14 +175,13 @@ public class PaymentProcessingService implements PaymentService {
     }
 
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'INCIDENT_MANAGER')")
-    public PaymentStatusResponse refundPayment(Long paymentId) {
+    public PaymentStatusResponse refundPayment(Long paymentId, String reason) {
 
         paymentCommandService.markRefundInProgress(paymentId);
 
         systemLogService.save(SystemLogEntity.builder()
             .operation(PaymentAuditOperation.PAYMENT_REFUND.name())
-            .message("Refund requested")
+            .message("Refund requested. Reason: " + reason)
             .paymentId(paymentId)
             .build());
 
@@ -201,7 +192,7 @@ public class PaymentProcessingService implements PaymentService {
 
             systemLogService.save(SystemLogEntity.builder()
                 .operation(PaymentAuditOperation.PAYMENT_REFUND.name())
-                .message("Refund SUCCESS")
+                .message("Refund SUCCESS. Reason: " + reason)
                 .paymentId(payment.getId())
                 .clientId(payment.getClient().getId())
                 .serviceId(payment.getService().getId())
@@ -215,7 +206,7 @@ public class PaymentProcessingService implements PaymentService {
 
             systemLogService.save(SystemLogEntity.builder()
                 .operation(PaymentAuditOperation.PAYMENT_REFUND.name())
-                .message("Refund FAILED")
+                .message("Refund FAILED. Reason: " + reason)
                 .paymentId(paymentId)
                 .errorMessage(e.getMessage())
                 .build());
@@ -225,7 +216,6 @@ public class PaymentProcessingService implements PaymentService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'INCIDENT_MANAGER')")
     public PaymentStatusResponse getPaymentStatus(Long paymentId) {
         Payment payment = paymentRepository.findByIdAndRemovedAtIsNull(paymentId)
                 .orElseThrow(() -> new EntityNotFoundException("Payment not found with id: " + paymentId));

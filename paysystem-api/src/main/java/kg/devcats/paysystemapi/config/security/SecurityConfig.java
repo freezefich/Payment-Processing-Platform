@@ -11,6 +11,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.core.annotation.Order;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -23,9 +24,11 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.http.HttpMethod;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     @Value("${jwt.secret}")
@@ -43,7 +46,7 @@ public class SecurityConfig {
     public SecurityFilterChain jwtChain(HttpSecurity http,
                                         @Qualifier("jwtAuthenticationManager") AuthenticationManager authenticationManager,
                                         UserRepository userRepository,
-                                        ObjectMapper objectMapper) throws Exception {
+                                        ObjectMapper objectMapper) {
 
         CustomAuthenticationFilter authFilter =
                 new CustomAuthenticationFilter(authenticationManager, secret, accessTtlMs, refreshTtlMs);
@@ -60,16 +63,44 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(
-                                "/v3/api-docs/**",
-                                "/swagger-ui/**",
-                                "/swagger-ui.html",
-                                "/api/auth/login",
-                                "/api/auth/refresh",
-                                "/api/auth/password/reset/**",
-                                "/api/public/**"
-                        ).permitAll()
-                        .anyRequest().authenticated()
+                    .requestMatchers(
+                        "/v3/api-docs/**",
+                        "/swagger-ui/**",
+                        "/swagger-ui.html",
+                        "/api/auth/login",
+                        "/api/auth/refresh",
+                        "/api/auth/password/reset/**",
+                        "/api/public/**"
+                    ).permitAll()
+
+                    .requestMatchers(HttpMethod.GET,
+                        "/api/clients/**",
+                        "/api/services/**",
+                        "/api/accounts/**"
+                    ).hasAnyRole("ADMIN", "MANAGER")
+
+                    .requestMatchers(HttpMethod.POST,
+                        "/api/clients/**",
+                        "/api/services/**",
+                        "/api/accounts/**"
+                    ).hasRole("ADMIN")
+
+                    .requestMatchers(HttpMethod.PUT,
+                        "/api/clients/**",
+                        "/api/services/**",
+                        "/api/accounts/**"
+                    ).hasRole("ADMIN")
+
+                    .requestMatchers(HttpMethod.DELETE,
+                        "/api/clients/**",
+                        "/api/services/**",
+                        "/api/accounts/**"
+                    ).hasRole("ADMIN")
+
+                    .requestMatchers("/api/admin/payments/**")
+                    .hasAnyRole("ADMIN", "MANAGER", "INCIDENT_MANAGER")
+                    .requestMatchers("/api/admin/users/**").hasRole("ADMIN")
+                    .anyRequest().authenticated()
                 );
 
         http.addFilter(authFilter);
@@ -91,19 +122,6 @@ public class SecurityConfig {
         provider.setPasswordEncoder(encoder);
         return new ProviderManager(provider);
     }
-
-
-    @Bean("clientAuthenticationManager")
-    public AuthenticationManager clientAuthenticationManager(
-            @Qualifier("clientUserDetailsService") UserDetailsService clientUserDetailsService,
-            PasswordEncoder encoder
-    ) {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(clientUserDetailsService);
-        provider.setPasswordEncoder(encoder);
-        return new ProviderManager(provider);
-    }
-
-
 
     @Bean
     public PasswordEncoder passwordEncoder() {
