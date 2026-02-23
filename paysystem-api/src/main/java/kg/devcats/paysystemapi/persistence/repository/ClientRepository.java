@@ -28,6 +28,8 @@ public interface ClientRepository extends JpaRepository<Client, Long> {
 
     Optional<Client> findByIdAndRemovedAtIsNullAndIsBlockedFalse(Long id);
 
+    Optional<Client> findByUsernameAndRemovedAtIsNullAndIsBlockedFalse(String username);
+
     Optional<Client> findByUsername(String username);
 
     Optional<Client> findByUsernameAndRemovedAtIsNull(String username);

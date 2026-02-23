@@ -62,7 +62,6 @@ public class PaymentCommandTransactionalService implements PaymentCommandService
         }
     }
 
-
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markFailed(Long paymentId) {
@@ -104,14 +103,13 @@ public class PaymentCommandTransactionalService implements PaymentCommandService
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markRefunded(Long paymentId) {
-
         PaymentStatus cur = paymentRepository.findStatusById(paymentId)
                 .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
 
-        int updated = paymentRepository.updateFinalStatus(
+        int updated = paymentRepository.updateStatusIfCurrent(
                 paymentId,
-                PaymentStatus.REFUNDED,
-                LocalDateTime.now()
+                PaymentStatus.REFUND_IN_PROGRESS,
+                PaymentStatus.REFUNDED
         );
 
         if (updated > 0) {
@@ -122,21 +120,35 @@ public class PaymentCommandTransactionalService implements PaymentCommandService
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markRefundFailed(Long paymentId) {
-
         PaymentStatus cur = paymentRepository.findStatusById(paymentId)
                 .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
 
-        int updated = paymentRepository.updateFinalStatus(
+        int updated = paymentRepository.updateStatusIfCurrent(
                 paymentId,
-                PaymentStatus.FAILED,
-                LocalDateTime.now()
+                PaymentStatus.REFUND_IN_PROGRESS,
+                PaymentStatus.REFUNDED
         );
 
         if (updated > 0) {
-            logStatusChanged(paymentId, cur, PaymentStatus.FAILED);
+            logStatusChanged(paymentId, cur, PaymentStatus.REFUNDED);
         }
     }
 
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markExpired(Long paymentId) {
+        int updated = paymentRepository.updateFinalStatus(
+                paymentId,
+                PaymentStatus.EXPIRED,
+                LocalDateTime.now()
+        );
+        if (updated == 0) {
+            systemLogService.warn(
+                    "PAYMENT_FINALIZE",
+                    "Payment " + paymentId + " already finalized, skipping EXPIRED"
+            );
+        }
+    }
 
     private void logStatusChanged(Long paymentId, PaymentStatus from, PaymentStatus to) {
         systemLogService.info(
@@ -148,6 +160,4 @@ public class PaymentCommandTransactionalService implements PaymentCommandService
                 null
         );
     }
-
-
 }

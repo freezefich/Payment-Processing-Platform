@@ -7,4 +7,5 @@ public interface PaymentCommandService {
     void markRefundInProgress(Long paymentId);
     void markRefunded(Long paymentId);
     void markRefundFailed(Long paymentId);
+    void markExpired(Long paymentId);
 }

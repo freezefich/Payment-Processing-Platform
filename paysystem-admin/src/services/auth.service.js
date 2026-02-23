@@ -1,23 +1,26 @@
-import api from './api'
+import api from "./api";
+import axios from "axios";
 
 export const useAuthService = () => {
-  const login = (user) => {
-    const formData = new URLSearchParams()
-    formData.append('email', user.email)
-    formData.append('password', user.password)
+    const login = (user) => {
+        const formData = new URLSearchParams();
+        formData.append("email", user.email);
+        formData.append("password", user.password);
 
-    return api.post('/auth/login', formData, {
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded'
-      }
-    })
-  }
+        return api.post("/auth/login", formData, {
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        });
+    };
 
-  const logout = () => {
-  }
+    const refresh = ({ refreshToken }) => {
+        return axios.post(
+            "/api/auth/refresh",
+            { refreshToken },
+            { headers: { "Content-Type": "application/json" } }
+        );
+    };
 
-  return {
-    login,
-    logout
-  }
-}
+    const logout = () => {};
+
+    return { login, refresh, logout };
+};
