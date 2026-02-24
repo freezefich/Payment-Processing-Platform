@@ -30,6 +30,13 @@ import { ROLES } from '@/constants/role.js'
   const userInitial = computed(() => auth.userInitial)
   const menuItems = [
     {
+      title: 'Дашборд',
+      value: 'dashboard',
+      path: '/admin/dashboard',
+      icon: 'mdi-view-dashboard',
+      roles: [ROLES.ADMIN, ROLES.INCIDENT_MANAGER]
+    },
+    {
       title: 'Пользователи',
       value: 'users',
       path: '/admin/users',
@@ -70,13 +77,6 @@ import { ROLES } from '@/constants/role.js'
       path: '/admin/reports',
       icon: 'mdi-chart-box',
       roles: [ROLES.ADMIN, ROLES.MANAGER, ROLES.INCIDENT_MANAGER]
-    },
-    {
-      title: 'Дашборд',
-      value: 'dashboard',
-      path: '/admin/dashboard',
-      icon: 'mdi-view-dashboard',
-      roles: [ROLES.ADMIN, ROLES.INCIDENT_MANAGER]
     },
   ]
 

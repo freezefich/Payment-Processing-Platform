@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, ref, computed } from "vue";
-import { getDashboardMetrics } from "../services/dashboard.service";
+import { getDashboardMetrics } from "../services/dashboard.service.js";
 
 const loading = ref(false);
 const error = ref("");
