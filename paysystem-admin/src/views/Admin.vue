@@ -71,6 +71,13 @@ import { ROLES } from '@/constants/role.js'
       icon: 'mdi-chart-box',
       roles: [ROLES.ADMIN, ROLES.MANAGER, ROLES.INCIDENT_MANAGER]
     },
+    {
+      title: 'Дашборд',
+      value: 'dashboard',
+      path: '/admin/dashboard',
+      icon: 'mdi-view-dashboard',
+      roles: [ROLES.ADMIN, ROLES.INCIDENT_MANAGER]
+    },
   ]
 
   const visibleMenuItems = computed(() => {
