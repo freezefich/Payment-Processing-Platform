@@ -57,6 +57,7 @@ public class AdminPaymentManagementController {
     }
 
     @PostMapping("/{id}/refund")
+    @PreAuthorize("hasRole('MANAGER')")
     public ResponseEntity<PaymentStatusResponse> refund(
             @PathVariable("id") Long id,
             @Valid @RequestBody RefundRequest request

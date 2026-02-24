@@ -1,6 +1,7 @@
 package kg.devcats.paysystemapi.config.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import kg.devcats.paysystemapi.common.service.LoginBruteforceLimiter;
 import kg.devcats.paysystemapi.config.security.filter.CustomAuthenticationFilter;
 import kg.devcats.paysystemapi.config.security.filter.CustomAuthorizationFilter;
 import kg.devcats.paysystemapi.config.security.filter.CustomRefreshFilter;
@@ -46,10 +47,11 @@ public class SecurityConfig {
     public SecurityFilterChain jwtChain(HttpSecurity http,
                                         @Qualifier("jwtAuthenticationManager") AuthenticationManager authenticationManager,
                                         UserRepository userRepository,
-                                        ObjectMapper objectMapper) {
+                                        ObjectMapper objectMapper,
+                                        LoginBruteforceLimiter loginLimiter) {
 
         CustomAuthenticationFilter authFilter =
-                new CustomAuthenticationFilter(authenticationManager, secret, accessTtlMs, refreshTtlMs);
+                new CustomAuthenticationFilter(authenticationManager, secret, accessTtlMs, refreshTtlMs, loginLimiter);
         authFilter.setFilterProcessesUrl("/api/auth/login");
 
         CustomRefreshFilter refreshFilter =
