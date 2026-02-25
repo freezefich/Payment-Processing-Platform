@@ -176,10 +176,6 @@ public class CustomAuthenticationFilter extends UsernamePasswordAuthenticationFi
     }
 
     private static String buildLimiterKey(String email, String ip) {
-        // Самый практичный вариант:
-        // - не даём легко "залочить" юзера с другого IP
-        // - при этом режем brute-force с одного IP
         return email.trim().toLowerCase() + "|" + ip;
-        // если хочешь строго "на пользователя" глобально: return email.trim().toLowerCase();
     }
 }

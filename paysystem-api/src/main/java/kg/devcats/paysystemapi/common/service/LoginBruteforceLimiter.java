@@ -3,7 +3,6 @@ package kg.devcats.paysystemapi.common.service;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.ConsumptionProbe;
-import io.github.bucket4j.Refill;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -27,12 +26,19 @@ public class LoginBruteforceLimiter {
     }
 
     public ConsumptionProbe tryConsume(String key) {
-        Bucket bucket = buckets.computeIfAbsent(key, k -> {
-            Refill refill = Refill.intervally(capacity, window);
-            Bandwidth limit = Bandwidth.classic(capacity, refill);
-            return Bucket.builder().addLimit(limit).build();
-        });
+        Bucket bucket = buckets.computeIfAbsent(key, k -> newBucket());
         return bucket.tryConsumeAndReturnRemaining(1);
+    }
+    
+    private Bucket newBucket() {
+        Bandwidth limit = Bandwidth.builder()
+                .capacity(capacity)
+                .refillIntervally(capacity, window)
+                .build();
+
+        return Bucket.builder()
+                .addLimit(limit)
+                .build();
     }
 
     public int getCapacity() {
