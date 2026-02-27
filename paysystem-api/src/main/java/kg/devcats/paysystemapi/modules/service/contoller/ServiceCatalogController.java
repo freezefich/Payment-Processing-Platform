@@ -1,12 +1,13 @@
 package kg.devcats.paysystemapi.modules.service.contoller;
 
+import jakarta.validation.Valid;
+import kg.devcats.paysystemapi.modules.service.dto.request.ServiceCreateRequest;
+import kg.devcats.paysystemapi.modules.service.dto.request.ServiceUpdateRequest;
 import kg.devcats.paysystemapi.modules.service.dto.response.ServiceResponse;
 import kg.devcats.paysystemapi.modules.service.service.ServiceCatalogService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -15,10 +16,36 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ServiceCatalogController {
 
-    private final ServiceCatalogService providerService;
+    private final ServiceCatalogService service;
 
     @GetMapping
-    public ResponseEntity<List<ServiceResponse>> getServices() {
-        return ResponseEntity.ok(providerService.getAllServices());
+    public ResponseEntity<List<ServiceResponse>> getAll() {
+        return ResponseEntity.ok(service.getAllServices());
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ServiceResponse> getById(@PathVariable Long id) {
+        return ResponseEntity.ok(service.getById(id));
+    }
+
+    @PostMapping
+    public ResponseEntity<ServiceResponse> create(
+            @Valid @RequestBody ServiceCreateRequest request
+    ) {
+        return ResponseEntity.ok(service.create(request));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<ServiceResponse> update(
+            @PathVariable Long id,
+            @RequestBody ServiceUpdateRequest request
+    ) {
+        return ResponseEntity.ok(service.update(id, request));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        service.delete(id);
+        return ResponseEntity.noContent().build();
     }
 }

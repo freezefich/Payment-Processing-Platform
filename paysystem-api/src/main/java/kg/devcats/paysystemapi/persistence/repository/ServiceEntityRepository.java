@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface ServiceEntityRepository extends JpaRepository<ServiceEntity, Long> {
@@ -19,5 +20,6 @@ public interface ServiceEntityRepository extends JpaRepository<ServiceEntity, Lo
     Optional<ServiceEntity> findActiveService(@Param("id") Long id);
 
     Optional<ServiceEntity> findByIdAndRemovedAtIsNullAndEnabledTrue(Long id);
+    
 
 }
