@@ -3,9 +3,11 @@ package kg.devcats.paysystemapi.config.security.filter;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.github.bucket4j.ConsumptionProbe;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import kg.devcats.paysystemapi.common.service.LoginBruteforceLimiter;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -17,10 +19,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 import java.io.IOException;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 import static org.springframework.util.MimeTypeUtils.APPLICATION_JSON_VALUE;
 
@@ -30,13 +29,17 @@ public class CustomAuthenticationFilter extends UsernamePasswordAuthenticationFi
     private final long accessTtlMs;
     private final long refreshTtlMs;
 
+    private final LoginBruteforceLimiter loginLimiter;
+
     public CustomAuthenticationFilter(AuthenticationManager authenticationManager,
                                       String secret,
                                       long accessTtlMs,
-                                      long refreshTtlMs) {
+                                      long refreshTtlMs,
+                                      LoginBruteforceLimiter loginLimiter) {
         this.secret = secret;
         this.accessTtlMs = accessTtlMs;
         this.refreshTtlMs = refreshTtlMs;
+        this.loginLimiter = loginLimiter;
         setAuthenticationManager(authenticationManager);
     }
 
@@ -63,7 +66,24 @@ public class CustomAuthenticationFilter extends UsernamePasswordAuthenticationFi
             }
 
             if (email == null || email.isBlank() || password == null || password.isBlank()) {
-                throw new BadCredentialsException("Email or password is missing");
+                throw new BadCredentialsException("Invalid credentials");
+            }
+
+            String ip = resolveClientIp(request);
+            String key = buildLimiterKey(email, ip);
+
+            ConsumptionProbe probe = loginLimiter.tryConsume(key);
+
+            response.setHeader("X-Login-Rate-Limit-Limit", String.valueOf(loginLimiter.getCapacity()));
+            response.setHeader("X-Login-Rate-Limit-Remaining", String.valueOf(probe.getRemainingTokens()));
+
+            if (!probe.isConsumed()) {
+                long waitSeconds = Math.max(1,
+                        (probe.getNanosToWaitForRefill() + 999_999_999L) / 1_000_000_000L
+                );
+
+                writeTooManyAttempts(response, waitSeconds);
+                return null;
             }
 
             UsernamePasswordAuthenticationToken token =
@@ -72,7 +92,7 @@ public class CustomAuthenticationFilter extends UsernamePasswordAuthenticationFi
             return getAuthenticationManager().authenticate(token);
 
         } catch (IOException e) {
-            throw new BadCredentialsException("Failed to parse authentication request");
+            throw new BadCredentialsException("Invalid credentials");
         }
     }
 
@@ -127,10 +147,35 @@ public class CustomAuthenticationFilter extends UsernamePasswordAuthenticationFi
 
         Map<String, Object> error = new HashMap<>();
         error.put("error", "Unauthorized");
-        error.put("message", failed.getMessage());
+        error.put("message", "Invalid credentials");
 
         response.setStatus(HttpStatus.UNAUTHORIZED.value());
         response.setContentType(APPLICATION_JSON_VALUE);
         new ObjectMapper().writeValue(response.getOutputStream(), error);
+    }
+
+    private static void writeTooManyAttempts(HttpServletResponse response, long waitSeconds) throws IOException {
+        response.setStatus(429);
+        response.setHeader("Retry-After", String.valueOf(waitSeconds));
+        response.setContentType(APPLICATION_JSON_VALUE);
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("error", "TOO_MANY_ATTEMPTS");
+        body.put("message", "Too many login attempts. Try later.");
+        body.put("retryAfterSeconds", waitSeconds);
+
+        new ObjectMapper().writeValue(response.getOutputStream(), body);
+    }
+
+    private static String resolveClientIp(HttpServletRequest req) {
+        String xForwardedFor = req.getHeader("X-Forwarded-For");
+        if (xForwardedFor != null && !xForwardedFor.isBlank()) {
+            return xForwardedFor.split(",")[0].trim();
+        }
+        return req.getRemoteAddr();
+    }
+
+    private static String buildLimiterKey(String email, String ip) {
+        return email.trim().toLowerCase() + "|" + ip;
     }
 }
