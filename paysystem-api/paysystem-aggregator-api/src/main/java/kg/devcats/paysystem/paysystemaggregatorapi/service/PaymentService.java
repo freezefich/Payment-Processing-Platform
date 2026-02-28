@@ -1,0 +1,17 @@
+package kg.devcats.paysystem.paysystemaggregatorapi.service;
+
+import kg.devcats.paysystem.paysystemcore.payload.request.PaymentRequest;
+import kg.devcats.paysystem.paysystemcore.payload.response.PaymentResponse;
+import kg.devcats.paysystem.paysystemcore.payload.response.PaymentStatusResponse;
+
+public interface PaymentService {
+    PaymentResponse createPayment(PaymentRequest payment);
+
+    PaymentResponse processPayment(Long paymentId);
+
+    PaymentResponse executePayment(PaymentRequest request);
+
+    PaymentStatusResponse getPaymentStatus(Long paymentId);
+
+    PaymentStatusResponse refundPayment(Long paymentId, String reason);
+}
