@@ -1,20 +1,22 @@
 package kg.devcats.paysystem.paysystemaggregatorapi.config.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-
 import kg.devcats.paysystem.paysystemaggregatorapi.config.security.filter.CustomAuthenticationFilter;
 import kg.devcats.paysystem.paysystemaggregatorapi.config.security.filter.CustomAuthorizationFilter;
 import kg.devcats.paysystem.paysystemaggregatorapi.config.security.filter.CustomRefreshFilter;
 import kg.devcats.paysystem.paysystemcore.persistence.repository.UserRepository;
+import kg.devcats.paysystem.paysystemcore.service.LoginBruteforceLimiter;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -23,7 +25,6 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.http.HttpMethod;
 
 @Configuration
 @EnableWebSecurity
@@ -41,13 +42,15 @@ public class SecurityConfig {
 
 
     @Bean
+    @Order(2)
     public SecurityFilterChain jwtChain(HttpSecurity http,
                                         @Qualifier("jwtAuthenticationManager") AuthenticationManager authenticationManager,
                                         UserRepository userRepository,
-                                        ObjectMapper objectMapper) {
+                                        ObjectMapper objectMapper,
+                                        LoginBruteforceLimiter loginLimiter) {
 
         CustomAuthenticationFilter authFilter =
-                new CustomAuthenticationFilter(authenticationManager, secret, accessTtlMs, refreshTtlMs);
+                new CustomAuthenticationFilter(authenticationManager, secret, accessTtlMs, refreshTtlMs, loginLimiter);
         authFilter.setFilterProcessesUrl("/api/auth/login");
 
         CustomRefreshFilter refreshFilter =
