@@ -87,4 +87,14 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     """)
     List<Payment> findStuck(@Param("statuses") Set<PaymentStatus> statuses,
                             @Param("deadline") LocalDateTime deadline);
+
+    @Modifying
+    @Query(value = """
+    UPDATE payments
+    SET status = 'SUCCESS'
+    WHERE status = 'REFUND_IN_PROGRESS'
+    AND created_at < :threshold
+    """, nativeQuery = true)
+    int cancelStuckRefundInProgressNative(@Param("threshold") LocalDateTime threshold);
+
 }

@@ -76,14 +76,22 @@ public class PaymentProcessingService implements PaymentService {
 
     @Override
     public PaymentResponse processPayment(Long paymentId) {
+        Client currentClient = clientSecurityService.getCurrentClient();
+        Payment existingPayment = paymentRepository.findByIdAndRemovedAtIsNull(paymentId)
+                .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
+
+        if (!existingPayment.getClient().getId().equals(currentClient.getId())) {
+            throw new BadRequestException("You can only process your own payments");
+        }
+
         paymentCommandService.markInProgress(paymentId);
         systemLogService.info(
                 PaymentAuditOperation.PAYMENT_PROCESS.name(),
                 "TWO-STEP Processing payment",
-                null,
-                null,
+                currentClient.getId(),
+                existingPayment.getService().getId(),
                 paymentId,
-                null
+                existingPayment.getRequisite()
         );
         try {
             Payment payment = paymentBusinessService.doBusiness(paymentId);
@@ -176,6 +184,18 @@ public class PaymentProcessingService implements PaymentService {
 
 
     public PaymentStatusResponse refundPayment(Long paymentId, String reason) {
+        Client currentClient = clientSecurityService.getCurrentClient();
+
+        Payment payment = paymentRepository.findByIdAndRemovedAtIsNull(paymentId)
+                .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
+
+        if (!payment.getClient().getId().equals(currentClient.getId())) {
+            throw new BadRequestException("You can only refund your own payments");
+        }
+
+        if (payment.getStatus() != PaymentStatus.SUCCESS) {
+            throw new BadRequestException("Cannot refund payment. Current status: " + payment.getStatus());
+        }
 
         paymentCommandService.markRefundInProgress(paymentId);
 
@@ -183,20 +203,21 @@ public class PaymentProcessingService implements PaymentService {
             .operation(PaymentAuditOperation.PAYMENT_REFUND.name())
             .message("Refund requested. Reason: " + reason)
             .paymentId(paymentId)
+            .clientId(currentClient.getId())
             .build());
 
         try {
-            Payment payment = paymentBusinessService.refundMoney(paymentId);
+            Payment refundedPayment = paymentBusinessService.refundMoney(paymentId);
 
             paymentCommandService.markRefunded(paymentId);
 
             systemLogService.save(SystemLogEntity.builder()
                 .operation(PaymentAuditOperation.PAYMENT_REFUND.name())
                 .message("Refund SUCCESS. Reason: " + reason)
-                .paymentId(payment.getId())
-                .clientId(payment.getClient().getId())
-                .serviceId(payment.getService().getId())
-                .requisite(payment.getRequisite())
+                .paymentId(refundedPayment.getId())
+                .clientId(refundedPayment.getClient().getId())
+                .serviceId(refundedPayment.getService().getId())
+                .requisite(refundedPayment.getRequisite())
                 .build());
 
             return new PaymentStatusResponse(paymentId, PaymentStatus.REFUNDED);
@@ -217,8 +238,14 @@ public class PaymentProcessingService implements PaymentService {
 
     @Override
     public PaymentStatusResponse getPaymentStatus(Long paymentId) {
+        Client currentClient = clientSecurityService.getCurrentClient();
+
         Payment payment = paymentRepository.findByIdAndRemovedAtIsNull(paymentId)
                 .orElseThrow(() -> new EntityNotFoundException("Payment not found with id: " + paymentId));
+
+        if (!payment.getClient().getId().equals(currentClient.getId())) {
+            throw new BadRequestException("You can only view your own payments");
+        }
 
         return new PaymentStatusResponse(payment.getId(), payment.getStatus());
     }

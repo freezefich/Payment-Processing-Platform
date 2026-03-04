@@ -68,9 +68,8 @@ public class PaymentBusinessService {
         Payment payment = paymentRepository.findActiveByIdWithLock(paymentId)
                 .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
 
-        if (payment.getStatus() != PaymentStatus.REFUND_IN_PROGRESS) {
-            throw new BadRequestException("Payment is not REFUND_IN_PROGRESS: " + paymentId);
-        }
+        // Проверка статуса убрана - она делается в PaymentProcessingService.refundPayment
+        // перед вызовом markRefundInProgress
 
         Long clientId = payment.getClient().getId();
         Client client = clientRepository.findByIdWithLock(clientId)
