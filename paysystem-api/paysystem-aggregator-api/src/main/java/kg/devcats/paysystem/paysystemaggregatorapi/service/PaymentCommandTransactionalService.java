@@ -126,11 +126,11 @@ public class PaymentCommandTransactionalService implements PaymentCommandService
         int updated = paymentRepository.updateStatusIfCurrent(
                 paymentId,
                 PaymentStatus.REFUND_IN_PROGRESS,
-                PaymentStatus.REFUND_FAILED
+                PaymentStatus.SUCCESS
         );
 
         if (updated > 0) {
-            logStatusChanged(paymentId, cur, PaymentStatus.REFUND_FAILED);
+            logStatusChanged(paymentId, cur, PaymentStatus.SUCCESS);
         }
     }
 

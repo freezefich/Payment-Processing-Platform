@@ -15,9 +15,9 @@ import java.util.List;
 import java.util.Set;
 
 @Component
-public class SheduledUnfinishedPaymentCheck {
+public class ScheduledUnfinishedPaymentCheck {
 
-    private static final Logger log = LoggerFactory.getLogger(SheduledUnfinishedPaymentCheck.class);
+    private static final Logger log = LoggerFactory.getLogger(ScheduledUnfinishedPaymentCheck.class);
 
     private final PaymentRepository paymentRepository;
     private final TelegramAlertService telegramAlertService;
@@ -25,7 +25,7 @@ public class SheduledUnfinishedPaymentCheck {
     private static final Set<PaymentStatus> STUCK_STATUSES =
             EnumSet.of(PaymentStatus.IN_PROGRESS, PaymentStatus.REFUND_IN_PROGRESS);
 
-    public SheduledUnfinishedPaymentCheck(PaymentRepository paymentRepository, TelegramAlertService telegramAlertService) {
+    public ScheduledUnfinishedPaymentCheck(PaymentRepository paymentRepository, TelegramAlertService telegramAlertService) {
         this.paymentRepository = paymentRepository;
         this.telegramAlertService = telegramAlertService;
     }
@@ -55,6 +55,21 @@ public class SheduledUnfinishedPaymentCheck {
 
         telegramAlertService.send(buildMessage(stuck)).subscribe();
     }
+
+    @Scheduled(fixedDelayString = "${app.scheduler.refund-timeout.interval-ms:300000}")
+    @Transactional
+    public void cancelStuckRefunds() {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime threshold = now.minusMinutes(4);
+
+        int cancelled = paymentRepository.cancelStuckRefundInProgressNative(threshold);
+
+        if (cancelled > 0) {
+            log.info("Cancelled {} stuck REFUND_IN_PROGRESS payments (created_at < {})", cancelled, threshold);
+        }
+    }
+
+
 
     private String buildMessage(List<Payment> stuck) {
         StringBuilder sb = new StringBuilder();
