@@ -6,7 +6,7 @@ import { useAuthStore } from '../stores/auth.store'
 const store = useServicesStore()
 const authStore = useAuthStore()
 
-const isAdmin = computed(() => authStore.userRole === 'ROLE_ADMIN')
+const isAdmin = computed(() => authStore.isAdmin)
 
 const headers = computed(() => {
   const baseHeaders = [

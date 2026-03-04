@@ -39,7 +39,6 @@ public class ServiceCatalogManagementService implements ServiceCatalogService {
 
     @Override
     @Transactional
-    @PreAuthorize("hasRole('ADMIN')")
     public ServiceResponse create(ServiceCreateRequest request) {
 
         ServiceEntity entity = ServiceEntity.builder()
@@ -54,7 +53,6 @@ public class ServiceCatalogManagementService implements ServiceCatalogService {
 
     @Override
     @Transactional
-    @PreAuthorize("hasRole('ADMIN')")
     public ServiceResponse update(Long id, ServiceUpdateRequest request) {
 
         ServiceEntity entity = serviceRepository.findByIdAndRemovedAtIsNull(id)
@@ -73,7 +71,6 @@ public class ServiceCatalogManagementService implements ServiceCatalogService {
 
     @Override
     @Transactional
-    @PreAuthorize("hasRole('ADMIN')")
     public void delete(Long id) {
 
         ServiceEntity entity = serviceRepository.findByIdAndRemovedAtIsNull(id)

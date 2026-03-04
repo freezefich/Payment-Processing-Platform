@@ -44,4 +44,6 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
         String requisite
     );
 
+    Optional<Account> findByIdAndRemovedAtIsNull(Long id);
+
 }

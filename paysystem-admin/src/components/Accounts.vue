@@ -1,29 +1,29 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { VDataTable } from 'vuetify/components'
-import { useAccountsStore } from '../stores/accounts.store'
-import { useServicesStore } from '../stores/services.store'
-import { useAuthStore } from '../stores/auth.store'
+import {ref, computed, onMounted} from 'vue'
+import {VDataTable} from 'vuetify/components'
+import {useAccountsStore} from '../stores/accounts.store'
+import {useServicesStore} from '../stores/services.store'
+import {useAuthStore} from '../stores/auth.store'
 
 const accountStore = useAccountsStore()
 const servicesStore = useServicesStore()
 const authStore = useAuthStore()
 
-const isAdmin = computed(() => authStore.userRole === 'ROLE_ADMIN')
+const isAdmin = computed(() => authStore.isAdmin)
 
 const headers = computed(() => {
   const baseHeaders = [
-    { title: 'ID', key: 'id', width: '80px', align: 'start' },
-    { title: 'Сервис', key: 'serviceName', align: 'start' },
-    { title: 'Реквизит', key: 'requisite', align: 'start' },
-    { title: 'ФИО', key: 'fullName', align: 'start' },
-    { title: 'Баланс', key: 'balance', align: 'start' },
-    { title: 'Активен', key: 'enabled', align: 'center' },
-    { title: 'Создан', key: 'createdAt', align: 'start' },
+    {title: 'ID', key: 'id', width: '80px', align: 'start'},
+    {title: 'Сервис', key: 'serviceName', align: 'start'},
+    {title: 'Реквизит', key: 'requisite', align: 'start'},
+    {title: 'ФИО', key: 'fullName', align: 'start'},
+    {title: 'Баланс', key: 'balance', align: 'start'},
+    {title: 'Активен', key: 'enabled', align: 'center'},
+    {title: 'Создан', key: 'createdAt', align: 'start'},
   ]
 
   if (isAdmin.value) {
-    baseHeaders.push({ title: 'Действия', key: 'actions', align: 'end', sortable: false })
+    baseHeaders.push({title: 'Действия', key: 'actions', align: 'end', sortable: false})
   }
 
   return baseHeaders
@@ -56,14 +56,14 @@ const serviceOptions = computed(() => servicesStore.allServices.map(s => ({
 
 const openCreate = () => {
   isEdit.value = false
-  form.value = { serviceId: null, requisite: '', fullName: '', balance: 0, enabled: true }
+  form.value = {serviceId: null, requisite: '', fullName: '', balance: 0, enabled: true}
   dialog.value = true
 }
 
 const openEdit = (item) => {
   isEdit.value = true
   editedId.value = item.id
-  form.value = { ...item }
+  form.value = {...item}
   dialog.value = true
 }
 
@@ -129,12 +129,23 @@ onMounted(() => handleRefresh())
 
     <v-card class="content-card" variant="outlined">
       <v-card-text>
-        <v-alert v-if="error" type="error" variant="tonal" class="mb-4" closable @click:close="accountStore.error = null">
+        <v-alert
+            v-if="error"
+            type="error"
+            variant="tonal"
+            class="mb-4"
+            closable
+            @click:close="accountStore.error = null"
+        >
           {{ error }}
         </v-alert>
 
-        <v-data-table :headers="headers" :items="items" :loading="loading" item-key="id">
-
+        <v-data-table
+            :headers="headers"
+            :items="items"
+            :loading="loading"
+            item-key="id"
+        >
           <template #item.balance="{ value }">
             <div class="balance-cell">
               <v-icon size="16" class="mr-1">mdi-currency-usd</v-icon>
@@ -151,7 +162,8 @@ onMounted(() => handleRefresh())
           <template #item.actions="{ item }">
             <div v-if="isAdmin" class="d-flex ga-2 justify-end">
               <v-btn icon="mdi-pencil" variant="text" size="small" color="primary" @click="openEdit(item)"></v-btn>
-              <v-btn icon="mdi-delete" variant="text" size="small" color="error" @click="confirmDelete(item.id)"></v-btn>
+              <v-btn icon="mdi-delete" variant="text" size="small" color="error"
+                     @click="confirmDelete(item.id)"></v-btn>
             </div>
           </template>
 
@@ -198,7 +210,8 @@ onMounted(() => handleRefresh())
         Подтверждение удаления
       </v-card-title>
       <v-card-text>
-        Вы действительно хотите удалить этот реквизит? Данные будут помечены как удаленные и перестанут отображаться в списке.
+        Вы действительно хотите удалить этот реквизит? Данные будут помечены как удаленные и перестанут отображаться в
+        списке.
       </v-card-text>
       <v-card-actions>
         <v-spacer></v-spacer>

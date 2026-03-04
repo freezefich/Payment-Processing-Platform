@@ -26,16 +26,13 @@ public class ClientService {
     private final ClientMapper clientMapper;
     private final PasswordEncoder passwordEncoder;
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public List<ClientResponse> getAllClients() {
-        return clientRepository.findAll()
+        return clientRepository.findAllByRemovedAtIsNull()
                 .stream()
-                .filter(client -> client.getRemovedAt() == null)
                 .map(clientMapper::toResponse)
                 .toList();
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public ClientResponse getById(Long id) {
         Client client = clientRepository.findByIdAndRemovedAtIsNull(id)
                 .orElseThrow(() -> new EntityNotFoundException("Client with ID " + id + " not found"));
@@ -43,7 +40,6 @@ public class ClientService {
     }
 
     @Transactional
-    @PreAuthorize("hasRole('ADMIN')")
     public ClientResponse createClient(ClientCreateRequest request) {
 
         if (clientRepository.existsByUsernameAndRemovedAtIsNull(request.username())) {
@@ -67,7 +63,6 @@ public class ClientService {
     }
 
     @Transactional
-    @PreAuthorize("hasRole('ADMIN')")
     public ClientResponse updateClient(Long id, ClientUpdateRequest request) {
 
         Client client = clientRepository.findByIdAndRemovedAtIsNull(id)
@@ -96,7 +91,6 @@ public class ClientService {
     }
 
     @Transactional
-    @PreAuthorize("hasRole('ADMIN')")
     public void deleteClient(Long id) {
 
         Client client = clientRepository.findByIdAndRemovedAtIsNull(id)
