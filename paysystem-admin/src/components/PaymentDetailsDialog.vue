@@ -16,7 +16,7 @@ const auth = useAuthStore()
 
 const canFinalize = computed(() => auth.isIncidentManager || auth.isAdmin)
 
-const canRefund = computed(() => auth.isIncidentManager || auth.isAdmin)
+const canRefund = computed(() => auth.isIncidentManager)
 const canShowRefund = computed(() => payment.value?.status === PAYMENT_STATUS.SUCCESS)
 
 const loading = ref(false)
