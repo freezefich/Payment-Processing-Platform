@@ -14,6 +14,7 @@ import jakarta.persistence.LockModeType;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
@@ -74,4 +75,16 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     """, nativeQuery = true)
     int expireStuckCreatedNative(@Param("now") LocalDateTime now,
                                  @Param("threshold") LocalDateTime threshold);
+
+    @Query("""
+    select p
+    from Payment p
+    where p.status in :statuses
+      and p.removedAt is null
+      and p.finalizedAt is null
+      and p.createdAt < :deadline
+    order by p.createdAt asc
+    """)
+    List<Payment> findStuck(@Param("statuses") Set<PaymentStatus> statuses,
+                            @Param("deadline") LocalDateTime deadline);
 }
