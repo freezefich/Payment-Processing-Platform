@@ -132,14 +132,8 @@ const handleLogout = () => {
               </template>
 
               <v-list>
-                <v-list-item prepend-icon="mdi-account-circle" link>
-                  <v-list-item-title>Профиль</v-list-item-title>
-                </v-list-item>
-                <v-list-item prepend-icon="mdi-cog" link>
-                  <v-list-item-title>Настройки</v-list-item-title>
-                </v-list-item>
-                <v-list-item prepend-icon="mdi-lock-reset" @click="router.push('/change-password')">
-                  <v-list-item-title>Сменить пароль</v-list-item-title>
+                <v-list-item prepend-icon="mdi-account-circle" link @click="router.push('/profile')">
+                  <v-list-item-title >Профиль</v-list-item-title>
                 </v-list-item>
                 <v-divider class="my-1"/>
                 <v-list-item prepend-icon="mdi-logout" class="text-error" @click="handleLogout">
