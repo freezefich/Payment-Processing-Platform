@@ -118,7 +118,6 @@ public class AdminPaymentManagementService implements PaymentManagementService {
     public PaymentStatusResponse refundPayment(Long paymentId, String reason) {
         String actor = loggingContextProvider.resolveActor();
 
-        // Шаг 1: SUCCESS → REFUND_IN_PROGRESS
         int updated = paymentRepository.updateStatusIfCurrent(
                 paymentId,
                 PaymentStatus.SUCCESS,
@@ -138,7 +137,6 @@ public class AdminPaymentManagementService implements PaymentManagementService {
                 .paymentId(paymentId)
                 .build());
 
-        // Шаг 2: переводим деньги обратно
         try {
             Payment payment = paymentRepository.findActiveByIdWithLock(paymentId)
                     .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
@@ -169,7 +167,6 @@ public class AdminPaymentManagementService implements PaymentManagementService {
             clientRepository.save(client);
             accountRepository.save(account);
 
-            // Шаг 3: REFUND_IN_PROGRESS → REFUNDED
             paymentRepository.updateStatusIfCurrent(
                     paymentId,
                     PaymentStatus.REFUND_IN_PROGRESS,
