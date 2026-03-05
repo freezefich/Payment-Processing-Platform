@@ -24,8 +24,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidationExceptions(
-        MethodArgumentNotValidException ex,
-        HttpServletRequest request) {
+            MethodArgumentNotValidException ex,
+            HttpServletRequest request) {
         Map<String, String> errors = new HashMap<>();
         ex.getBindingResult().getAllErrors().forEach(error -> {
             String fieldName = ((FieldError) error).getField();
@@ -36,18 +36,18 @@ public class GlobalExceptionHandler {
         log.warn("Validation error on path {}: {}", request.getRequestURI(), errors);
 
         ErrorResponse errorResponse = ErrorResponse.builder()
-            .message("Validation failed")
-            .path(request.getRequestURI())
-            .errors(errors)
-            .build();
+                .message("Validation failed")
+                .path(request.getRequestURI())
+                .errors(errors)
+                .build();
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<ErrorResponse> handleConstraintViolationException(
-        ConstraintViolationException ex,
-        HttpServletRequest request) {
+            ConstraintViolationException ex,
+            HttpServletRequest request) {
         Map<String, String> errors = new HashMap<>();
         ex.getConstraintViolations().forEach(violation -> {
             String fieldName = violation.getPropertyPath().toString();
@@ -58,85 +58,85 @@ public class GlobalExceptionHandler {
         log.warn("Constraint violation on path {}: {}", request.getRequestURI(), errors);
 
         ErrorResponse errorResponse = ErrorResponse.builder()
-            .message("Validation failed")
-            .path(request.getRequestURI())
-            .errors(errors)
-            .build();
+                .message("Validation failed")
+                .path(request.getRequestURI())
+                .errors(errors)
+                .build();
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
     }
 
     @ExceptionHandler(EntityNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleEntityNotFoundException(
-        EntityNotFoundException ex,
-        HttpServletRequest request) {
+            EntityNotFoundException ex,
+            HttpServletRequest request) {
         log.warn("Entity not found on path {}: {}", request.getRequestURI(), ex.getMessage());
 
         ErrorResponse errorResponse = ErrorResponse.builder()
-            .message("Requested resource not found: " + ex.getMessage())
-            .path(request.getRequestURI())
-            .build();
+                .message("Requested resource not found: " + ex.getMessage())
+                .path(request.getRequestURI())
+                .build();
 
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse);
     }
 
     @ExceptionHandler(BadRequestException.class)
     public ResponseEntity<ErrorResponse> handleBadRequestException(
-        BadRequestException ex,
-        HttpServletRequest request) {
+            BadRequestException ex,
+            HttpServletRequest request) {
         log.warn("Bad request on path {}: {}", request.getRequestURI(), ex.getMessage());
 
         ErrorResponse errorResponse = ErrorResponse.builder()
-            .message(ex.getMessage())
-            .path(request.getRequestURI())
-            .build();
+                .message(ex.getMessage())
+                .path(request.getRequestURI())
+                .build();
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
     }
 
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ErrorResponse> handleBadCredentialsException(
-        BadCredentialsException ex,
-        HttpServletRequest request) {
+            BadCredentialsException ex,
+            HttpServletRequest request) {
         log.warn("Bad credentials on path {}: {}", request.getRequestURI(), ex.getMessage());
 
         ErrorResponse errorResponse = ErrorResponse.builder()
-            .message("Invalid email or password")
-            .path(request.getRequestURI())
-            .build();
+                .message("Invalid email or password")
+                .path(request.getRequestURI())
+                .build();
 
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(errorResponse);
     }
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponse> handleAccessDeniedException(
-        AccessDeniedException ex,
-        HttpServletRequest request) {
+            AccessDeniedException ex,
+            HttpServletRequest request) {
         log.warn("Access denied on path {}: {}", request.getRequestURI(), ex.getMessage());
 
         ErrorResponse errorResponse = ErrorResponse.builder()
-            .message("Access denied. You don't have permission to access this resource")
-            .path(request.getRequestURI())
-            .build();
+                .message("Access denied. You don't have permission to access this resource")
+                .path(request.getRequestURI())
+                .build();
 
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(errorResponse);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleDataIntegrityViolationException(
-        DataIntegrityViolationException ex,
-        HttpServletRequest request) {
+            DataIntegrityViolationException ex,
+            HttpServletRequest request) {
         log.error("Data integrity violation on path {}: {}", request.getRequestURI(), ex.getMessage());
 
         ErrorResponse errorResponse = ErrorResponse.builder()
-            .message("Database operation failed. Data constraint violation")
-            .path(request.getRequestURI())
-            .build();
+                .message("Database operation failed. Data constraint violation")
+                .path(request.getRequestURI())
+                .build();
 
         return ResponseEntity.status(HttpStatus.CONFLICT).body(errorResponse);
     }
 
-   @ExceptionHandler(ReportExportException.class)
+    @ExceptionHandler(ReportExportException.class)
     public ResponseEntity<ErrorResponse> handleReportExportException(
             ReportExportException ex,
             HttpServletRequest request) {
@@ -163,5 +163,20 @@ public class GlobalExceptionHandler {
                 .build();
 
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse);
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponse> handleAllExceptions(
+            Exception ex,
+            HttpServletRequest request) {
+
+        log.error("Unhandled exception on path {}: {}", request.getRequestURI(), ex.getMessage(), ex);
+
+        ErrorResponse errorResponse = ErrorResponse.builder()
+                .message("An unexpected error occurred")
+                .path(request.getRequestURI())
+                .build();
+
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
     }
 }

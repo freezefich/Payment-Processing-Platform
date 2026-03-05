@@ -1,49 +1,76 @@
 import api from './api'
 
 export const useServicesService = () => {
-  const getAllServices = async () => {
-    try {
-      console.log('Fetching services from API...')
-      const response = await api.get('/services')
-      console.log('Services response:', response.data)
-      
-      if (!response.data) {
-        console.warn('No data in services response')
-        return []
-      }
-      
-      if (!Array.isArray(response.data)) {
-        console.error('Services response is not an array:', response.data)
-        return []
-      }
-      
-      const mapped = response.data.map(service => {
-        if (!service) {
-          console.warn('Null service in array')
-          return null
-        }
-        
-        return {
-          id: service.service_id,
-          name: service.service_name,
-          enabled: true,
-          createdat: new Date().toISOString(),
-          updatedat: new Date().toISOString(),
-          removedat: null,
-        }
-      }).filter(service => service !== null)
-      
-      console.log('Mapped services:', mapped)
-      return mapped
-    } catch (error) {
-      console.error('Error fetching services:', error)
-      console.error('Error response:', error.response?.data)
-      console.error('Error status:', error.response?.status)
-      throw error
-    }
-  }
+    const getAllServices = async () => {
+        try {
+            const response = await api.get('/services')
 
-  return {
-    getAllServices,
-  }
+            if (!response.data || !Array.isArray(response.data)) {
+                return []
+            }
+
+            return response.data.map(service => {
+                if (!service) return null
+                return {
+                    id: service.service_id,
+                    name: service.service_name,
+                    enabled: service.service_enabled ?? true,
+                    createdat: service.service_createdAt,
+                    updatedat: service.service_updatedAt,
+                    removedat: service.service_removedAt || null,
+                }
+            }).filter(service => service !== null)
+        } catch (error) {
+            throw error
+        }
+    }
+
+    const createService = async (serviceData) => {
+        try {
+            const response = await api.post('/services', {
+                name: serviceData.name,
+                description: serviceData.description || "",
+                enabled: serviceData.enabled ?? true
+            })
+
+            const service = response.data
+            return {
+                id: service.service_id,
+                name: service.service_name,
+                enabled: service.service_enabled ?? true,
+                createdat: service.service_createdAt,
+                updatedat: null,
+                removedat: null,
+            }
+        } catch (error) {
+            throw error
+        }
+    }
+
+    const updateService = async (id, serviceData) => {
+        try {
+            const response = await api.put(`/services/${id}`, {
+                name: serviceData.name,
+                enabled: serviceData.enabled
+            })
+            return response.data
+        } catch (error) {
+            throw error
+        }
+    }
+
+    const deleteService = async (id) => {
+        try {
+            await api.delete(`/services/${id}`)
+        } catch (error) {
+            throw error
+        }
+    }
+
+    return {
+        getAllServices,
+        createService,
+        updateService,
+        deleteService
+    }
 }

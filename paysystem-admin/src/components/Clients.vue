@@ -2,30 +2,92 @@
 import { ref, computed, onMounted } from 'vue'
 import { VDataTable } from 'vuetify/components'
 import { useClientsStore } from "../stores/clients.store.js"
-
-const headers = [
-  { title: 'ID', key: 'id', width: '80px', align: 'start' },
-  { title: 'Имя', key: 'name', align: 'start' },
-  { title: 'Username', key: 'username', align: 'start' },
-  { title: 'Баланс', key: 'balance', align: 'start' },
-  { title: 'Активен', key: 'isBlocked', align: 'center' },
-  { title: 'Создан', key: 'createdAt', align: 'start' },
-]
+import { useAuthStore } from "../stores/auth.store.js"
 
 const clientStore = useClientsStore()
+const authStore = useAuthStore()
+
+const isAdmin = computed(() => authStore.isAdmin)
+
+const headers = computed(() => {
+  const baseHeaders = [
+    { title: 'ID', key: 'id', width: '80px', align: 'start' },
+    { title: 'Имя', key: 'name', align: 'start' },
+    { title: 'Username', key: 'username', align: 'start' },
+    { title: 'Баланс', key: 'balance', align: 'start' },
+    { title: 'Активен', key: 'isBlocked', align: 'center' },
+    { title: 'Создан', key: 'createdAt', align: 'start' },
+  ]
+
+  if (isAdmin.value) {
+    baseHeaders.push({ title: 'Действия', key: 'actions', align: 'end', sortable: false })
+  }
+
+  return baseHeaders
+})
+
 const loading = computed(() => clientStore.loading)
 const error = computed(() => clientStore.error)
-
 const items = computed(() => clientStore.allClients)
+
+const dialog = ref(false)
+const deleteDialog = ref(false)
+const valid = ref(false)
+const isEdit = ref(false)
+const editedId = ref(null)
+const idToDelete = ref(null)
+
+const form = ref({
+  name: '',
+  username: '',
+  password: '',
+  balance: 0,
+  isBlocked: false
+})
 
 const statusLabel = (value) => value ? 'Нет' : 'Да'
 
 const handleRefresh = async () => {
+  try { await clientStore.fetchClients() } catch (e) { console.error(e) }
+}
+
+const openCreate = () => {
+  isEdit.value = false
+  form.value = { name: '', username: '', password: '', balance: 0, isBlocked: false }
+  dialog.value = true
+}
+
+const openEdit = (item) => {
+  isEdit.value = true
+  editedId.value = item.id
+  form.value = { ...item }
+  dialog.value = true
+}
+
+const confirmDelete = (id) => {
+  idToDelete.value = id
+  deleteDialog.value = true
+}
+
+const handleConfirmDelete = async () => {
   try {
+    await clientStore.removeClient(idToDelete.value)
+    deleteDialog.value = false
+  } catch (e) { console.error(e) }
+}
+
+const handleSave = async () => {
+  if (!valid.value) return
+  try {
+    if (isEdit.value) {
+      await clientStore.editClient(editedId.value, form.value)
+    } else {
+      await clientStore.addClient({ ...form.value, initialBalance: form.value.balance })
+    }
     await clientStore.fetchClients()
-  } catch (error) {
-    console.error('Failed to refresh clients:', error)
-    // Ошибка уже сохранена в store
+    dialog.value = false
+  } catch (e) {
+    console.error(e);
   }
 }
 
@@ -47,7 +109,14 @@ onMounted(async () => {
         <v-btn icon variant="text" :loading="loading" @click="handleRefresh">
           <v-icon>mdi-refresh</v-icon>
         </v-btn>
-        <v-btn color="#6d5efc" prepend-icon="mdi-plus" variant="elevated">
+
+        <v-btn
+            v-if="isAdmin"
+            color="#6d5efc"
+            prepend-icon="mdi-plus"
+            variant="elevated"
+            @click="openCreate"
+        >
           Добавить
         </v-btn>
       </div>
@@ -55,24 +124,12 @@ onMounted(async () => {
 
     <v-card class="content-card" variant="outlined">
       <v-card-text>
-        <v-alert
-            v-if="error"
-            type="error"
-            variant="tonal"
-            class="mb-4"
-            closable
-            @click:close="clientStore.error = null"
-        >
+        <v-alert v-if="error" type="error" variant="tonal" class="mb-4" closable @click:close="clientStore.error = null">
           {{ error }}
         </v-alert>
-        
-        <v-data-table
-            :headers="headers"
-            :items="items"
-            :loading="loading"
-            item-key="id"
-            items-per-page="10"
-        >
+
+        <v-data-table :headers="headers" :items="items" :loading="loading" item-key="id">
+
           <template #item.balance="{ value }">
             <div class="balance-cell">
               <v-icon size="16" class="mr-1">mdi-currency-usd</v-icon>
@@ -90,8 +147,73 @@ onMounted(async () => {
               {{ statusLabel(value) }}
             </v-chip>
           </template>
+
+          <template #item.actions="{ item }">
+            <div class="d-flex ga-2 justify-end">
+              <v-btn icon="mdi-pencil" variant="text" size="small" color="primary" @click="openEdit(item)"></v-btn>
+              <v-btn icon="mdi-delete" variant="text" size="small" color="error" @click="confirmDelete(item.id)"></v-btn>
+            </div>
+          </template>
         </v-data-table>
       </v-card-text>
     </v-card>
   </div>
+
+  <v-dialog v-model="dialog" max-width="500">
+    <v-card :title="isEdit ? 'Редактировать клиента' : 'Новый клиент'">
+      <v-card-text>
+        <v-form v-model="valid" @submit.prevent="handleSave">
+          <v-text-field v-model="form.name" label="ФИО" :rules="[v => !!v || 'Обязательно']"></v-text-field>
+
+          <v-text-field
+              v-if="!isEdit"
+              v-model="form.username"
+              label="Username"
+              :rules="[v => !!v || 'Обязательно']"
+          ></v-text-field>
+
+          <v-text-field
+              v-model="form.password"
+              label="Пароль"
+              type="password"
+              :placeholder="isEdit ? 'Оставьте пустым, чтобы не менять' : ''"
+              :rules="isEdit ? [] : [v => !!v || 'Обязательно']"
+          ></v-text-field>
+
+          <v-text-field v-model.number="form.balance" label="Баланс" type="number"></v-text-field>
+
+          <v-switch
+              v-if="isEdit"
+              v-model="form.isBlocked"
+              label="Заблокирован"
+              color="error"
+          ></v-switch>
+        </v-form>
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer></v-spacer>
+        <v-btn variant="text" @click="dialog = false">Отмена</v-btn>
+        <v-btn color="#6d5efc" :loading="loading" @click="handleSave">
+          {{ isEdit ? 'Сохранить' : 'Создать' }}
+        </v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+
+  <v-dialog v-model="deleteDialog" max-width="450">
+    <v-card>
+      <v-card-title class="d-flex align-center ga-2">
+        <v-icon color="error">mdi-alert-circle</v-icon>
+        Удаление клиента
+      </v-card-title>
+      <v-card-text>
+        Вы уверены, что хотите удалить клиента?
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer></v-spacer>
+        <v-btn variant="text" @click="deleteDialog = false">Отмена</v-btn>
+        <v-btn color="error" variant="elevated" @click="handleConfirmDelete">Удалить</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>

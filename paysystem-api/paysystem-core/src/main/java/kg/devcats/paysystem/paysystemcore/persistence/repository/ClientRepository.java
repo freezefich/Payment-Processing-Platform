@@ -34,4 +34,7 @@ public interface ClientRepository extends JpaRepository<Client, Long> {
 
     Optional<Client> findByUsernameAndRemovedAtIsNull(String username);
 
+    boolean existsByUsernameAndRemovedAtIsNull(String username);
+
+    Optional<Client> findByIdAndRemovedAtIsNull(Long id);
 }
