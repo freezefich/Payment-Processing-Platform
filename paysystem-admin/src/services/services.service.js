@@ -8,18 +8,15 @@ export const useServicesService = () => {
             if (!response.data || !Array.isArray(response.data)) {
                 return []
             }
-
-            return response.data.map(service => {
-                if (!service) return null
-                return {
-                    id: service.service_id,
-                    name: service.service_name,
-                    enabled: service.service_enabled ?? true,
-                    createdat: service.service_createdAt,
-                    updatedat: service.service_updatedAt,
-                    removedat: service.service_removedAt || null,
-                }
-            }).filter(service => service !== null)
+        return response.data.map(service => {
+            return {
+                id: service.service_id,
+                name: service.service_name,
+                enabled: service.service_enabled ?? true,
+                created_at: service.service_created_at,
+                updated_at: service.service_updated_at,
+            }
+        })
         } catch (error) {
             throw error
         }
