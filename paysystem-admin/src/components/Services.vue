@@ -13,9 +13,8 @@ const headers = computed(() => {
     { title: 'ID', key: 'id', sortable: true, width: '80px' },
     { title: 'Название', key: 'name', sortable: true },
     { title: 'Активен', key: 'enabled', sortable: true, align: 'center' },
-    { title: 'Создан', key: 'createdat', sortable: true },
-    { title: 'Обновлён', key: 'updatedat', sortable: true },
-    { title: 'Удалён', key: 'removedat', sortable: true },
+    { title: 'Создан', key: 'created_at', sortable: true },
+    { title: 'Обновлён', key: 'updated_at', sortable: true },
   ]
 
   if (isAdmin.value) {
@@ -169,26 +168,18 @@ onMounted(async () => {
             </v-chip>
           </template>
 
-          <template #item.createdat="{ value }">
+          <template #item.created_at="{ value }">
             <div class="date-cell">
               <v-icon size="16" class="mr-1" color="success">mdi-calendar-plus</v-icon>
               {{ formatDate(value) }}
             </div>
           </template>
 
-          <template #item.updatedat="{ value }">
+          <template #item.updated_at="{ value }">
             <div class="date-cell">
               <v-icon size="16" class="mr-1" color="info">mdi-calendar-edit</v-icon>
               {{ formatDate(value) }}
             </div>
-          </template>
-
-          <template #item.removedat="{ value }">
-            <div v-if="value" class="date-cell removed">
-              <v-icon size="16" class="mr-1">mdi-calendar-remove</v-icon>
-              {{ formatDate(value) }}
-            </div>
-            <span v-else>—</span>
           </template>
 
           <template #item.actions="{ item }">

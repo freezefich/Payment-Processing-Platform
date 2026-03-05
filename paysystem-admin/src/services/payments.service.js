@@ -5,7 +5,7 @@ import { formatDateTime } from '@/utils/dateTimeFormatter.js'
 export const usePaymentsService = () => {
   const getAllPayments = async (page = 0, size = 20, sort = 'createdAt,desc') => {
     try {
-      const response = await api.get('/admin/payments', {
+      const response = await api.get('/payments', {
         params: { page, size, sort },
       })
 
@@ -34,7 +34,7 @@ export const usePaymentsService = () => {
 
   const getPaymentById = async (paymentId) => {
     try {
-      const response = await api.get(`/admin/payments/${paymentId}`)
+      const response = await api.get(`/payments/${paymentId}`)
       return mapPayment(response.data)
     } catch (error) {
       console.error('Error fetching payment details:', error.response?.data || error.message)
@@ -44,7 +44,7 @@ export const usePaymentsService = () => {
 
     const refundPayment = async (paymentId, reason) => {
         try {
-            const response = await api.post(`/admin/payments/${paymentId}/refund`, { reason })
+            const response = await api.post(`/payments/${paymentId}/refund`, { reason })
             return response.data
         } catch (error) {
             console.error('Error refunding payment:', error.response?.data || error.message)
@@ -53,7 +53,7 @@ export const usePaymentsService = () => {
     }
     const finalizePayment = async (paymentId) => {
         try {
-            const response = await api.post(`/admin/payments/${paymentId}/finalize`)
+            const response = await api.post(`/payments/${paymentId}/finalize`)
             return response.data
         } catch (error) {
             console.error('Error finalizing payment:', error.response?.data || error.message)
