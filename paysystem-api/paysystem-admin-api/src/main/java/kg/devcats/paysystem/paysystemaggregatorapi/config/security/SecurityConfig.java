@@ -77,7 +77,9 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.GET,
                         "/api/clients/**",
                         "/api/services/**",
-                        "/api/accounts/**"
+                        "/api/accounts/**",
+                            "/api/dashboard/**",
+                            "/actuator/**"
                     ).hasAnyRole("ADMIN", "MANAGER")
 
                     .requestMatchers(HttpMethod.POST,

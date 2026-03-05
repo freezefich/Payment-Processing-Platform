@@ -1,9 +1,6 @@
-// Здесь будет единственное место, которое ты потом заменишь на axios/fetch
 export async function getDashboardMetrics(period = "7d") {
-    // MOCK: имитация запроса
     await new Promise((r) => setTimeout(r, 400));
 
-    // Можно сделать разные цифры под period (чтобы выглядело реалистично)
     if (period === "today") {
         return {
             totalPayments: 120,
