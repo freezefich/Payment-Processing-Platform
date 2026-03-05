@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { requireAuth } from '@/services/auth.guard.service.js'
 import Login from '../views/Login.vue'
 import Admin from '../views/Admin.vue'
 import Accounts from '../components/Accounts.vue'
@@ -10,9 +11,10 @@ import ChangePassword from '../views/ChangePassword.vue'
 import Payments from '../components/Payments.vue'
 import WelcomeView from '../views/WelcomeView.vue'
 import Users from '../components/Users.vue'
-import { requireAuth } from '@/services/auth.guard.service.js'
 import ReportsView from '../views/ReportsView.vue'
 import Dashboard from '../components/Dashboard.vue'
+import UserProfileView from '../views/UserProfileView.vue'
+
 
 const routes = [
   {
@@ -36,6 +38,11 @@ const routes = [
     component: ChangePassword,
     beforeEnter: requireAuth
   },  
+  {
+    path: '/profile',
+    component: UserProfileView,
+    beforeEnter: requireAuth
+  },
   {
     path: '/admin',
     component: Admin,
