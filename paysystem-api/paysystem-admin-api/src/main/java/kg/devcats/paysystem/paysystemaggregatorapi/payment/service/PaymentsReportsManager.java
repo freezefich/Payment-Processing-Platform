@@ -8,6 +8,8 @@ import kg.devcats.paysystem.paysystemaggregatorapi.payment.payload.StatusAggItem
 import kg.devcats.paysystem.paysystemcore.persistence.repository.PaymentsReportRepository;
 import kg.devcats.paysystem.paysystemcore.persistence.repository.SystemLogRepository;
 import lombok.RequiredArgsConstructor;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.streaming.SXSSFWorkbook;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -63,9 +65,9 @@ public class PaymentsReportsManager implements PaymentsReportsService {
 
     @Override
     public PaymentsAggDto aggregate() {
-        var rows = reportRepository.aggregateByStatus();
+        List<PaymentsReportRepository.StatusAggView> rows = reportRepository.aggregateByStatus();
 
-        var items = rows.stream()
+        List<StatusAggItemDto> items = rows.stream()
                 .map(r -> new StatusAggItemDto(
                         r.getStatus(),
                         r.getCount(),
@@ -121,14 +123,14 @@ public class PaymentsReportsManager implements PaymentsReportsService {
             int size = 2000;
 
             while (true) {
-                var part = list(
+                Page<PaymentReportRowDto> part = list(
                         dateFrom, dateTo, status, serviceId, clientId, requisite, amountFrom, amountTo,
                         PageRequest.of(page, size)
                 );
 
                 if (part.isEmpty()) break;
 
-                for (var r : part.getContent()) {
+                for (PaymentReportRowDto r : part.getContent()) {
                     w.printf("%s;%s;%s;%s;%s;%s;%s;%s%n",
                             safeCsv(r.id()),
                             safeCsv(r.createdAt()),
@@ -164,9 +166,9 @@ public class PaymentsReportsManager implements PaymentsReportsService {
         response.setHeader("Content-Disposition", "attachment; filename=\"payments.xlsx\"");
 
         try (SXSSFWorkbook wb = new SXSSFWorkbook(100)) {
-            var sheet = wb.createSheet("payments");
+            Sheet sheet = wb.createSheet("payments");
 
-            var header = sheet.createRow(0);
+            Row header = sheet.createRow(0);
             header.createCell(0).setCellValue("ID");
             header.createCell(1).setCellValue("CreatedAt");
             header.createCell(2).setCellValue("ClientUsername");
@@ -181,15 +183,15 @@ public class PaymentsReportsManager implements PaymentsReportsService {
             int size = 2000;
 
             while (true) {
-                var part = list(
+                Page<PaymentReportRowDto> part = list(
                         dateFrom, dateTo, status, serviceId, clientId, requisite, amountFrom, amountTo,
                         PageRequest.of(page, size)
                 );
 
                 if (part.isEmpty()) break;
 
-                for (var r : part.getContent()) {
-                    var row = sheet.createRow(rowIdx++);
+                for (PaymentReportRowDto r : part.getContent()) {
+                    Row row = sheet.createRow(rowIdx++);
 
                     row.createCell(0).setCellValue(r.id() == null ? "" : String.valueOf(r.id()));
                     row.createCell(1).setCellValue(r.createdAt() == null ? "" : r.createdAt().toString());
