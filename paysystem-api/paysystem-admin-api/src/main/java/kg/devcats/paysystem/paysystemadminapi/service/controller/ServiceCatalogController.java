@@ -1,4 +1,4 @@
-package kg.devcats.paysystem.paysystemadminapi.service.contoller;
+package kg.devcats.paysystem.paysystemadminapi.service.controller;
 
 import jakarta.validation.Valid;
 import kg.devcats.paysystem.paysystemadminapi.service.payload.request.ServiceCreateRequest;

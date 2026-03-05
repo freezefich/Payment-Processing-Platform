@@ -21,6 +21,13 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     Optional<Payment> findByIdAndRemovedAtIsNull(@Param("id") Long id);
     Page<Payment> findAllByRemovedAtIsNull(Pageable pageable);
 
+    long countByRemovedAtIsNull();
+
+    long countByStatusAndRemovedAtIsNull(PaymentStatus status);
+
+    long countByRemovedAtIsNullAndCreatedAtGreaterThanEqual(LocalDateTime from);
+    long countByStatusAndRemovedAtIsNullAndCreatedAtGreaterThanEqual(PaymentStatus status, LocalDateTime from);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
     SELECT p

@@ -1,4 +1,4 @@
-package kg.devcats.paysystem.paysystemcore.payload.response;
+package kg.devcats.paysystem.paysystemadminapi.service.payload.response;
 
 public record DashboardMetricsResponse(
         long totalPayments,
