@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import kg.devcats.paysystem.paysystemcore.metrics.PaymentMetrics;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -41,6 +42,7 @@ public class PaymentProcessingService implements PaymentService {
     private final PaymentCommandService paymentCommandService;
     private final PaymentAsyncProcessor paymentAsyncProcessor;
     private final ClientSecurityService clientSecurityService;
+    private final PaymentMetrics paymentMetrics;
 
 
     @Override
@@ -63,6 +65,7 @@ public class PaymentProcessingService implements PaymentService {
 
         Payment paymentEntity = paymentMapper.mapToPayment(payment, client, serviceEntity, PaymentStatus.CREATED);
         Payment saved = paymentRepository.save(paymentEntity);
+        paymentMetrics.incCreated();
         systemLogService.info(
                 PaymentAuditOperation.PAYMENT_CREATE.name(),
                 "TWO-STEP Payment created",
@@ -94,10 +97,13 @@ public class PaymentProcessingService implements PaymentService {
                 existingPayment.getRequisite()
         );
         try {
-            Payment payment = paymentBusinessService.doBusiness(paymentId);
+            Payment payment = paymentMetrics.recordProcessing(() -> paymentBusinessService.doBusiness(paymentId));
 
             paymentCommandService.markSuccess(paymentId);
             payment.setStatus(PaymentStatus.SUCCESS);
+
+            paymentMetrics.incSuccess();
+
             systemLogService.info(
                     PaymentAuditOperation.PAYMENT_PROCESS.name(),
                     "TWO-STEP Payment " + paymentId + " completed successfully",
@@ -112,15 +118,19 @@ public class PaymentProcessingService implements PaymentService {
         } catch (BadRequestException | EntityNotFoundException e) {
             paymentCommandService.markFailed(paymentId);
 
+            paymentMetrics.incFailed();
+
             systemLogService.error(PaymentAuditOperation.PAYMENT_PROCESS.name(),
-                "Payment " + paymentId + " failed: " + e.getMessage(), e);
+                    "Payment " + paymentId + " failed: " + e.getMessage(), e);
             throw e;
 
         } catch (Exception e) {
             paymentCommandService.markFailed(paymentId);
 
+            paymentMetrics.incFailed();
+
             systemLogService.error(PaymentAuditOperation.PAYMENT_PROCESS.name(),
-                "Payment " + paymentId + " system error", e);
+                    "Payment " + paymentId + " system error", e);
 
             throw new BadRequestException("Payment processing failed");
         }
@@ -158,6 +168,8 @@ public class PaymentProcessingService implements PaymentService {
             .mapToPayment(request, client, service, PaymentStatus.IN_PROGRESS);
 
         payment = paymentRepository.save(payment);
+
+        paymentMetrics.incCreated();
 
         systemLogService.info(
             PaymentAuditOperation.PAYMENT_PROCESS.name(),
@@ -207,9 +219,10 @@ public class PaymentProcessingService implements PaymentService {
             .build());
 
         try {
-            Payment refundedPayment = paymentBusinessService.refundMoney(paymentId);
+            Payment refundedPayment = paymentMetrics.recordRefund(() -> paymentBusinessService.refundMoney(paymentId));
 
             paymentCommandService.markRefunded(paymentId);
+            paymentMetrics.incRefunded();
 
             systemLogService.save(SystemLogEntity.builder()
                 .operation(PaymentAuditOperation.PAYMENT_REFUND.name())
