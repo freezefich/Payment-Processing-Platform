@@ -1,0 +1,10 @@
+package kg.devcats.paysystem.paysystemadminapi.service.payload.request;
+
+import jakarta.validation.constraints.Size;
+
+public record ServiceUpdateRequest(
+        @Size(min = 2, max = 100, message = "Service name must be between 2 and 100 characters")
+        String name,
+
+        Boolean enabled
+) {}
