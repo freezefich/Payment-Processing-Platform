@@ -2,8 +2,10 @@
 import { computed, onMounted, ref } from 'vue'
 import { VDataTable } from 'vuetify/components'
 import { useUsersStore } from '@/stores/users.store.js'
+import { useNotifyStore } from '@/stores/notify.store.js'
 
 const store = useUsersStore()
+const notify = useNotifyStore()
 
 const headers = [
   { title: 'ID', key: 'id', width: '90px' },
@@ -22,7 +24,6 @@ const items = computed(() => store.allUsers)
 
 const roleOptions = ['ADMIN', 'MANAGER', 'INCIDENT_MANAGER']
 
-// dialogs
 const createDialog = ref(false)
 const editDialog = ref(false)
 const deleteDialog = ref(false)
@@ -32,7 +33,6 @@ const editFormRef = ref(null)
 
 const selected = ref(null)
 
-// forms
 const createForm = ref({
   email: '',
   password: '',
@@ -42,9 +42,9 @@ const createForm = ref({
 const editForm = ref({
   id: null,
   email: '',
-  password: '', // optional: если пусто -> не меняем
+  password: '',
   roles: [],
-  enabled: true, // для update оставим возможность включать/выключать
+  enabled: true,
 })
 
 const rules = {
@@ -69,6 +69,7 @@ const submitCreate = async () => {
     roles: createForm.value.roles,
   })
 
+  notify.success('Пользователь успешно создан')
   createDialog.value = false
 }
 
@@ -93,12 +94,12 @@ const submitEdit = async () => {
     enabled: editForm.value.enabled,
   }
 
-  // password отправляем только если ввели
   if (editForm.value.password && editForm.value.password.length > 0) {
     payload.password = editForm.value.password
   }
 
   await store.updateUser(editForm.value.id, payload)
+  notify.success('Пользователь успешно обновлён')
   editDialog.value = false
 }
 
@@ -110,6 +111,7 @@ const openDelete = (user) => {
 const confirmDelete = async () => {
   if (!selected.value) return
   await store.deleteUser(selected.value.id)
+  notify.success('Пользователь успешно удалён')
   deleteDialog.value = false
   selected.value = null
 }
@@ -140,9 +142,6 @@ onMounted(handleRefresh)
       </div>
     </div>
 
-    <v-alert v-if="error" type="error" variant="tonal" class="mb-4">
-      {{ error }}
-    </v-alert>
 
     <v-card elevation="0" class="table-card">
       <VDataTable

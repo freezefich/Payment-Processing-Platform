@@ -1,156 +1,170 @@
 import axios from 'axios'
 import { useAuthStore } from '@/stores/auth.store'
+import { useNotifyStore } from '@/stores/notify.store.js'
 
 const api = axios.create({
-  baseURL: '/api',
-  withCredentials: true,
-  headers: {
-    'Content-Type': 'application/json',
-  },
+    baseURL: '/api',
+    withCredentials: true,
+    headers: {
+        'Content-Type': 'application/json',
+    },
 })
 
 const raw = axios.create({
-    baseURL: "/api",
+    baseURL: '/api',
     withCredentials: true,
     headers: {
-        "Content-Type": "application/json",
+        'Content-Type': 'application/json',
     },
-});
+})
 
 // lock + очередь запросов
-let isRefreshing = false;
-let refreshQueue = [];
+let isRefreshing = false
+let refreshQueue = []
 
 function flushQueue(error, newAccessToken) {
     refreshQueue.forEach(({ resolve, reject, config }) => {
         if (error) {
-            reject(error);
+            reject(error)
         } else {
-            config.headers = config.headers ?? {};
-            config.headers.Authorization = `Bearer ${newAccessToken}`;
-            resolve(api(config));
+            config.headers = config.headers ?? {}
+            config.headers.Authorization = `Bearer ${newAccessToken}`
+            resolve(api(config))
         }
-    });
-    refreshQueue = [];
+    })
+    refreshQueue = []
+}
+
+function toUserMessage(error) {
+    const data = error?.response?.data
+
+    if (typeof data === 'string' && data.trim()) return data
+    if (data?.message) return data.message
+    if (data?.error_message) return data.error_message
+    if (data?.error) return data.error
+
+    const status = error?.response?.status
+    if (status === 400) return 'Некорректные данные. Проверьте поля.'
+    if (status === 401) return 'Сессия истекла. Войдите заново.'
+    if (status === 403) return 'Недостаточно прав для выполнения действия.'
+    if (status === 404) return 'Ресурс не найден.'
+    if (status >= 500) return 'Ошибка сервера. Попробуйте позже.'
+
+    if (error?.code === 'ECONNABORTED') return 'Превышено время ожидания ответа.'
+    return 'Ошибка сети. Проверьте интернет и попробуйте снова.'
 }
 
 api.interceptors.request.use(
-  (config) => {
-    const authStore = useAuthStore()
-    const token = authStore.accessToken
-    
-    console.log(`[API Request] ${config.method?.toUpperCase()} ${config.url}`, {
-      params: config.params,
-      hasToken: !!token
-    })
-    
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`
-    }
-    
-    return config
-  },
-  (error) => {
-    console.error('[API Request Error]', error)
-    return Promise.reject(error)
-  }
+    (config) => {
+        const authStore = useAuthStore()
+        const token = authStore.accessToken
+
+        if (token) {
+            config.headers.Authorization = `Bearer ${token}`
+        }
+
+        return config
+    },
+    (error) => Promise.reject(error)
 )
 
 api.interceptors.response.use(
-  (response) => {
-    console.log(`[API Response] ${response.config.method?.toUpperCase()} ${response.config.url}`, {
-      status: response.status,
-      dataType: typeof response.data,
-      isArray: Array.isArray(response.data),
-      dataLength: Array.isArray(response.data) ? response.data.length : 'N/A'
-    })
-    return response
-  },
-  async (error) => {
-    console.error(`[API Error] ${error.config?.method?.toUpperCase()} ${error.config?.url}`, {
-      status: error.response?.status,
-      statusText: error.response?.statusText,
-      data: error.response?.data,
-      message: error.message
-    })
+    (response) => response,
+    async (error) => {
+        const status = error.response?.status
+        const originalRequest = error.config
 
-    const status = error.response?.status;
-    const originalRequest = error.config;
+        if (!originalRequest) {
+            try {
+                useNotifyStore().error(toUserMessage(error))
+            } catch (_) {}
+            return Promise.reject(error)
+        }
 
-      if (!originalRequest) return Promise.reject(error);
+        const isAuthError = status === 401 || status === 403
+        if (!isAuthError) {
+            try {
+                useNotifyStore().error(toUserMessage(error))
+            } catch (_) {}
+            return Promise.reject(error)
+        }
 
-      const isAuthError = status === 401 || status === 403;
-      if (!isAuthError) return Promise.reject(error);
+        const url = originalRequest.url || ''
+        if (
+            url.includes('/auth/login') ||
+            url.includes('/auth/refresh') ||
+            url.includes('/auth/password/reset')
+        ) {
+            try {
+                useNotifyStore().error(toUserMessage(error))
+            } catch (_) {}
+            return Promise.reject(error)
+        }
 
-      const url = originalRequest.url || "";
-      if (
-          url.includes("/auth/login") ||
-          url.includes("/auth/refresh") ||
-          url.includes("/auth/password/reset")
-      ) {
-          return Promise.reject(error);
-      }
+        if (originalRequest._retry) {
+            try {
+                useNotifyStore().error(toUserMessage(error))
+            } catch (_) {}
+            return Promise.reject(error)
+        }
+        originalRequest._retry = true
 
-      if (originalRequest._retry) {
-          return Promise.reject(error);
-      }
-      originalRequest._retry = true;
+        const authStore = useAuthStore()
 
-      const authStore = useAuthStore();
+        if (!authStore.refreshToken) {
+            authStore.logout()
+            window.location.href = '/login'
+            return Promise.reject(error)
+        }
 
-      if (!authStore.refreshToken) {
-          console.warn("[API] No refresh token - logging out");
-          authStore.logout();
-          window.location.href = "/login";
-          return Promise.reject(error);
-      }
+        if (isRefreshing) {
+            return new Promise((resolve, reject) => {
+                refreshQueue.push({ resolve, reject, config: originalRequest })
+            })
+        }
 
-      if (isRefreshing) {
-          return new Promise((resolve, reject) => {
-              refreshQueue.push({ resolve, reject, config: originalRequest });
-          });
-      }
+        isRefreshing = true
 
-      isRefreshing = true;
+        try {
+            const refreshResp = await raw.post('/auth/refresh', {
+                refreshToken: authStore.refreshToken,
+            })
 
-      try {
-          console.warn("[API] Access expired - trying refresh");
+            const newAccess = refreshResp.data?.accessToken
+            const newRefresh = refreshResp.data?.refreshToken
 
-          const refreshResp = await raw.post("/auth/refresh", {
-              refreshToken: authStore.refreshToken,
-          });
+            if (!newAccess || !newRefresh) {
+                throw new Error('Refresh response missing tokens')
+            }
 
-          const newAccess = refreshResp.data?.accessToken;
-          const newRefresh = refreshResp.data?.refreshToken;
+            authStore.accessToken = newAccess
+            authStore.refreshToken = newRefresh
+            authStore.isAuthenticated = true
 
-          if (!newAccess || !newRefresh) {
-              throw new Error("Refresh response missing tokens");
-          }
+            localStorage.setItem('accessToken', newAccess)
+            localStorage.setItem('refreshToken', newRefresh)
+            localStorage.setItem('isAuthenticated', 'true')
 
-          authStore.accessToken = newAccess;
-          authStore.refreshToken = newRefresh;
-          authStore.isAuthenticated = true;
+            flushQueue(null, newAccess)
 
-          localStorage.setItem("accessToken", newAccess);
-          localStorage.setItem("refreshToken", newRefresh);
-          localStorage.setItem("isAuthenticated", "true");
+            originalRequest.headers = originalRequest.headers ?? {}
+            originalRequest.headers.Authorization = `Bearer ${newAccess}`
+            return api(originalRequest)
+        } catch (refreshError) {
+            flushQueue(refreshError, null)
 
-          flushQueue(null, newAccess);
+            authStore.logout()
+            window.location.href = '/login'
 
-          originalRequest.headers = originalRequest.headers ?? {};
-          originalRequest.headers.Authorization = `Bearer ${newAccess}`;
-          return api(originalRequest);
-      } catch (refreshError) {
-          console.warn("[API] Refresh failed - logging out", refreshError);
-          flushQueue(refreshError, null);
+            try {
+                useNotifyStore().error('Сессия истекла. Войдите заново.')
+            } catch (_) {}
 
-          authStore.logout();
-          window.location.href = "/login";
-          return Promise.reject(refreshError);
-      } finally {
-          isRefreshing = false;
-      }
-  }
+            return Promise.reject(refreshError)
+        } finally {
+            isRefreshing = false
+        }
+    }
 )
 
 export default api

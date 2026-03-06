@@ -2,9 +2,11 @@
 import { ref, computed, onMounted } from 'vue'
 import { useServicesStore } from '../stores/services.store.js'
 import { useAuthStore } from '../stores/auth.store'
+import { useNotifyStore } from '@/stores/notify.store.js'
 
 const store = useServicesStore()
 const authStore = useAuthStore()
+const notify = useNotifyStore()
 
 const isAdmin = computed(() => authStore.isAdmin)
 
@@ -57,11 +59,7 @@ const formatDate = (value) => {
 }
 
 const handleRefresh = async () => {
-  try {
-    await store.fetchServices()
-  } catch (error) {
-    console.error(error)
-  }
+  await store.fetchServices()
 }
 
 const openCreate = () => {
@@ -85,9 +83,10 @@ const confirmDelete = (id) => {
 const handleConfirmDelete = async () => {
   try {
     await store.removeService(idToDelete.value)
+    notify.success('Сервис успешно удалён')
     deleteDialog.value = false
   } catch (e) {
-    console.error(e)
+    notify.error(store.error || 'Не удалось удалить сервис')
   }
 }
 
@@ -96,13 +95,15 @@ const handleSave = async () => {
   try {
     if (isEdit.value) {
       await store.editService(editedId.value, form.value)
+      notify.success('Сервис успешно обновлён')
     } else {
       await store.addService(form.value)
+      notify.success('Сервис успешно создан')
     }
     await store.fetchServices()
     dialog.value = false
   } catch (e) {
-    console.error(e)
+    notify.error(store.error || 'Не удалось сохранить сервис')
   }
 }
 
@@ -138,16 +139,6 @@ onMounted(async () => {
 
     <v-card class="content-card" variant="outlined">
       <v-card-text>
-        <v-alert
-            v-if="error"
-            type="error"
-            variant="tonal"
-            class="mb-4"
-            closable
-            @click:close="store.error = null"
-        >
-          {{ error }}
-        </v-alert>
 
         <v-data-table
             :headers="headers"

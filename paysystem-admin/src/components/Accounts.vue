@@ -1,29 +1,31 @@
 <script setup>
-import {ref, computed, onMounted} from 'vue'
-import {VDataTable} from 'vuetify/components'
-import {useAccountsStore} from '../stores/accounts.store'
-import {useServicesStore} from '../stores/services.store'
-import {useAuthStore} from '../stores/auth.store'
+import { ref, computed, onMounted } from 'vue'
+import { VDataTable } from 'vuetify/components'
+import { useAccountsStore } from '../stores/accounts.store'
+import { useServicesStore } from '../stores/services.store'
+import { useAuthStore } from '../stores/auth.store'
+import { useNotifyStore } from '@/stores/notify.store.js'
 
 const accountStore = useAccountsStore()
 const servicesStore = useServicesStore()
 const authStore = useAuthStore()
+const notify = useNotifyStore()
 
 const isAdmin = computed(() => authStore.isAdmin)
 
 const headers = computed(() => {
   const baseHeaders = [
-    {title: 'ID', key: 'id', width: '80px', align: 'start'},
-    {title: 'Сервис', key: 'serviceName', align: 'start'},
-    {title: 'Реквизит', key: 'requisite', align: 'start'},
-    {title: 'ФИО', key: 'fullName', align: 'start'},
-    {title: 'Баланс', key: 'balance', align: 'start'},
-    {title: 'Активен', key: 'enabled', align: 'center'},
-    {title: 'Создан', key: 'createdAt', align: 'start'},
+    { title: 'ID', key: 'id', width: '80px', align: 'start' },
+    { title: 'Сервис', key: 'serviceName', align: 'start' },
+    { title: 'Реквизит', key: 'requisite', align: 'start' },
+    { title: 'ФИО', key: 'fullName', align: 'start' },
+    { title: 'Баланс', key: 'balance', align: 'start' },
+    { title: 'Активен', key: 'enabled', align: 'center' },
+    { title: 'Создан', key: 'createdAt', align: 'start' },
   ]
 
   if (isAdmin.value) {
-    baseHeaders.push({title: 'Действия', key: 'actions', align: 'end', sortable: false})
+    baseHeaders.push({ title: 'Действия', key: 'actions', align: 'end', sortable: false })
   }
 
   return baseHeaders
@@ -56,14 +58,14 @@ const serviceOptions = computed(() => servicesStore.allServices.map(s => ({
 
 const openCreate = () => {
   isEdit.value = false
-  form.value = {serviceId: null, requisite: '', fullName: '', balance: 0, enabled: true}
+  form.value = { serviceId: null, requisite: '', fullName: '', balance: 0, enabled: true }
   dialog.value = true
 }
 
 const openEdit = (item) => {
   isEdit.value = true
   editedId.value = item.id
-  form.value = {...item}
+  form.value = { ...item }
   dialog.value = true
 }
 
@@ -75,10 +77,11 @@ const confirmDelete = (id) => {
 const handleConfirmDelete = async () => {
   try {
     await accountStore.removeAccount(idToDelete.value)
+    notify.success('Реквизит успешно удалён')
     deleteDialog.value = false
     idToDelete.value = null
   } catch (e) {
-    console.error(e)
+    notify.error(accountStore.error || 'Не удалось удалить реквизит')
   }
 }
 
@@ -87,18 +90,24 @@ const handleSave = async () => {
   try {
     if (isEdit.value) {
       await accountStore.editAccount(editedId.value, form.value)
+      notify.success('Реквизит успешно обновлён')
     } else {
       await accountStore.addAccount(form.value)
+      notify.success('Реквизит успешно создан')
     }
     dialog.value = false
   } catch (e) {
-    console.error(e)
+    notify.error(accountStore.error || 'Не удалось сохранить реквизит')
   }
 }
 
 const handleRefresh = async () => {
-  if (servicesStore.items.length === 0) await servicesStore.fetchServices()
-  await accountStore.fetchAccounts()
+  try {
+    if (servicesStore.items.length === 0) await servicesStore.fetchServices()
+    await accountStore.fetchAccounts()
+  } catch (e) {
+    notify.error(error.value || 'Не удалось загрузить реквизиты')
+  }
 }
 
 onMounted(() => handleRefresh())

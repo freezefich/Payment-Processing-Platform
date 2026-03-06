@@ -21,13 +21,24 @@ export const useAuthStore = defineStore('auth', {
     getters: {
         userName: (s) => s.user?.fullName ?? s.user?.username ?? 'Unknown',
         userRole: (s) => s.user?.role ?? null,
+        userRoles: (s) => s.user?.roles ?? [],
         userInitial: (s) => {
             const name = s.user?.fullName ?? s.user?.username ?? 'U'
             return name[0].toUpperCase()
         },
-        isAdmin: (s) => s.user?.role === ROLES.ADMIN,
-        isManager: (s) => s.user?.role === ROLES.MANAGER,
-        isIncidentManager: (s) => s.user?.role === ROLES.INCIDENT_MANAGER,
+
+        isAdmin: (s) =>
+            (s.user?.roles ?? []).includes(ROLES.ADMIN) ||
+            s.user?.role === ROLES.ADMIN,
+
+        isManager: (s) =>
+            (s.user?.roles ?? []).includes(ROLES.MANAGER) ||
+            s.user?.role === ROLES.MANAGER,
+
+        isIncidentManager: (s) =>
+            (s.user?.roles ?? []).includes(ROLES.INCIDENT_MANAGER) ||
+            s.user?.role === ROLES.INCIDENT_MANAGER,
+
         isLoggedIn: (s) => s.isAuthenticated && s.accessToken !== null,
         getAccessToken: (s) => s.accessToken,
     },
@@ -45,8 +56,7 @@ export const useAuthStore = defineStore('auth', {
                     this.accessToken = savedToken
                     this.refreshToken = savedRefreshToken
                     this.isAuthenticated = true
-                } catch (error) {
-                    console.error('Failed to restore auth state:', error)
+                } catch (_) {
                     this.clearAuth()
                 }
             }
@@ -86,11 +96,13 @@ export const useAuthStore = defineStore('auth', {
                 }
 
                 const payload = jwtDecode(access)
-                
+                const roles = payload.roles || []
+
                 this.user = {
                     username: credentials.email,
                     fullName: credentials.email,
-                    role: resolveRole(payload.roles || []),
+                    role: resolveRole(roles), // старое поле оставляем
+                    roles,                    // новое поле добавляем
                 }
 
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(this.user))
@@ -126,7 +138,7 @@ export const useAuthStore = defineStore('auth', {
 
             try {
                 if (refresh) await authService.logout({ refreshToken: refresh })
-            } catch (_) { }
+            } catch (_) {}
         },
-    }
+    },
 })

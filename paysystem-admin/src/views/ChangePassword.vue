@@ -2,8 +2,10 @@
 import axios from "axios";
 import { ref, computed } from "vue";
 import { useRouter } from "vue-router";
+import { useNotifyStore } from "@/stores/notify.store.js";
 
 const router = useRouter();
+const notify = useNotifyStore();
 
 const currentPassword = ref("");
 const newPassword = ref("");
@@ -15,7 +17,7 @@ const errorMessage = ref("");
 const showToast = ref(false);
 
 const canSubmit = computed(
-  () => newPassword.value.length >= 6 && newPassword.value === confirm.value
+    () => newPassword.value.length >= 6 && newPassword.value === confirm.value
 );
 
 const submit = async () => {
@@ -30,19 +32,20 @@ const submit = async () => {
     if (!accessToken) throw new Error("Нет accessToken. Перезайдите в систему.");
 
     await axios.post(
-      "/api/auth/password/change",
-      {
-        oldPassword: currentPassword.value,
-        newPassword: newPassword.value,
-      },
-      {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
+        "/api/auth/password/change",
+        {
+          oldPassword: currentPassword.value,
+          newPassword: newPassword.value,
         },
-      }
+        {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        }
     );
 
     ok.value = true;
+    notify.success("Пароль успешно изменён");
 
     localStorage.removeItem("accessToken");
     localStorage.removeItem("refreshToken");
@@ -55,7 +58,8 @@ const submit = async () => {
     }, 1200);
   } catch (e) {
     errorMessage.value =
-      e?.response?.data?.message || e?.message || "Ошибка смены пароля";
+        e?.response?.data?.message || e?.message || "Ошибка смены пароля";
+    notify.error(errorMessage.value);
   } finally {
     loading.value = false;
   }
@@ -117,13 +121,6 @@ const submit = async () => {
           Сменить пароль
         </v-btn>
 
-        <v-alert v-if="ok" type="success" variant="tonal" class="mt-4">
-          Пароль успешно изменён.
-        </v-alert>
-
-        <v-alert v-if="errorMessage" type="error" variant="tonal" class="mt-4">
-          {{ errorMessage }}
-        </v-alert>
       </v-form>
     </v-card>
 
