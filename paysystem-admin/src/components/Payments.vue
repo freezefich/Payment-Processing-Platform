@@ -1,10 +1,12 @@
 <script setup>
-import { computed, onMounted, ref  } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { usePaymentsStore } from '@/stores/payments.store.js'
-
 import PaymentDetailsDialog from '@/components/PaymentDetailsDialog.vue'
 import { PAYMENT_STATUS } from '@/constants/paymentStatus.js'
+import { useNotifyStore } from '@/stores/notify.store.js'
 
+const paymentsStore = usePaymentsStore()
+const notify = useNotifyStore()
 
 const headers = [
   { title: 'ID', key: 'id', width: '90px', align: 'start' },
@@ -17,8 +19,6 @@ const headers = [
   { title: 'Финализирован', key: 'finalizedAt', align: 'start' },
   { title: 'Действия', key: 'actions', align: 'end', sortable: false, width: '140px' }
 ]
-
-const paymentsStore = usePaymentsStore()
 
 const loading = computed(() => paymentsStore.loading)
 const error = computed(() => paymentsStore.error)
@@ -53,13 +53,11 @@ const openDetails = (id) => {
   detailsOpen.value = true
 }
 
-
-
 const handleRefresh = async () => {
   try {
     await paymentsStore.fetchPayments()
   } catch (e) {
-    console.error('Failed to refresh payments:', e)
+    notify.error('Ошибка сервера попробуйте позже')
   }
 }
 
@@ -77,7 +75,6 @@ onMounted(async () => {
   }
 })
 </script>
-
 <template>
   <div class="content-shell">
     <div class="content-header">
@@ -95,11 +92,6 @@ onMounted(async () => {
 
     <v-card class="content-card" variant="outlined">
       <v-card-text>
-        <v-alert v-if="error" type="error" variant="tonal" class="mb-4" closable
-          @click:close="paymentsStore.error = null">
-          {{ error }}
-        </v-alert>
-
         <div class="d-flex align-center justify-space-between mb-3">
           <div class="text-caption">
             Страница: <b>{{ page + 1 }}</b> / <b>{{ totalPages }}</b>

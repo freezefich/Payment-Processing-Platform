@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { usePaymentsStore } from '@/stores/payments.store.js'
 import { useAuthStore } from '@/stores/auth.store'
 import { PAYMENT_STATUS } from '@/constants/paymentStatus.js'
+import { useNotifyStore } from '@/stores/notify.store.js'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -13,6 +14,7 @@ const emit = defineEmits(['update:modelValue'])
 
 const paymentsStore = usePaymentsStore()
 const auth = useAuthStore()
+const notify = useNotifyStore()
 
 const canFinalize = computed(() => auth.isIncidentManager || auth.isAdmin)
 
@@ -40,7 +42,7 @@ const load = async () => {
     payment.value = await paymentsStore.getPaymentById(props.paymentId)
   } catch (e) {
     error.value = 'Не удалось загрузить детали платежа'
-    console.error(e)
+    notify.error(error.value)
   } finally {
     loading.value = false
   }
@@ -65,10 +67,11 @@ const finalize = async () => {
   error.value = null
   try {
     await paymentsStore.finalizePayment(payment.value.id)
+    notify.success('Платёж успешно финализирован')
     await load()
   } catch (e) {
     error.value = 'Финализация не удалась'
-    console.error(e)
+    notify.error(error.value)
   } finally {
     loading.value = false
   }
@@ -92,6 +95,7 @@ const confirmRefund = async () => {
   const reason = refundReason.value.trim()
   if (!reason) {
     error.value = 'Причина rollback обязательна'
+    notify.error(error.value)
     return
   }
 
@@ -99,6 +103,7 @@ const confirmRefund = async () => {
   error.value = null
   try {
     await paymentsStore.refundPayment(payment.value.id, reason)
+    notify.success('Rollback успешно выполнен')
     await load()
     showRefundForm.value = false
     refundReason.value = ''
@@ -107,7 +112,7 @@ const confirmRefund = async () => {
         e.response?.data?.message ||
         e.response?.data?.error_message ||
         'Rollback (refund) не удался'
-    console.error(e)
+    notify.error(error.value)
   } finally {
     refundLoading.value = false
   }
@@ -140,9 +145,6 @@ const confirmRefund = async () => {
       </v-card-title>
 
       <v-card-text>
-        <v-alert v-if="error" type="error" variant="tonal" class="mb-3" closable>
-          {{ error }}
-        </v-alert>
 
         <div v-if="loading" class="py-6 text-center">
           <v-progress-circular indeterminate />
@@ -162,9 +164,6 @@ const confirmRefund = async () => {
 
           <v-expand-transition>
             <div v-if="showRefundForm" class="mt-4">
-              <v-alert type="warning" variant="tonal" class="mb-3">
-                Подтвердите rollback (refund). Причина обязательна.
-              </v-alert>
 
               <v-textarea
                   v-model="refundReason"

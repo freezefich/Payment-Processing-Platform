@@ -3,9 +3,11 @@ import { ref, computed, onMounted } from 'vue'
 import { VDataTable } from 'vuetify/components'
 import { useClientsStore } from "../stores/clients.store.js"
 import { useAuthStore } from "../stores/auth.store.js"
+import { useNotifyStore } from '@/stores/notify.store.js'
 
 const clientStore = useClientsStore()
 const authStore = useAuthStore()
+const notify = useNotifyStore()
 
 const isAdmin = computed(() => authStore.isAdmin)
 
@@ -48,7 +50,11 @@ const form = ref({
 const statusLabel = (value) => value ? 'Нет' : 'Да'
 
 const handleRefresh = async () => {
-  try { await clientStore.fetchClients() } catch (e) { console.error(e) }
+  try {
+    await clientStore.fetchClients()
+  } catch (e) {
+    notify.error('Ошибка сервера попробуйте позже')
+  }
 }
 
 const openCreate = () => {
@@ -72,8 +78,11 @@ const confirmDelete = (id) => {
 const handleConfirmDelete = async () => {
   try {
     await clientStore.removeClient(idToDelete.value)
+    notify.success('Клиент успешно удалён')
     deleteDialog.value = false
-  } catch (e) { console.error(e) }
+  } catch (e) {
+    notify.error( 'Не удалось удалить клиента')
+  }
 }
 
 const handleSave = async () => {
@@ -81,13 +90,15 @@ const handleSave = async () => {
   try {
     if (isEdit.value) {
       await clientStore.editClient(editedId.value, form.value)
+      notify.success('Клиент успешно обновлён')
     } else {
       await clientStore.addClient({ ...form.value, initialBalance: form.value.balance })
+      notify.success('Клиент успешно создан')
     }
     await clientStore.fetchClients()
     dialog.value = false
   } catch (e) {
-    console.error(e);
+    notify.error('Не удалось сохранить клиента')
   }
 }
 
@@ -124,9 +135,6 @@ onMounted(async () => {
 
     <v-card class="content-card" variant="outlined">
       <v-card-text>
-        <v-alert v-if="error" type="error" variant="tonal" class="mb-4" closable @click:close="clientStore.error = null">
-          {{ error }}
-        </v-alert>
 
         <v-data-table :headers="headers" :items="items" :loading="loading" item-key="id">
 

@@ -29,7 +29,8 @@ const load = async () => {
   try {
     metrics.value = await getDashboardMetrics(period.value);
   } catch (e) {
-    error.value = e?.message || "Не удалось загрузить метрики";
+
+    error.value = "Ошибка сервера попробуйте позже";
   } finally {
     loading.value = false;
   }
@@ -66,10 +67,6 @@ onMounted(load);
         </v-btn>
       </div>
     </div>
-
-    <v-alert v-if="error" type="error" variant="tonal" class="mb-4">
-      {{ error }}
-    </v-alert>
 
     <v-row>
       <v-col v-for="c in cards" :key="c.title" cols="12" sm="6" md="4" lg="3">

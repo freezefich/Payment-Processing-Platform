@@ -2,9 +2,11 @@
 import axios from "axios";
 import { ref, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { useNotifyStore } from "@/stores/notify.store.js";
 
 const route = useRoute();
 const router = useRouter();
+const notify = useNotifyStore();
 
 const token = computed(() => String(route.query.token || ""));
 const newPassword = ref("");
@@ -17,6 +19,7 @@ const canSubmit = computed(() => newPassword.value.length >= 6 && newPassword.va
 const submit = async () => {
   if (!token.value) {
     errorMessage.value = "Нет token в ссылке (?token=...)";
+    notify.error(errorMessage.value);
     return;
   }
   if (!canSubmit.value) return;
@@ -34,10 +37,12 @@ const submit = async () => {
     localStorage.setItem("refreshToken", data.refreshToken);
     localStorage.setItem("isAuthenticated", "true");
 
+    notify.success("Пароль успешно сброшен");
     router.push("/admin");
   } catch (e) {
     const msg = e?.response?.data?.message || "Ошибка сброса пароля";
     errorMessage.value = msg;
+    notify.error(errorMessage.value);
   } finally {
     loading.value = false;
   }
@@ -89,9 +94,6 @@ const submit = async () => {
           Сбросить пароль
         </v-btn>
 
-        <v-alert v-if="errorMessage" type="error" variant="tonal" class="mt-4">
-          {{ errorMessage }}
-        </v-alert>
       </v-form>
 
       <div class="text-center mt-4">

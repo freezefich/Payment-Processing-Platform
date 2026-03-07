@@ -1,11 +1,14 @@
 <script setup>
 import axios from "axios";
 import { ref } from "vue";
+import { useNotifyStore } from "@/stores/notify.store.js";
 
 const email = ref("");
 const loading = ref(false);
 const done = ref(false);
 const errorMessage = ref("");
+
+const notify = useNotifyStore();
 
 const submit = async () => {
   loading.value = true;
@@ -15,8 +18,10 @@ const submit = async () => {
   try {
     await axios.post("/api/auth/password/reset/request", { email: email.value });
     done.value = true;
+    notify.success("Если email существует — письмо отправлено.");
   } catch (e) {
     errorMessage.value = e?.response?.data?.message || "Не удалось отправить письмо";
+    notify.error(errorMessage.value);
   } finally {
     loading.value = false;
   }
@@ -51,13 +56,6 @@ const submit = async () => {
           Отправить
         </v-btn>
 
-        <v-alert v-if="done" type="success" variant="tonal" class="mt-4">
-          Если email существует — письмо отправлено.
-        </v-alert>
-
-        <v-alert v-if="errorMessage" type="error" variant="tonal" class="mt-4">
-          {{ errorMessage }}
-        </v-alert>
       </v-form>
 
       <div class="text-center mt-4">

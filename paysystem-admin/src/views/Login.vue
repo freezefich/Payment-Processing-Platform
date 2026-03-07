@@ -85,14 +85,6 @@ const handleLogin = async () => {
           <router-link to="/forgot-password">Забыли пароль?</router-link>
         </div>
 
-        <v-alert
-            v-if="errorMessage"
-            type="error"
-            icon="mdi-alert-circle"
-            variant="tonal"
-        >
-          {{ errorMessage }}
-        </v-alert>
       </v-form>
 
       <div class="text-center mt-4 text-caption text-medium-emphasis">
