@@ -19,6 +19,7 @@ import java.util.Set;
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     Optional<Payment> findByIdAndRemovedAtIsNull(@Param("id") Long id);
+
     Page<Payment> findAllByRemovedAtIsNull(Pageable pageable);
 
     long countByRemovedAtIsNull();
@@ -30,11 +31,11 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
-    SELECT p
-      FROM Payment p
-     WHERE p.id = :id
-       AND p.removedAt IS NULL
-""")
+                SELECT p
+                  FROM Payment p
+                 WHERE p.id = :id
+                   AND p.removedAt IS NULL
+            """)
     Optional<Payment> findActiveByIdWithLock(@Param("id") Long id);
 
 
@@ -47,61 +48,62 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     @Modifying
     @Query("""
-        update Payment p
-           set p.status = :newStatus
-         where p.id = :id
-           and p.status = :currentStatus
-        """)
+            update Payment p
+               set p.status = :newStatus
+             where p.id = :id
+               and p.status = :currentStatus
+            """)
     int updateStatusIfCurrent(@Param("id") Long id,
                               @Param("currentStatus") PaymentStatus currentStatus,
                               @Param("newStatus") PaymentStatus newStatus);
 
-    @Modifying
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
-        UPDATE Payment p
-        SET p.status = :status, p.finalizedAt = :finalizedAt
-        WHERE p.id = :id
-        AND p.status = 'IN_PROGRESS'
-        AND p.finalizedAt IS NULL
-        """)
+            UPDATE Payment p
+            SET p.status = :newStatus,
+                p.finalizedAt = :finalizedAt
+            WHERE p.id = :id
+            AND p.finalizedAt IS NULL
+            """)
     int updateFinalStatus(
-        @Param("id") Long id,
-        @Param("status") PaymentStatus status,
-        @Param("finalizedAt") LocalDateTime finalizedAt
+            @Param("id") Long id,
+            @Param("newStatus") PaymentStatus newStatus,
+            @Param("finalizedAt") LocalDateTime finalizedAt
     );
 
     @Modifying
     @Query(value = """
-    UPDATE payments
-       SET status = 'EXPIRED',
-           finalized_at = :now
-     WHERE status = 'CREATED'
-       AND finalized_at IS NULL
-       AND removed_at IS NULL
-       AND created_at < :threshold
-    """, nativeQuery = true)
+            UPDATE payments
+               SET status = 'EXPIRED',
+                   finalized_at = :now
+             WHERE status = 'CREATED'
+               AND finalized_at IS NULL
+               AND removed_at IS NULL
+               AND created_at < :threshold
+            """, nativeQuery = true)
     int expireStuckCreatedNative(@Param("now") LocalDateTime now,
                                  @Param("threshold") LocalDateTime threshold);
 
     @Query("""
-    select p
-    from Payment p
-    where p.status in :statuses
-      and p.removedAt is null
-      and p.finalizedAt is null
-      and p.createdAt < :deadline
-    order by p.createdAt asc
-    """)
+            select p
+            from Payment p
+            where p.status in :statuses
+              and p.removedAt is null
+              and p.finalizedAt is null
+              and p.createdAt < :deadline
+            order by p.createdAt asc
+            """)
     List<Payment> findStuck(@Param("statuses") Set<PaymentStatus> statuses,
                             @Param("deadline") LocalDateTime deadline);
 
     @Modifying
     @Query(value = """
-    UPDATE payments
-    SET status = 'SUCCESS'
-    WHERE status = 'REFUND_IN_PROGRESS'
-    AND created_at < :threshold
-    """, nativeQuery = true)
+            UPDATE payments
+            SET status = 'SUCCESS'
+            WHERE status = 'REFUND_IN_PROGRESS'
+            AND created_at < :threshold
+            """, nativeQuery = true)
     int cancelStuckRefundInProgressNative(@Param("threshold") LocalDateTime threshold);
 
 }
