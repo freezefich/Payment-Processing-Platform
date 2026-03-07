@@ -81,7 +81,7 @@ const handleConfirmDelete = async () => {
     deleteDialog.value = false
     idToDelete.value = null
   } catch (e) {
-    notify.error(accountStore.error || 'Не удалось удалить реквизит')
+    notify.error('Не удалось удалить реквизит')
   }
 }
 
@@ -97,7 +97,7 @@ const handleSave = async () => {
     }
     dialog.value = false
   } catch (e) {
-    notify.error(accountStore.error || 'Не удалось сохранить реквизит')
+    notify.error('Не удалось сохранить реквизит')
   }
 }
 
@@ -106,7 +106,7 @@ const handleRefresh = async () => {
     if (servicesStore.items.length === 0) await servicesStore.fetchServices()
     await accountStore.fetchAccounts()
   } catch (e) {
-    notify.error(error.value || 'Не удалось загрузить реквизиты')
+    notify.error('Ошибка сервера попробуйте позже')
   }
 }
 
@@ -138,16 +138,6 @@ onMounted(() => handleRefresh())
 
     <v-card class="content-card" variant="outlined">
       <v-card-text>
-        <v-alert
-            v-if="error"
-            type="error"
-            variant="tonal"
-            class="mb-4"
-            closable
-            @click:close="accountStore.error = null"
-        >
-          {{ error }}
-        </v-alert>
 
         <v-data-table
             :headers="headers"

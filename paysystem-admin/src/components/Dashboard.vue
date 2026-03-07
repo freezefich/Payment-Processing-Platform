@@ -29,7 +29,8 @@ const load = async () => {
   try {
     metrics.value = await getDashboardMetrics(period.value);
   } catch (e) {
-    error.value = e?.message || "Не удалось загрузить метрики";
+
+    error.value = "Ошибка сервера попробуйте позже";
   } finally {
     loading.value = false;
   }

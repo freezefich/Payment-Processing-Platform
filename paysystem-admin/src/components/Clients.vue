@@ -53,7 +53,7 @@ const handleRefresh = async () => {
   try {
     await clientStore.fetchClients()
   } catch (e) {
-    notify.error(clientStore.error || 'Не удалось загрузить клиентов')
+    notify.error('Ошибка сервера попробуйте позже')
   }
 }
 
@@ -81,7 +81,7 @@ const handleConfirmDelete = async () => {
     notify.success('Клиент успешно удалён')
     deleteDialog.value = false
   } catch (e) {
-    notify.error(clientStore.error || 'Не удалось удалить клиента')
+    notify.error( 'Не удалось удалить клиента')
   }
 }
 
@@ -98,7 +98,7 @@ const handleSave = async () => {
     await clientStore.fetchClients()
     dialog.value = false
   } catch (e) {
-    notify.error(clientStore.error || 'Не удалось сохранить клиента')
+    notify.error('Не удалось сохранить клиента')
   }
 }
 

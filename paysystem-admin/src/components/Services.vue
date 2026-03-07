@@ -103,7 +103,7 @@ const handleSave = async () => {
     await store.fetchServices()
     dialog.value = false
   } catch (e) {
-    notify.error(store.error || 'Не удалось сохранить сервис')
+    notify.error('Не удалось сохранить сервис')
   }
 }
 

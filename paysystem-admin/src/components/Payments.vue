@@ -57,7 +57,7 @@ const handleRefresh = async () => {
   try {
     await paymentsStore.fetchPayments()
   } catch (e) {
-    notify.error(paymentsStore.error || 'Не удалось обновить список платежей')
+    notify.error('Ошибка сервера попробуйте позже')
   }
 }
 
