@@ -26,6 +26,7 @@ export const useReportsStore = defineStore('reports', {
 
     agg: null, // PaymentsAggDto
     loading: false,
+    error: null,
   }),
 
   actions: {
@@ -36,6 +37,7 @@ export const useReportsStore = defineStore('reports', {
 
     async load() {
       this.loading = true
+      this.error = null
       try {
         const params = {
           ...this.filters,
@@ -52,6 +54,11 @@ export const useReportsStore = defineStore('reports', {
         this.rows = listRes.data?.content ?? []
         this.totalElements = listRes.data?.totalElements ?? 0
         this.agg = aggRes.data ?? null
+      } catch (e) {
+        this.error = e?.response?.data?.error_message || e?.message || 'Ошибка загрузки данных'
+        this.rows = []
+        this.totalElements = 0
+        this.agg = null
       } finally {
         this.loading = false
       }
@@ -74,6 +81,7 @@ export const useReportsStore = defineStore('reports', {
         amountTo: '',
       }
       this.page = 0
+      this.error = null
     },
   },
 })
