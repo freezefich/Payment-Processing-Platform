@@ -14,12 +14,13 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+@Validated
 @RestController
 @RequestMapping("/api/payments")
-@Validated
 public class PaymentController {
 
     private final PaymentService service;
@@ -47,8 +48,16 @@ public class PaymentController {
     }
 
     @PostMapping("/direct")
-    public ResponseEntity<PaymentResponse> createAndProcessPayment(@Valid @RequestBody PaymentRequest request) {
-        PaymentResponse payment = service.executePayment(request);
+    public ResponseEntity<PaymentStatusResponse> createAndProcessPayment(
+                                                        @Valid @RequestBody PaymentRequest request,
+                                                        @RequestHeader(value = "Idempotency-Key",
+                                                            required = false) @Positive Long idempotencyKey) {
+        if (idempotencyKey != null) {
+            PaymentStatusResponse existingPayment = service.getPaymentStatus(idempotencyKey);
+            return new ResponseEntity<>(existingPayment, HttpStatus.OK);
+        }
+
+        PaymentStatusResponse payment = service.createAndProcessPayment(request);
         return new ResponseEntity<>(payment, HttpStatus.CREATED);
     }
 

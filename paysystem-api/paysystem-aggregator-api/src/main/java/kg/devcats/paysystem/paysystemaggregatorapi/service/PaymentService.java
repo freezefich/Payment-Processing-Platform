@@ -9,7 +9,7 @@ public interface PaymentService {
 
     PaymentResponse processPayment(Long paymentId);
 
-    PaymentResponse executePayment(PaymentRequest request);
+    PaymentStatusResponse createAndProcessPayment(PaymentRequest request);
 
     PaymentStatusResponse getPaymentStatus(Long paymentId);
 

@@ -138,7 +138,7 @@ public class PaymentProcessingService implements PaymentService {
 
     @Override
     @Transactional
-    public PaymentResponse executePayment(PaymentRequest request) {
+    public PaymentStatusResponse createAndProcessPayment(PaymentRequest request) {
         Client client = clientSecurityService.getCurrentClient();
 
         ServiceEntity service = serviceEntityRepository
@@ -191,7 +191,7 @@ public class PaymentProcessingService implements PaymentService {
             }
         );
 
-        return paymentMapper.mapToPaymentResponse(payment);
+        return new PaymentStatusResponse(paymentId, payment.getStatus());
     }
 
 
