@@ -225,7 +225,7 @@ public class PaymentProcessingService implements PaymentService {
                         endOfMonth
                 );
 
-        if (monthlyRefundCount >= 4) {
+        if (monthlyRefundCount >= 20) {
             throw new BadRequestException("Monthly refund limit exceeded");
         }
         paymentCommandService.markRefundInProgress(paymentId);
