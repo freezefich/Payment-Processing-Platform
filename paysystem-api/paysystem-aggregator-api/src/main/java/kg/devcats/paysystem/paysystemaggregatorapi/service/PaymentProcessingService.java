@@ -138,7 +138,13 @@ public class PaymentProcessingService implements PaymentService {
 
     @Override
     @Transactional
-    public PaymentResponse executePayment(PaymentRequest request) {
+    public PaymentStatusResponse createAndProcessPayment(PaymentRequest request, Long idempotencyKey) {
+        if(idempotencyKey != null) {
+            Payment existingPayment = paymentRepository.findByIdAndRemovedAtIsNull(idempotencyKey)
+                    .orElseThrow(() -> new EntityNotFoundException("Payment not found"));
+
+            return new PaymentStatusResponse(existingPayment.getId(), existingPayment.getStatus());
+        }
         Client client = clientSecurityService.getCurrentClient();
 
         ServiceEntity service = serviceEntityRepository
@@ -191,7 +197,7 @@ public class PaymentProcessingService implements PaymentService {
             }
         );
 
-        return paymentMapper.mapToPaymentResponse(payment);
+        return new PaymentStatusResponse(paymentId, payment.getStatus());
     }
 
 
