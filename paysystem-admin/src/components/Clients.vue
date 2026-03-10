@@ -12,7 +12,7 @@ const notify = useNotifyStore()
 const isAdmin = computed(() => authStore.isAdmin)
 
 const headers = computed(() => {
-  const baseHeaders =[
+  const baseHeaders = [
     { title: 'ID', key: 'id', width: '80px', align: 'start' },
     { title: 'Имя', key: 'name', align: 'start' },
     { title: 'Username', key: 'username', align: 'start' },
@@ -28,7 +28,6 @@ const headers = computed(() => {
   return baseHeaders
 })
 
-// ...Остальной код script без изменений...
 const loading = computed(() => clientStore.loading)
 const error = computed(() => clientStore.error)
 const items = computed(() => clientStore.allClients)
@@ -40,7 +39,14 @@ const isEdit = ref(false)
 const editedId = ref(null)
 const idToDelete = ref(null)
 
-const form = ref({ name: '', username: '', password: '', balance: 0, isBlocked: false })
+const form = ref({
+  name: '',
+  username: '',
+  password: '',
+  balance: 0,
+  isBlocked: false
+})
+
 const statusLabel = (value) => value ? 'Нет' : 'Да'
 
 const handleRefresh = async () => {
@@ -106,21 +112,32 @@ onMounted(async () => {
 <template>
   <div class="content-shell">
     <div class="content-header">
-      <!-- Заголовок и кнопки как раньше -->
       <div class="d-flex align-center ga-3">
         <v-icon size="32" color="#6d5efc">mdi-account-group</v-icon>
         <h1>Клиенты</h1>
       </div>
       <div class="d-flex ga-2">
-        <v-btn icon variant="text" :loading="loading" @click="handleRefresh"><v-icon>mdi-refresh</v-icon></v-btn>
-        <v-btn v-if="isAdmin" color="#6d5efc" prepend-icon="mdi-plus" variant="elevated" @click="openCreate">Добавить</v-btn>
+        <v-btn icon variant="text" :loading="loading" @click="handleRefresh">
+          <v-icon>mdi-refresh</v-icon>
+        </v-btn>
+
+        <v-btn
+            v-if="isAdmin"
+            color="#6d5efc"
+            prepend-icon="mdi-plus"
+            variant="elevated"
+            @click="openCreate"
+        >
+          Добавить
+        </v-btn>
       </div>
     </div>
 
     <v-card class="content-card" variant="outlined">
       <v-card-text>
-        <!-- Явно добавлен :items-per-page="10" -->
+
         <v-data-table :headers="headers" :items="items" :loading="loading" item-key="id" :items-per-page="10">
+
           <template #item.balance="{ value }">
             <div class="balance-cell">
               <v-icon size="16" class="mr-1">mdi-currency-usd</v-icon>
@@ -150,11 +167,61 @@ onMounted(async () => {
     </v-card>
   </div>
 
-  <!-- Диалоговые окна (без изменений) ... -->
   <v-dialog v-model="dialog" max-width="500">
-    <!-- Ваш код модалки создания/редактирования -->
+    <v-card :title="isEdit ? 'Редактировать клиента' : 'Новый клиент'">
+      <v-card-text>
+        <v-form v-model="valid" @submit.prevent="handleSave">
+          <v-text-field v-model="form.name" label="ФИО" :rules="[v => !!v || 'Обязательно']"></v-text-field>
+
+          <v-text-field
+              v-if="!isEdit"
+              v-model="form.username"
+              label="Username"
+              :rules="[v => !!v || 'Обязательно']"
+          ></v-text-field>
+
+          <v-text-field
+              v-model="form.password"
+              label="Пароль"
+              type="password"
+              :placeholder="isEdit ? 'Оставьте пустым, чтобы не менять' : ''"
+              :rules="isEdit ? [] : [v => !!v || 'Обязательно']"
+          ></v-text-field>
+
+          <v-text-field v-model.number="form.balance" label="Баланс" type="number"></v-text-field>
+
+          <v-switch
+              v-if="isEdit"
+              v-model="form.isBlocked"
+              label="Заблокирован"
+              color="error"
+          ></v-switch>
+        </v-form>
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer></v-spacer>
+        <v-btn variant="text" @click="dialog = false">Отмена</v-btn>
+        <v-btn color="#6d5efc" :loading="loading" @click="handleSave">
+          {{ isEdit ? 'Сохранить' : 'Создать' }}
+        </v-btn>
+      </v-card-actions>
+    </v-card>
   </v-dialog>
+
   <v-dialog v-model="deleteDialog" max-width="450">
-     <!-- Ваш код модалки удаления -->
+    <v-card>
+      <v-card-title class="d-flex align-center ga-2">
+        <v-icon color="error">mdi-alert-circle</v-icon>
+        Удаление клиента
+      </v-card-title>
+      <v-card-text>
+        Вы уверены, что хотите удалить клиента?
+      </v-card-text>
+      <v-card-actions>
+        <v-spacer></v-spacer>
+        <v-btn variant="text" @click="deleteDialog = false">Отмена</v-btn>
+        <v-btn color="error" variant="elevated" @click="handleConfirmDelete">Удалить</v-btn>
+      </v-card-actions>
+    </v-card>
   </v-dialog>
 </template>

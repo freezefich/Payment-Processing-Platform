@@ -91,7 +91,6 @@ onMounted(async () => {
 
     <v-card class="content-card" variant="outlined">
       <v-card-text>
-        <!-- Верхнюю ручную пагинацию удалили -->
 
         <v-data-table
           :headers="headers"
@@ -129,7 +128,7 @@ onMounted(async () => {
             </v-btn>
           </template>
 
-          <!-- Используем слот #bottom, чтобы заменить дефолтную пагинацию на вашу серверную -->
+
           <template #bottom>
             <div class="d-flex align-center justify-space-between pt-4 pb-2">
               <div class="text-caption">
