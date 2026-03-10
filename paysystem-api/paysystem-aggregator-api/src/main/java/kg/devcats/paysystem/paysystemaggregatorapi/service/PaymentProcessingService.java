@@ -209,6 +209,11 @@ public class PaymentProcessingService implements PaymentService {
             throw new BadRequestException("Cannot refund payment. Current status: " + payment.getStatus());
         }
 
+        if (20 < paymentRepository.countByClientIdAndStatus(payment.getClient().getId(), PaymentStatus.REFUNDED)) {
+            throw new BadRequestException("Cannot refund payment. You exceeded your refund limit");
+
+        }
+
         paymentCommandService.markRefundInProgress(paymentId);
 
         systemLogService.save(SystemLogEntity.builder()
