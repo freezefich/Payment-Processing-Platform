@@ -49,15 +49,10 @@ public class PaymentController {
 
     @PostMapping("/direct")
     public ResponseEntity<PaymentStatusResponse> createAndProcessPayment(
-                                                        @Valid @RequestBody PaymentRequest request,
+                                                        @Valid @RequestBody PaymentRequest paymentRequest,
                                                         @RequestHeader(value = "Idempotency-Key",
                                                             required = false) @Positive Long idempotencyKey) {
-        if (idempotencyKey != null) {
-            PaymentStatusResponse existingPayment = service.getPaymentStatus(idempotencyKey);
-            return new ResponseEntity<>(existingPayment, HttpStatus.OK);
-        }
-
-        PaymentStatusResponse payment = service.createAndProcessPayment(request);
+        PaymentStatusResponse payment = service.createAndProcessPayment(paymentRequest, idempotencyKey);
         return new ResponseEntity<>(payment, HttpStatus.CREATED);
     }
 
