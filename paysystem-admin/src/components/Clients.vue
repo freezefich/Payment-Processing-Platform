@@ -171,7 +171,7 @@ onMounted(async () => {
     <v-card :title="isEdit ? 'Редактировать клиента' : 'Новый клиент'">
       <v-card-text>
         <v-form v-model="valid" @submit.prevent="handleSave">
-          <v-text-field v-model="form.name" label="ФИО" :rules="[v => !!v || 'Обязательно']"></v-text-field>
+          <v-text-field v-model="form.name" label="Название" :rules="[v => !!v || 'Обязательно']"></v-text-field>
 
           <v-text-field
               v-if="!isEdit"
