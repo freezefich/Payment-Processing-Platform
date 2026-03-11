@@ -30,8 +30,10 @@ public class PaymentController {
     }
 
     @PostMapping
-    public ResponseEntity<PaymentResponse> createPayment(@Valid @RequestBody PaymentRequest paymentRequest) {
-        PaymentResponse payment = service.createPayment(paymentRequest);
+    public ResponseEntity<PaymentResponse> createPayment(@Valid @RequestBody PaymentRequest paymentRequest,
+                                                            @RequestHeader(value = "Idempotency-Key",
+                                                             required = false) @Positive Long idempotencyKey) {
+        PaymentResponse payment = service.createPayment(paymentRequest, idempotencyKey);
         return new ResponseEntity<>(payment, HttpStatus.CREATED);
     }
 

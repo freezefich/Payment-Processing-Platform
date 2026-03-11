@@ -5,7 +5,7 @@ import kg.devcats.paysystem.paysystemcore.payload.response.PaymentResponse;
 import kg.devcats.paysystem.paysystemcore.payload.response.PaymentStatusResponse;
 
 public interface PaymentService {
-    PaymentResponse createPayment(PaymentRequest payment);
+    PaymentResponse createPayment(PaymentRequest payment, Long idempotencyKey);
 
     PaymentResponse processPayment(Long paymentId);
 
