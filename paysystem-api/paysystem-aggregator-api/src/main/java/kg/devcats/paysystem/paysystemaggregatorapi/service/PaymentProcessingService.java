@@ -97,52 +97,27 @@ public class PaymentProcessingService implements PaymentService {
         }
 
         paymentCommandService.markInProgress(paymentId);
-        systemLogService.info(
-                PaymentAuditOperation.PAYMENT_PROCESS.name(),
-                "TWO-STEP Processing payment",
-                currentClient.getId(),
-                existingPayment.getService().getId(),
+
+        paymentAsyncProcessor.processPaymentAsync(
                 paymentId,
+                existingPayment.getClient().getId(),
+                existingPayment.getService().getId(),
                 existingPayment.getRequisite()
         );
-        try {
-            Payment payment = paymentMetrics.recordProcessing(() -> paymentBusinessService.doBusiness(paymentId));
+        existingPayment.setStatus(PaymentStatus.IN_PROGRESS);
 
-            paymentCommandService.markSuccess(paymentId);
-            payment.setStatus(PaymentStatus.SUCCESS);
+        systemLogService.info(
+                PaymentAuditOperation.PAYMENT_PROCESS.name(),
+                "TWO-STEP Payment " + paymentId + " sent for async processing",
+                currentClient.getId(),
+                existingPayment.getService().getId(),
+                existingPayment.getId(),
+                existingPayment.getRequisite()
+        );
+            existingPayment.setFinalizedAt(LocalDateTime.now());
 
-            paymentMetrics.incSuccess();
+        return paymentMapper.mapToPaymentResponse(existingPayment);
 
-            systemLogService.info(
-                    PaymentAuditOperation.PAYMENT_PROCESS.name(),
-                    "TWO-STEP Payment " + paymentId + " completed successfully",
-                    payment.getClient().getId(),
-                    payment.getService().getId(),
-                    payment.getId(),
-                    payment.getRequisite()
-            );
-            payment.setFinalizedAt(LocalDateTime.now());
-            return paymentMapper.mapToPaymentResponse(payment);
-
-        } catch (BadRequestException | EntityNotFoundException e) {
-            paymentCommandService.markFailed(paymentId);
-
-            paymentMetrics.incFailed();
-
-            systemLogService.error(PaymentAuditOperation.PAYMENT_PROCESS.name(),
-                    "Payment " + paymentId + " failed: " + e.getMessage(), e);
-            throw e;
-
-        } catch (Exception e) {
-            paymentCommandService.markFailed(paymentId);
-
-            paymentMetrics.incFailed();
-
-            systemLogService.error(PaymentAuditOperation.PAYMENT_PROCESS.name(),
-                    "Payment " + paymentId + " system error", e);
-
-            throw new BadRequestException("Payment processing failed");
-        }
     }
 
     @Override
@@ -196,14 +171,22 @@ public class PaymentProcessingService implements PaymentService {
         );
 
         Long paymentId = payment.getId();
+        Long clientId = payment.getClient().getId();
+        Long serviceId = payment.getService().getId();
+        String requisite = payment.getRequisite();
 
         TransactionSynchronizationManager.registerSynchronization(
-            new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                    paymentAsyncProcessor.processPaymentAsync(paymentId);
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        paymentAsyncProcessor.processPaymentAsync(
+                                paymentId,
+                                clientId,
+                                serviceId,
+                                requisite
+                        );
+                    }
                 }
-            }
         );
 
         return new PaymentStatusResponse(paymentId, payment.getStatus());
