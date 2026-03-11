@@ -26,7 +26,9 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import kg.devcats.paysystem.paysystemcore.metrics.PaymentMetrics;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 @Service
 @Slf4j
@@ -215,6 +217,23 @@ public class PaymentProcessingService implements PaymentService {
             throw new BadRequestException("Cannot refund payment. Current status: " + payment.getStatus());
         }
 
+        Long clientId = payment.getClient().getId();
+
+        LocalDate now = LocalDate.now();
+        LocalDateTime startOfMonth = now.withDayOfMonth(1).atStartOfDay();
+        LocalDateTime endOfMonth = now.withDayOfMonth(now.lengthOfMonth()).atTime(LocalTime.MAX);
+
+        long monthlyRefundCount =
+                paymentRepository.countByClientIdAndStatusAndCreatedAtBetween(
+                        clientId,
+                        PaymentStatus.REFUNDED,
+                        startOfMonth,
+                        endOfMonth
+                );
+
+        if (monthlyRefundCount >= 20) {
+            throw new BadRequestException("Monthly refund limit exceeded");
+        }
         paymentCommandService.markRefundInProgress(paymentId);
 
         systemLogService.save(SystemLogEntity.builder()

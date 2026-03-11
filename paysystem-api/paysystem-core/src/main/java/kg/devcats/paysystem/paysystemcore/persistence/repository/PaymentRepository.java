@@ -106,4 +106,10 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
             """, nativeQuery = true)
     int cancelStuckRefundInProgressNative(@Param("threshold") LocalDateTime threshold);
 
+    long countByClientIdAndStatusAndCreatedAtBetween(
+            Long clientId,
+            PaymentStatus status,
+            LocalDateTime start,
+            LocalDateTime end
+    );
 }
