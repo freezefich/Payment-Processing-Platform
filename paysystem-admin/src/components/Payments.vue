@@ -8,7 +8,7 @@ import { useNotifyStore } from '@/stores/notify.store.js'
 const paymentsStore = usePaymentsStore()
 const notify = useNotifyStore()
 
-const headers = [
+const headers =[
   { title: 'ID', key: 'id', width: '90px', align: 'start' },
   { title: 'Client ID', key: 'clientId', width: '110px', align: 'start' },
   { title: 'Service ID', key: 'serviceId', width: '110px', align: 'start' },
@@ -32,9 +32,7 @@ const STATUS_MAP = {
   [PAYMENT_STATUS.CREATED]: { color: 'info', icon: 'mdi-plus-circle' },
   [PAYMENT_STATUS.IN_PROGRESS]: { color: 'warning', icon: 'mdi-progress-clock' },
   [PAYMENT_STATUS.SUCCESS]: { color: 'success', icon: 'mdi-check-circle' },
-  [PAYMENT_STATUS.FAILED]: { color: 'error', icon: 'mdi-close-circle' },
-  [PAYMENT_STATUS.EXPIRED]: { color: 'grey', icon: 'mdi-timer-off' },
-  [PAYMENT_STATUS.REFUND_IN_PROGRESS]: { color: 'warning', icon: 'mdi-cash-refund' },
+  [PAYMENT_STATUS.FAILED]: { color: 'error', icon: 'mdi-close-circle' },[PAYMENT_STATUS.EXPIRED]: { color: 'grey', icon: 'mdi-timer-off' },[PAYMENT_STATUS.REFUND_IN_PROGRESS]: { color: 'warning', icon: 'mdi-cash-refund' },
   [PAYMENT_STATUS.REFUNDED]: { color: 'success', icon: 'mdi-cash-check' },
   [PAYMENT_STATUS.REFUND_FAILED]: { color: 'error', icon: 'mdi-cash-remove' },
 }
@@ -75,6 +73,7 @@ onMounted(async () => {
   }
 })
 </script>
+
 <template>
   <div class="content-shell">
     <div class="content-header">
@@ -92,25 +91,14 @@ onMounted(async () => {
 
     <v-card class="content-card" variant="outlined">
       <v-card-text>
-        <div class="d-flex align-center justify-space-between mb-3">
-          <div class="text-caption">
-            Страница: <b>{{ page + 1 }}</b> / <b>{{ totalPages }}</b>
-          </div>
 
-          <div class="d-flex ga-2">
-            <v-btn variant="text" :disabled="loading || page <= 0" @click="goPrev">
-              <v-icon start>mdi-chevron-left</v-icon>
-              Назад
-            </v-btn>
-
-            <v-btn variant="text" :disabled="loading || page + 1 >= totalPages" @click="goNext">
-              Вперёд
-              <v-icon end>mdi-chevron-right</v-icon>
-            </v-btn>
-          </div>
-        </div>
-
-        <v-data-table :headers="headers" :items="items" :loading="loading" item-key="id" :items-per-page="size">
+        <v-data-table
+          :headers="headers"
+          :items="items"
+          :loading="loading"
+          item-key="id"
+          :items-per-page="size"
+        >
           <template #item.amount="{ value }">
             <div class="amount-cell">
               <v-icon size="16" class="mr-1">mdi-currency-usd</v-icon>
@@ -139,6 +127,27 @@ onMounted(async () => {
               Детали
             </v-btn>
           </template>
+
+
+          <template #bottom>
+            <div class="d-flex align-center justify-space-between pt-4 pb-2">
+              <div class="text-caption">
+                Страница: <b>{{ page + 1 }}</b> / <b>{{ totalPages }}</b>
+              </div>
+
+              <div class="d-flex ga-2">
+                <v-btn variant="text" :disabled="loading || page <= 0" @click="goPrev">
+                  <v-icon start>mdi-chevron-left</v-icon>
+                  Назад
+                </v-btn>
+
+                <v-btn variant="text" :disabled="loading || page + 1 >= totalPages" @click="goNext">
+                  Вперёд
+                  <v-icon end>mdi-chevron-right</v-icon>
+                </v-btn>
+              </div>
+            </div>
+          </template>
         </v-data-table>
       </v-card-text>
     </v-card>
@@ -147,6 +156,5 @@ onMounted(async () => {
       v-model="detailsOpen"
       :payment-id="selectedPaymentId"
     />
-
   </div>
 </template>

@@ -146,9 +146,10 @@ onMounted(handleRefresh)
     <v-card elevation="0" class="table-card">
       <VDataTable
           :headers="headers"
-          :items="items"
-          :loading="loading"
-          item-key="id"
+            :items="items"
+            :loading="loading"
+            item-key="id"
+            :items-per-page="10"
       >
         <template #item.enabled="{ value }">
           <v-chip size="small" :variant="value ? 'tonal' : 'outlined'" :color="value ? 'success' : 'error'">

@@ -79,7 +79,8 @@ public class AdminUserService {
 
     @Transactional(readOnly = true)
     public List<UserResponse> list() {
-        List<User> users = userRepository.findAll();
+        List<User> users = userRepository.findAllWithRoles();
         return users.stream().map(userMapper::toResponse).toList();
+
     }
 }

@@ -136,7 +136,7 @@ onMounted(async () => {
     <v-card class="content-card" variant="outlined">
       <v-card-text>
 
-        <v-data-table :headers="headers" :items="items" :loading="loading" item-key="id">
+        <v-data-table :headers="headers" :items="items" :loading="loading" item-key="id" :items-per-page="10">
 
           <template #item.balance="{ value }">
             <div class="balance-cell">
