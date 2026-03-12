@@ -29,6 +29,9 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     long countByRemovedAtIsNullAndCreatedAtGreaterThanEqual(LocalDateTime from);
     long countByStatusAndRemovedAtIsNullAndCreatedAtGreaterThanEqual(PaymentStatus status, LocalDateTime from);
 
+    long countByRemovedAtIsNullAndCreatedAtBetween(LocalDateTime from, LocalDateTime to);
+    long countByStatusAndRemovedAtIsNullAndCreatedAtBetween(PaymentStatus status, LocalDateTime from, LocalDateTime to);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
                 SELECT p
