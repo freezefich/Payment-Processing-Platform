@@ -109,7 +109,7 @@ public class PaymentProcessingService implements PaymentService {
             paymentCommandService.markSuccess(paymentId);
             payment.setStatus(PaymentStatus.SUCCESS);
 
-            paymentMetrics.incSuccess();
+
 
             systemLogService.info(
                     PaymentAuditOperation.PAYMENT_PROCESS.name(),
@@ -125,7 +125,7 @@ public class PaymentProcessingService implements PaymentService {
         } catch (BadRequestException | EntityNotFoundException e) {
             paymentCommandService.markFailed(paymentId);
 
-            paymentMetrics.incFailed();
+          ;
 
             systemLogService.error(PaymentAuditOperation.PAYMENT_PROCESS.name(),
                     "Payment " + paymentId + " failed: " + e.getMessage(), e);
@@ -134,7 +134,6 @@ public class PaymentProcessingService implements PaymentService {
         } catch (Exception e) {
             paymentCommandService.markFailed(paymentId);
 
-            paymentMetrics.incFailed();
 
             systemLogService.error(PaymentAuditOperation.PAYMENT_PROCESS.name(),
                     "Payment " + paymentId + " system error", e);
