@@ -10,6 +10,14 @@
       </div>
     </div>
 
+    <div v-if="store.error" class="error-banner">
+      ⚠ {{ store.error }}
+    </div>
+
+    <div v-if="exportError" class="error-banner">
+      ⚠ {{ exportError }}
+    </div>
+
     <ReportFilters
       :filters="store.filters"
       :loading="store.loading"
@@ -38,7 +46,7 @@
 </template>
 
 <script setup>
-import { onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useReportsStore } from '@/stores/reports.store'
 import { downloadPaymentsCsv, downloadPaymentsXlsx } from '@/services/reports.service'
 
@@ -48,6 +56,7 @@ import ExportButtons from '@/components/reports/ExportButtons.vue'
 import ReportTable from '@/components/reports/ReportTable.vue'
 
 const store = useReportsStore()
+const exportError = ref(null)
 
 onMounted(async () => {
   await store.load()
@@ -64,11 +73,40 @@ async function onReset() {
 }
 
 async function onCsv() {
-  await downloadPaymentsCsv(store.filters)
+  exportError.value = null
+  if (!validateExportDateRange()) return
+  try {
+    await downloadPaymentsCsv(store.filters)
+  } catch (e) {
+    exportError.value = e?.response?.data?.error_message || e?.message || 'Ошибка экспорта CSV'
+  }
 }
 
 async function onXlsx() {
-  await downloadPaymentsXlsx(store.filters)
+  exportError.value = null
+  if (!validateExportDateRange()) return
+  try {
+    await downloadPaymentsXlsx(store.filters)
+  } catch (e) {
+    exportError.value = e?.response?.data?.error_message || e?.message || 'Ошибка экспорта XLSX'
+  }
+}
+
+function validateExportDateRange() {
+  const { dateFrom, dateTo } = store.filters
+  if (!dateFrom || !dateTo) {
+    exportError.value = 'Для экспорта укажите дату от и дату до (диапазон не более 1 месяца)'
+    return false
+  }
+  const from = new Date(dateFrom)
+  const to = new Date(dateTo)
+  const maxTo = new Date(from)
+  maxTo.setMonth(maxTo.getMonth() + 1)
+  if (to > maxTo) {
+    exportError.value = 'Диапазон дат для экспорта не может превышать 1 месяц'
+    return false
+  }
+  return true
 }
 </script>
 
@@ -81,4 +119,13 @@ async function onXlsx() {
   background: #fff; cursor: pointer;
 }
 .actions .btn:disabled { opacity:.6; cursor:not-allowed; }
+.error-banner {
+  background: #fdecec;
+  border: 1px solid #f7caca;
+  border-radius: 10px;
+  padding: 12px 16px;
+  color: #c0392b;
+  margin-bottom: 14px;
+  font-size: 14px;
+}
 </style>

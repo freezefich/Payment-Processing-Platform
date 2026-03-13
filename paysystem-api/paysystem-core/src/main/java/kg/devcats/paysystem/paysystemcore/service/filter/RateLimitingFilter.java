@@ -36,9 +36,9 @@ public class RateLimitingFilter implements Filter {
     private static final long LOG_COOLDOWN_MS = 5_000;
 
     public RateLimitingFilter(
-        @Value("${rate-limit.capacity}") long capacity,
-        @Value("${rate-limit.period-seconds}") long periodSeconds,
-        SystemLogService systemLogService
+            @Value("${rate-limit.capacity}") long capacity,
+            @Value("${rate-limit.period-seconds}") long periodSeconds,
+            SystemLogService systemLogService
     ) {
         this.capacity = capacity;
         this.periodSeconds = periodSeconds;
@@ -47,15 +47,15 @@ public class RateLimitingFilter implements Filter {
 
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
-        throws IOException, ServletException {
+            throws IOException, ServletException {
 
         HttpServletRequest req = (HttpServletRequest) request;
         HttpServletResponse res = (HttpServletResponse) response;
 
         String xForwardedFor = req.getHeader("X-Forwarded-For");
         String ip = (xForwardedFor != null && !xForwardedFor.isBlank())
-            ? xForwardedFor.split(",")[0].trim()
-            : req.getRemoteAddr();
+                ? xForwardedFor.split(",")[0].trim()
+                : req.getRemoteAddr();
 
         String path = req.getRequestURI();
         String key;
@@ -69,9 +69,9 @@ public class RateLimitingFilter implements Filter {
 
         Bucket bucket = buckets.computeIfAbsent(key, k -> {
             Bandwidth limit = Bandwidth.builder()
-                .capacity(capacity)
-                .refillIntervally(capacity, Duration.ofSeconds(periodSeconds))
-                .build();
+                    .capacity(capacity)
+                    .refillIntervally(capacity, Duration.ofSeconds(periodSeconds))
+                    .build();
             return Bucket.builder().addLimit(limit).build();
         });
 
@@ -86,7 +86,7 @@ public class RateLimitingFilter implements Filter {
         }
 
         long waitSeconds = Math.max(1,
-            (probe.getNanosToWaitForRefill() + 999_999_999L) / 1_000_000_000L
+                (probe.getNanosToWaitForRefill() + 999_999_999L) / 1_000_000_000L
         );
 
         logRateLimitExceededIfNeeded(key, ip, req.getMethod(), req.getRequestURI(), waitSeconds);
@@ -98,10 +98,10 @@ public class RateLimitingFilter implements Filter {
     }
 
     private void logRateLimitExceededIfNeeded(String key,
-                                                String ip,
-                                                String method,
-                                                String url,
-                                                long waitSeconds) {
+                                              String ip,
+                                              String method,
+                                              String url,
+                                              long waitSeconds) {
 
         long nowMs = System.currentTimeMillis();
         Long last = lastLogged.get(key);
@@ -114,20 +114,20 @@ public class RateLimitingFilter implements Filter {
         OffsetDateTime now = OffsetDateTime.now();
 
         String message = "Rate limit exceeded: ip=%s method=%s url=%s key=%s retryAfter=%ds"
-            .formatted(ip, method, url, key, waitSeconds);
+                .formatted(ip, method, url, key, waitSeconds);
 
         SystemLogEntity log = SystemLogEntity.builder()
-            .operation("RATE_LIMIT_EXCEEDED")
-            .level("WARN")
-            .message(message)
-            .clientIp(ip)
-            .requestMethod(method)
-            .requestUrl(url)
-            .responseStatus(429)
-            .requestTime(now)
-            .responseTime(now)
-            .responseTimeMs(0)
-            .build();
+                .operation("RATE_LIMIT_EXCEEDED")
+                .level("WARN")
+                .message(message)
+                .clientIp(ip)
+                .requestMethod(method)
+                .requestUrl(url)
+                .responseStatus(429)
+                .requestTime(now)
+                .responseTime(now)
+                .responseTimeMs(0)
+                .build();
 
         systemLogService.save(log);
     }

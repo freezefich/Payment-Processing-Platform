@@ -136,7 +136,7 @@ onMounted(async () => {
     <v-card class="content-card" variant="outlined">
       <v-card-text>
 
-        <v-data-table :headers="headers" :items="items" :loading="loading" item-key="id">
+        <v-data-table :headers="headers" :items="items" :loading="loading" item-key="id" :items-per-page="10">
 
           <template #item.balance="{ value }">
             <div class="balance-cell">
@@ -171,7 +171,7 @@ onMounted(async () => {
     <v-card :title="isEdit ? 'Редактировать клиента' : 'Новый клиент'">
       <v-card-text>
         <v-form v-model="valid" @submit.prevent="handleSave">
-          <v-text-field v-model="form.name" label="ФИО" :rules="[v => !!v || 'Обязательно']"></v-text-field>
+          <v-text-field v-model="form.name" label="Название" :rules="[v => !!v || 'Обязательно']"></v-text-field>
 
           <v-text-field
               v-if="!isEdit"

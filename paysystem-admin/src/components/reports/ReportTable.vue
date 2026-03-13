@@ -75,8 +75,9 @@ function dt(v) {
 }
 function badgeClass(s) {
   if (s === 'SUCCESS') return 'ok'
-  if (s === 'FAILED') return 'bad'
-  if (s === 'PENDING') return 'warn'
+  if (s === 'FAILED' || s === 'REFUND_FAILED' || s === 'EXPIRED') return 'bad'
+  if (s === 'IN_PROGRESS' || s === 'CREATED' || s === 'REFUND_IN_PROGRESS') return 'warn'
+  if (s === 'REFUNDED') return 'refunded'
   return 'neutral'
 }
 </script>
@@ -92,6 +93,7 @@ th, td { padding: 10px; border-bottom:1px solid #eee; text-align:left; white-spa
 .badge.ok { background:#eaf8ef; border-color:#cdeed8; }
 .badge.bad { background:#fdecec; border-color:#f7caca; }
 .badge.warn { background:#fff7e6; border-color:#ffe0a3; }
+.badge.refunded { background:#e8f0fe; border-color:#b3c9fb; }
 .badge.neutral { background:#f3f3f3; }
 .pager { display:flex; align-items:center; justify-content:space-between; margin-top: 12px; }
 .btn { padding: 10px 12px; border-radius:10px; border:1px solid #ddd; background:#fff; cursor:pointer; }
