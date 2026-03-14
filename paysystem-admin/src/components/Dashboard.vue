@@ -31,7 +31,7 @@ const rangeError = ref("");
 const validateRange = () => {
   if (!useCustomRange.value) return true;
   if (!dateFrom.value || !dateTo.value) {
-    rangeError.value = "Укажите обе даты";
+    rangeError.value = "";
     return false;
   }
   const from = new Date(dateFrom.value);
@@ -59,8 +59,8 @@ const load = async () => {
   try {
     if (useCustomRange.value && dateFrom.value && dateTo.value) {
       metrics.value = await getDashboardMetrics({
-        dateFrom: new Date(dateFrom.value + "T00:00:00").toISOString(),
-        dateTo: new Date(dateTo.value + "T23:59:59").toISOString(),
+        dateFrom: dateFrom.value + "T00:00:00",
+        dateTo: dateTo.value + "T23:59:59",
       });
     } else {
       metrics.value = await getDashboardMetrics({ period: period.value });
@@ -134,6 +134,7 @@ onMounted(load);
               density="compact"
               variant="outlined"
               style="max-width: 170px"
+              :min="dateFrom"
               :max="today"
               hide-details
           />

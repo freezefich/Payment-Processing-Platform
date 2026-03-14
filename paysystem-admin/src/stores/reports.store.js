@@ -19,7 +19,7 @@ export const useReportsStore = defineStore('reports', {
 
     page: 0,
     size: 20,
-    sort: 'createdAt,desc',
+    sort: 'created_at,desc',
 
     rows: [],
     totalElements: 0,
