@@ -41,6 +41,9 @@ public class User {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
+    @Column(name = "removed_at")
+    private LocalDateTime removedAt;
+
     @Column(name = "last_login_at")
     private LocalDateTime lastLoginAt;
 

@@ -1,0 +1,26 @@
+package kg.devcats.paysystem.paysystemadminapi.user.service;
+
+import kg.devcats.paysystem.paysystemcore.exception.EntityNotFoundException;
+import kg.devcats.paysystem.paysystemcore.persistence.repository.UserRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class UserLoginTracker {
+
+    private final UserRepository userRepository;
+
+    public UserLoginTracker(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
+
+
+    @Transactional
+    public void updateLastLogin(String email) {
+        int updated = userRepository.updateLastLogin(email);
+
+        if (updated == 0) {
+            throw new EntityNotFoundException("User not found");
+        }
+    }
+}

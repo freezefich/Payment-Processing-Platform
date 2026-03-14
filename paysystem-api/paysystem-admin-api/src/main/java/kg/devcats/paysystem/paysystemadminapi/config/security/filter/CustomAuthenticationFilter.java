@@ -7,6 +7,7 @@ import io.github.bucket4j.ConsumptionProbe;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import kg.devcats.paysystem.paysystemadminapi.user.service.UserLoginTracker;
 import kg.devcats.paysystem.paysystemcore.service.LoginBruteforceLimiter;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -30,16 +31,19 @@ public class CustomAuthenticationFilter extends UsernamePasswordAuthenticationFi
     private final long refreshTtlMs;
 
     private final LoginBruteforceLimiter loginLimiter;
+    private final UserLoginTracker userLoginTracker;
 
     public CustomAuthenticationFilter(AuthenticationManager authenticationManager,
                                       String secret,
                                       long accessTtlMs,
                                       long refreshTtlMs,
-                                      LoginBruteforceLimiter loginLimiter) {
+                                      LoginBruteforceLimiter loginLimiter,
+                                      UserLoginTracker userLoginTracker) {
         this.secret = secret;
         this.accessTtlMs = accessTtlMs;
         this.refreshTtlMs = refreshTtlMs;
         this.loginLimiter = loginLimiter;
+        this.userLoginTracker = userLoginTracker;
         setAuthenticationManager(authenticationManager);
     }
 
@@ -103,6 +107,8 @@ public class CustomAuthenticationFilter extends UsernamePasswordAuthenticationFi
                                             Authentication authentication) throws IOException {
 
         UserDetails user = (UserDetails) authentication.getPrincipal();
+
+        userLoginTracker.updateLastLogin(user.getUsername());
 
         Algorithm algorithm = Algorithm.HMAC256(secret.getBytes());
         Date now = new Date();
