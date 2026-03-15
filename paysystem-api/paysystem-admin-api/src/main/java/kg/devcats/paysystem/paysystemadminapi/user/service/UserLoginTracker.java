@@ -17,10 +17,14 @@ public class UserLoginTracker {
 
     @Transactional
     public void updateLastLogin(String email) {
+
+        if (email == null || email.isBlank()) {
+            throw new IllegalArgumentException("Email must not be null or blank");
+        }
         int updated = userRepository.updateLastLogin(email);
 
         if (updated == 0) {
-            throw new EntityNotFoundException("User not found");
+            throw new EntityNotFoundException("User not found with email" + email);
         }
     }
 }
