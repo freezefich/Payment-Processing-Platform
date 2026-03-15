@@ -112,4 +112,5 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
             LocalDateTime start,
             LocalDateTime end
     );
-}
+
+    List<Payment> getAllByClient_IdAndRemovedAtIsNullAndStatus(Long client_id, PaymentStatus status);}
