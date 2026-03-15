@@ -1,10 +1,10 @@
 package kg.devcats.paysystem.paysystemadminapi.service.service;
 
+import kg.devcats.paysystem.paysystemadminapi.service.mapper.ServiceMapper;
 import kg.devcats.paysystem.paysystemadminapi.service.payload.request.ServiceCreateRequest;
 import kg.devcats.paysystem.paysystemadminapi.service.payload.request.ServiceUpdateRequest;
 import kg.devcats.paysystem.paysystemadminapi.service.payload.response.ServiceResponse;
-import kg.devcats.paysystem.paysystemadminapi.service.mapper.ServiceMapper;
-import kg.devcats.paysystem.paysystemcore.exception.EntityNotFoundException;
+import kg.devcats.paysystem.paysystemcore.exception.service.ServiceNotFoundException;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.ServiceEntity;
 import kg.devcats.paysystem.paysystemcore.persistence.repository.ServiceRepository;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +32,7 @@ public class ServiceCatalogManagementService implements ServiceCatalogService {
     @Override
     public ServiceResponse getById(Long id) {
         ServiceEntity entity = serviceRepository.findByIdAndRemovedAtIsNull(id)
-                .orElseThrow(() -> new EntityNotFoundException("Service with ID " + id + " not found"));
+                .orElseThrow(() -> new ServiceNotFoundException("Service with ID " + id + " not found"));
         return serviceMapper.toResponse(entity);
     }
 
@@ -55,7 +55,7 @@ public class ServiceCatalogManagementService implements ServiceCatalogService {
     public ServiceResponse update(Long id, ServiceUpdateRequest request) {
 
         ServiceEntity entity = serviceRepository.findByIdAndRemovedAtIsNull(id)
-                .orElseThrow(() -> new RuntimeException("Service not found"));
+                .orElseThrow(() -> new ServiceNotFoundException("Service not found"));
 
         if (request.name() != null) {
             entity.setName(request.name());
@@ -73,7 +73,7 @@ public class ServiceCatalogManagementService implements ServiceCatalogService {
     public void delete(Long id) {
 
         ServiceEntity entity = serviceRepository.findByIdAndRemovedAtIsNull(id)
-                .orElseThrow(() -> new RuntimeException("Service not found"));
+                .orElseThrow(() -> new ServiceNotFoundException("Service not found"));
 
         entity.setRemovedAt(LocalDateTime.now());
     }

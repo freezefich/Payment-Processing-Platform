@@ -1,10 +1,10 @@
 package kg.devcats.paysystem.paysystemadminapi.user.service;
 
-import kg.devcats.paysystem.paysystemcore.exception.BadRequestException;
+import kg.devcats.paysystem.paysystemadminapi.user.mapper.UserMapper;
 import kg.devcats.paysystem.paysystemadminapi.user.payload.request.UserCreateRequest;
 import kg.devcats.paysystem.paysystemadminapi.user.payload.request.UserUpdateRequest;
 import kg.devcats.paysystem.paysystemadminapi.user.payload.response.UserResponse;
-import kg.devcats.paysystem.paysystemadminapi.user.mapper.UserMapper;
+import kg.devcats.paysystem.paysystemcore.exception.user.EmailAlreadyExistsException;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.Role;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.User;
 import kg.devcats.paysystem.paysystemcore.persistence.repository.RoleRepository;
@@ -29,7 +29,7 @@ public class AdminUserService {
 
     public UserResponse create(UserCreateRequest req) {
         if (userRepository.existsByEmail(req.email())) {
-            throw new BadRequestException("Email already exists");
+            throw new EmailAlreadyExistsException("Email already exists");
         }
 
         User user = userMapper.fromCreate(req);
@@ -50,7 +50,7 @@ public class AdminUserService {
     public UserResponse update(Long id, UserUpdateRequest req) {
         User user = userRepository.findById(id).orElseThrow();
         if (!user.getEmail().equals(req.email()) && userRepository.existsByEmail(req.email())) {
-            throw new BadRequestException("Email already exists");
+            throw new EmailAlreadyExistsException("Email already exists");
         }
 
         userMapper.update(user, req);
