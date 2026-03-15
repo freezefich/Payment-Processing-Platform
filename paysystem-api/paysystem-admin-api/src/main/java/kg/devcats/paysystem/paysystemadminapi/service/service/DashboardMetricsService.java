@@ -17,9 +17,10 @@ public class DashboardMetricsService {
         this.paymentRepository = paymentRepository;
     }
 
-    public DashboardMetricsResponse getMetrics(String period) {
+    public DashboardMetricsResponse getMetrics(String period, LocalDateTime dateFrom, LocalDateTime dateTo) {
 
-        LocalDateTime from = resolveFrom(period);
+        LocalDateTime from = dateFrom != null ? dateFrom : resolveFrom(period);
+        LocalDateTime to = dateTo != null ? dateTo : LocalDateTime.now();
 
         long total;
         long success;
@@ -32,10 +33,10 @@ public class DashboardMetricsService {
             failed = paymentRepository.countByStatusAndRemovedAtIsNull(PaymentStatus.FAILED);
             refunded = paymentRepository.countByStatusAndRemovedAtIsNull(PaymentStatus.REFUNDED);
         } else {
-            total = paymentRepository.countByRemovedAtIsNullAndCreatedAtGreaterThanEqual(from);
-            success = paymentRepository.countByStatusAndRemovedAtIsNullAndCreatedAtGreaterThanEqual(PaymentStatus.SUCCESS, from);
-            failed = paymentRepository.countByStatusAndRemovedAtIsNullAndCreatedAtGreaterThanEqual(PaymentStatus.FAILED, from);
-            refunded = paymentRepository.countByStatusAndRemovedAtIsNullAndCreatedAtGreaterThanEqual(PaymentStatus.REFUNDED, from);
+            total = paymentRepository.countByRemovedAtIsNullAndCreatedAtBetween(from, to);
+            success = paymentRepository.countByStatusAndRemovedAtIsNullAndCreatedAtBetween(PaymentStatus.SUCCESS, from, to);
+            failed = paymentRepository.countByStatusAndRemovedAtIsNullAndCreatedAtBetween(PaymentStatus.FAILED, from, to);
+            refunded = paymentRepository.countByStatusAndRemovedAtIsNullAndCreatedAtBetween(PaymentStatus.REFUNDED, from, to);
         }
 
         long manual = 0;
@@ -44,6 +45,7 @@ public class DashboardMetricsService {
     }
 
     private LocalDateTime resolveFrom(String period) {
+        if (period == null) return null;
         return switch (period) {
             case "today" -> LocalDate.now().atStartOfDay();
             case "7d" -> LocalDateTime.now().minusDays(7);

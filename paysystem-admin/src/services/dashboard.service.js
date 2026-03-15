@@ -1,11 +1,16 @@
 import axios from "axios";
 
-export async function getDashboardMetrics(period = "7d") {
+export async function getDashboardMetrics({ period, dateFrom, dateTo } = {}) {
 
   const token = localStorage.getItem("accessToken");
 
+  const params = {};
+  if (period) params.period = period;
+  if (dateFrom) params.dateFrom = dateFrom;
+  if (dateTo) params.dateTo = dateTo;
+
   const { data } = await axios.get("/api/dashboard/metrics", {
-    params: { period },
+    params,
     headers: {
       Authorization: `Bearer ${token}`
     }
