@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import kg.devcats.paysystem.paysystemadminapi.config.security.filter.CustomAuthenticationFilter;
 import kg.devcats.paysystem.paysystemadminapi.config.security.filter.CustomAuthorizationFilter;
 import kg.devcats.paysystem.paysystemadminapi.config.security.filter.CustomRefreshFilter;
+import kg.devcats.paysystem.paysystemadminapi.user.service.UserLoginTracker;
 import kg.devcats.paysystem.paysystemcore.persistence.repository.UserRepository;
 import kg.devcats.paysystem.paysystemcore.service.LoginBruteforceLimiter;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -47,10 +48,11 @@ public class SecurityConfig {
                                         @Qualifier("jwtAuthenticationManager") AuthenticationManager authenticationManager,
                                         UserRepository userRepository,
                                         ObjectMapper objectMapper,
-                                        LoginBruteforceLimiter loginLimiter) {
+                                        LoginBruteforceLimiter loginLimiter,
+                                        UserLoginTracker userLoginTracker) {
 
         CustomAuthenticationFilter authFilter =
-                new CustomAuthenticationFilter(authenticationManager, secret, accessTtlMs, refreshTtlMs, loginLimiter);
+                new CustomAuthenticationFilter(authenticationManager, secret, accessTtlMs, refreshTtlMs, loginLimiter, userLoginTracker);
         authFilter.setFilterProcessesUrl("/api/auth/login");
 
         CustomRefreshFilter refreshFilter =

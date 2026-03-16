@@ -14,21 +14,22 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.NoSuchElementException;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
-public class AdminUserService {
+public class UserAdministrationService implements UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
     private final RoleRepository roleRepository;
 
-    public UserResponse create(UserCreateRequest req) {
-        if (userRepository.existsByEmail(req.email())) {
+    public UserResponse createUser(UserCreateRequest req) {
+        if (userRepository.existsByEmailAndRemovedAtIsNull(req.email())) {
             throw new BadRequestException("Email already exists");
         }
 
@@ -46,10 +47,18 @@ public class AdminUserService {
         return userMapper.toResponse(userRepository.save(user));
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<UserResponse> getAllUsers() {
+        List<User> users = userRepository.findAllWithRoles();
+        return users.stream().map(userMapper::toResponse).toList();
+    }
+
     @Transactional
-    public UserResponse update(Long id, UserUpdateRequest req) {
-        User user = userRepository.findById(id).orElseThrow();
-        if (!user.getEmail().equals(req.email()) && userRepository.existsByEmail(req.email())) {
+    public UserResponse updateUser(Long id, UserUpdateRequest req) {
+        User user = userRepository.findByIdAndRemovedAtIsNull(id)
+            .orElseThrow(() -> new NoSuchElementException("User not found"));
+        if (!user.getEmail().equals(req.email()) && userRepository.existsByEmailAndRemovedAtIsNull(req.email())) {
             throw new BadRequestException("Email already exists");
         }
 
@@ -62,25 +71,20 @@ public class AdminUserService {
             user.getUserRoles().clear();
             for (String roleName : req.roles()) {
                 Role role = roleRepository.findByName(roleName)
-                        .orElseThrow(() -> new NoSuchElementException("Role not found: " + roleName));
+                    .orElseThrow(() -> new NoSuchElementException("Role not found: " + roleName));
                 user.addRole(role);
             }
         }
         return userMapper.toResponse(user);
     }
 
-    public void delete(Long id) {
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("User not found"));
+    @Override
+    public void deleteUser(Long id) {
+        User user = userRepository.findByIdAndRemovedAtIsNull(id)
+            .orElseThrow(() -> new NoSuchElementException("User not found"));
 
-        user.setEnabled(false);
+        user.setRemovedAt(LocalDateTime.now());
         userRepository.save(user);
     }
 
-    @Transactional(readOnly = true)
-    public List<UserResponse> list() {
-        List<User> users = userRepository.findAllWithRoles();
-        return users.stream().map(userMapper::toResponse).toList();
-
-    }
 }
