@@ -5,6 +5,7 @@ import kg.devcats.paysystem.paysystemadminapi.user.payload.request.UserCreateReq
 import kg.devcats.paysystem.paysystemadminapi.user.payload.request.UserUpdateRequest;
 import kg.devcats.paysystem.paysystemadminapi.user.payload.response.UserResponse;
 import kg.devcats.paysystem.paysystemcore.exception.user.EmailAlreadyExistsException;
+import kg.devcats.paysystem.paysystemcore.exception.user.UserNotFoundException;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.Role;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.User;
 import kg.devcats.paysystem.paysystemcore.persistence.repository.RoleRepository;
@@ -14,21 +15,23 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.NoSuchElementException;
 
 @Service
 @RequiredArgsConstructor
-@Transactional
-public class AdminUserService {
+public class UserAdministrationService implements UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
     private final RoleRepository roleRepository;
 
-    public UserResponse create(UserCreateRequest req) {
-        if (userRepository.existsByEmail(req.email())) {
+    @Override
+    @Transactional
+    public UserResponse createUser(UserCreateRequest req) {
+        if (userRepository.existsByEmailAndRemovedAtIsNull(req.email())) {
             throw new EmailAlreadyExistsException("Email already exists");
         }
 
@@ -46,10 +49,19 @@ public class AdminUserService {
         return userMapper.toResponse(userRepository.save(user));
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<UserResponse> getAllUsers() {
+        List<User> users = userRepository.findAllWithRoles();
+        return users.stream().map(userMapper::toResponse).toList();
+    }
+
+    @Override
     @Transactional
-    public UserResponse update(Long id, UserUpdateRequest req) {
-        User user = userRepository.findById(id).orElseThrow();
-        if (!user.getEmail().equals(req.email()) && userRepository.existsByEmail(req.email())) {
+    public UserResponse updateUser(Long id, UserUpdateRequest req) {
+        User user = userRepository.findByIdAndRemovedAtIsNull(id)
+            .orElseThrow(() -> new UserNotFoundException("User not found with ID: " + id));
+        if (!user.getEmail().equals(req.email()) && userRepository.existsByEmailAndRemovedAtIsNull(req.email())) {
             throw new EmailAlreadyExistsException("Email already exists");
         }
 
@@ -69,18 +81,14 @@ public class AdminUserService {
         return userMapper.toResponse(user);
     }
 
-    public void delete(Long id) {
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("User not found"));
+    @Override
+    @Transactional
+    public void deleteUser(Long id) {
+        User user = userRepository.findByIdAndRemovedAtIsNull(id)
+            .orElseThrow(() -> new UserNotFoundException("User not found with ID: " + id));
 
-        user.setEnabled(false);
+        user.setRemovedAt(LocalDateTime.now());
         userRepository.save(user);
     }
 
-    @Transactional(readOnly = true)
-    public List<UserResponse> list() {
-        List<User> users = userRepository.findAllWithRoles();
-        return users.stream().map(userMapper::toResponse).toList();
-
-    }
 }

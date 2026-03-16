@@ -3,12 +3,12 @@
     <div class="grid">
       <div class="field">
         <label>Дата от</label>
-        <input type="datetime-local" v-model="local.dateFrom" :disabled="loading" />
+        <input type="date" v-model="local.dateFrom" :max="today" :disabled="loading" />
       </div>
 
       <div class="field">
         <label>Дата до</label>
-        <input type="datetime-local" v-model="local.dateTo" :disabled="loading" />
+        <input type="date" v-model="local.dateTo" :min="local.dateFrom" :max="today" :disabled="loading" />
       </div>
 
       <div class="field">
@@ -68,6 +68,7 @@ const props = defineProps({
 const emit = defineEmits(['apply', 'reset'])
 
 const dateError = ref(null)
+const today = new Date().toISOString().split('T')[0]
 
 const local = reactive({
   dateFrom: props.filters.dateFrom || '',

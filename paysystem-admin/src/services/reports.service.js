@@ -1,11 +1,19 @@
-import api from '@/services/api' // если путь другой — поправь под ваш axios instance
+import api from '@/services/api'
 
-function normalizeLocalDateTime(v) {
-  // input datetime-local даёт "YYYY-MM-DDTHH:mm"
+function normalizeDateFrom(v) {
   if (!v) return undefined
   const s = String(v).trim()
   if (!s) return undefined
-  return s.length === 16 ? `${s}:00` : s // добавим секунды
+  if (s.includes('T')) return s.length === 16 ? `${s}:00` : s
+  return `${s}T00:00:00`
+}
+
+function normalizeDateTo(v) {
+  if (!v) return undefined
+  const s = String(v).trim()
+  if (!s) return undefined
+  if (s.includes('T')) return s.length === 16 ? `${s}:00` : s
+  return `${s}T23:59:59`
 }
 
 function cleanParams(obj) {
@@ -22,8 +30,8 @@ function cleanParams(obj) {
 export function fetchPaymentsReport(params) {
   const p = cleanParams({
     ...params,
-    dateFrom: normalizeLocalDateTime(params?.dateFrom),
-    dateTo: normalizeLocalDateTime(params?.dateTo),
+    dateFrom: normalizeDateFrom(params?.dateFrom),
+    dateTo: normalizeDateTo(params?.dateTo),
   })
 
   return api.get('/reports/payments', { params: p })
@@ -36,8 +44,8 @@ export function fetchPaymentsAggByStatuses() {
 export async function downloadPaymentsCsv(filters) {
   const params = cleanParams({
     ...filters,
-    dateFrom: normalizeLocalDateTime(filters?.dateFrom),
-    dateTo: normalizeLocalDateTime(filters?.dateTo),
+    dateFrom: normalizeDateFrom(filters?.dateFrom),
+    dateTo: normalizeDateTo(filters?.dateTo),
   })
 
   const res = await api.get('/reports/payments/export.csv', {
@@ -51,8 +59,8 @@ export async function downloadPaymentsCsv(filters) {
 export async function downloadPaymentsXlsx(filters) {
   const params = cleanParams({
     ...filters,
-    dateFrom: normalizeLocalDateTime(filters?.dateFrom),
-    dateTo: normalizeLocalDateTime(filters?.dateTo),
+    dateFrom: normalizeDateFrom(filters?.dateFrom),
+    dateTo: normalizeDateTo(filters?.dateTo),
   })
 
   const res = await api.get('/reports/payments/export.xlsx', {

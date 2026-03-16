@@ -13,22 +13,22 @@ export const useUsersService = () => {
     })
 
     const getAllUsers = async () => {
-        const res = await api.get('/admin/users')
+        const res = await api.get('/users')
         return (res.data || []).map(mapUser)
     }
 
     const createUser = async ({ email, password, roles }) => {
-        const res = await api.post('/admin/users', { email, password, roles })
+        const res = await api.post('/users', { email, password, roles })
         return mapUser(res.data)
     }
 
     const updateUser = async (id, payload) => {
-        const res = await api.put(`/admin/users/${id}`, payload)
+        const res = await api.put(`/users/${id}`, payload)
         return mapUser(res.data)
     }
 
     const deleteUser = async (id) => {
-        await api.delete(`/admin/users/${id}`)
+        await api.delete(`/users/${id}`)
     }
 
     return { getAllUsers, createUser, updateUser, deleteUser }
