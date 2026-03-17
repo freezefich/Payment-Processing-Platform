@@ -29,6 +29,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.UUID;
 
 @Service
 @Slf4j
@@ -49,15 +50,20 @@ public class PaymentProcessingService implements PaymentService {
 
     @Override
     @Transactional
-    public PaymentResponse createPayment(PaymentRequest payment , Long idempotencyKey) {
+    public PaymentResponse createPayment(PaymentRequest payment , UUID idempotencyKey) {
 
-        if(idempotencyKey != null) {
-            Payment existingPayment = paymentRepository.findByIdAndRemovedAtIsNull(idempotencyKey)
-                    .orElseThrow(() -> new EntityNotFoundException("Payment not found"));
-
-            return paymentMapper.mapToPaymentResponse(existingPayment);
-        }
         Client client = clientSecurityService.getCurrentClient();
+
+        if (idempotencyKey != null) {
+            Payment existingPayment = paymentRepository
+                .findByClientIdAndIdempotencyKeyAndRemovedAtIsNull(client.getId(), idempotencyKey)
+                .orElse(null);
+
+            if (existingPayment != null) {
+                return paymentMapper.mapToPaymentResponse(existingPayment);
+            }
+        }
+
         ServiceEntity serviceEntity = serviceEntityRepository
                 .findByIdAndRemovedAtIsNullAndEnabledTrue(payment.serviceId())
                 .orElseThrow(() -> new BadRequestException("Service not found or disabled"));
@@ -73,6 +79,7 @@ public class PaymentProcessingService implements PaymentService {
                 ));
 
         Payment paymentEntity = paymentMapper.mapToPayment(payment, client, serviceEntity, PaymentStatus.CREATED);
+        paymentEntity.setIdempotencyKey(idempotencyKey);
         Payment saved = paymentRepository.save(paymentEntity);
         paymentMetrics.incCreated();
         systemLogService.info(
@@ -114,7 +121,7 @@ public class PaymentProcessingService implements PaymentService {
                 existingPayment.getId(),
                 existingPayment.getRequisite()
         );
-            existingPayment.setFinalizedAt(LocalDateTime.now());
+        existingPayment.setFinalizedAt(LocalDateTime.now());
 
         return paymentMapper.mapToPaymentResponse(existingPayment);
 
@@ -122,15 +129,18 @@ public class PaymentProcessingService implements PaymentService {
 
     @Override
     @Transactional
-    public PaymentStatusResponse createAndProcessPayment(PaymentRequest request, Long idempotencyKey) {
-        if(idempotencyKey != null) {
-            Payment existingPayment = paymentRepository.findByIdAndRemovedAtIsNull(idempotencyKey)
-                    .orElseThrow(() -> new EntityNotFoundException("Payment not found"));
-
-            return new PaymentStatusResponse(existingPayment.getId(), existingPayment.getStatus());
-        }
+    public PaymentStatusResponse createAndProcessPayment(PaymentRequest request, UUID idempotencyKey) {
         Client client = clientSecurityService.getCurrentClient();
 
+        if (idempotencyKey != null) {
+            Payment existingPayment = paymentRepository
+                .findByClientIdAndIdempotencyKeyAndRemovedAtIsNull(client.getId(), idempotencyKey)
+                .orElse(null);
+
+            if (existingPayment != null) {
+                return new PaymentStatusResponse(existingPayment.getId(), existingPayment.getStatus());
+            }
+        }
         ServiceEntity service = serviceEntityRepository
             .findByIdAndRemovedAtIsNullAndEnabledTrue(request.serviceId())
             .orElseThrow(() -> new BadRequestException("Service is not found"));
@@ -156,6 +166,8 @@ public class PaymentProcessingService implements PaymentService {
 
         Payment payment = paymentMapper
             .mapToPayment(request, client, service, PaymentStatus.IN_PROGRESS);
+
+        payment.setIdempotencyKey(idempotencyKey);
 
         payment = paymentRepository.save(payment);
 
