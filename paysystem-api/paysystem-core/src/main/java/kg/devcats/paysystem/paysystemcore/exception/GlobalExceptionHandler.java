@@ -12,6 +12,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -191,6 +192,24 @@ public class GlobalExceptionHandler {
             .build();
 
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse);
+    }
+
+
+    @ExceptionHandler(MissingRequestHeaderException.class)
+    public ResponseEntity<ErrorResponse> handleMissingHeader(
+        MissingRequestHeaderException ex,
+        HttpServletRequest request
+    ) {
+        String message = ex.getHeaderName().equals("Idempotency-Key")
+            ? "Idempotency-Key header is required. Generate a UUID and pass it with every payment request."
+            : "Required header is missing: " + ex.getHeaderName();
+
+        return ResponseEntity.badRequest().body(
+            ErrorResponse.builder()
+                .path(request.getRequestURI())
+                .message(message)
+                .build()
+        );
     }
 
     @ExceptionHandler(Exception.class)
