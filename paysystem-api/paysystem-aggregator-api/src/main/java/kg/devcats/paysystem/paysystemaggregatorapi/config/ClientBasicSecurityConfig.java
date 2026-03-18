@@ -23,12 +23,18 @@ public class ClientBasicSecurityConfig {
     public SecurityFilterChain basicClientChain(
             HttpSecurity http,
             @Qualifier("clientAuthenticationManager") AuthenticationManager clientAuthManager
-    ) {
+    ) throws Exception {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationManager(clientAuthManager)
-                .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(
+                                "/actuator/prometheus",
+                                "/actuator/health"
+                        ).permitAll()
+                        .anyRequest().authenticated()
+                )
                 .httpBasic(Customizer.withDefaults())
                 .build();
     }
