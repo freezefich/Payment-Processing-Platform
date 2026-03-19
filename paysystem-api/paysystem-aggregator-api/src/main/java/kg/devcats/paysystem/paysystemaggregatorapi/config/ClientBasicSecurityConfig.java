@@ -2,7 +2,6 @@ package kg.devcats.paysystem.paysystemaggregatorapi.config;
 
 import kg.devcats.paysystem.paysystemaggregatorapi.config.filter.IpWhitelistFilter;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -20,7 +19,6 @@ import org.springframework.security.web.authentication.www.BasicAuthenticationFi
 
 @Configuration
 @EnableWebSecurity
-@EnableConfigurationProperties(IpWhitelistProperties.class)
 public class ClientBasicSecurityConfig {
 
     @Bean
