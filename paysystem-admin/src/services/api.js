@@ -18,7 +18,6 @@ const raw = axios.create({
     },
 })
 
-// lock + очередь запросов
 let isRefreshing = false
 let refreshQueue = []
 
