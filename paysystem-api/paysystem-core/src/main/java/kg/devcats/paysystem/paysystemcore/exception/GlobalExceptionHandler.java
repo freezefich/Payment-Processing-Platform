@@ -201,7 +201,7 @@ public class GlobalExceptionHandler {
         HttpServletRequest request
     ) {
         String message = ex.getHeaderName().equals("Idempotency-Key")
-            ? "Idempotency-Key header is required. Generate a UUID and pass it with every payment request."
+            ? "Idempotency-Key header is required. Generate a key and pass it with every payment request."
             : "Required header is missing: " + ex.getHeaderName();
 
         return ResponseEntity.badRequest().body(

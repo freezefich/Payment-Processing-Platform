@@ -58,7 +58,7 @@ public class Payment {
     private PaymentStatus status;
 
     @Column(unique = true)
-    private UUID idempotencyKey;
+    private String idempotencyKey;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)

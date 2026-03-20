@@ -116,5 +116,5 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     List<Payment> getAllByClient_IdAndRemovedAtIsNullAndStatus(Long client_id, PaymentStatus status);
 
-    Optional<Payment> findByClientIdAndIdempotencyKeyAndRemovedAtIsNull(Long id, UUID idempotencyKey);
+    Optional<Payment> findByClientIdAndIdempotencyKeyAndRemovedAtIsNull(Long id, String idempotencyKey);
 }

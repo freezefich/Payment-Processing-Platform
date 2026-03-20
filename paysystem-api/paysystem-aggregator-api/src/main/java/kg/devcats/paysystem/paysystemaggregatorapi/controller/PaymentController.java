@@ -34,7 +34,7 @@ public class PaymentController {
     @PostMapping
     public ResponseEntity<PaymentResponse> createPayment(@Valid @RequestBody PaymentRequest paymentRequest,
                                                             @RequestHeader(value = "Idempotency-Key")
-                                                            UUID idempotencyKey) {
+                                                            String idempotencyKey) {
         PaymentResponse payment = service.createPayment(paymentRequest, idempotencyKey);
         return new ResponseEntity<>(payment, HttpStatus.CREATED);
     }
@@ -54,7 +54,7 @@ public class PaymentController {
     @PostMapping("/direct")
     public ResponseEntity<PaymentStatusResponse> createAndProcessPayment(
                                                         @Valid @RequestBody PaymentRequest paymentRequest,
-                                                        @RequestHeader(value = "Idempotency-Key") UUID idempotencyKey) {
+                                                        @RequestHeader(value = "Idempotency-Key") String idempotencyKey) {
         PaymentStatusResponse payment = service.createAndProcessPayment(paymentRequest, idempotencyKey);
         return new ResponseEntity<>(payment, HttpStatus.CREATED);
     }
