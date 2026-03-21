@@ -10,5 +10,5 @@ public record UserResponse(
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
         LocalDateTime lastLoginAt,
-        Set<String> roles
+        String role
 ) {}

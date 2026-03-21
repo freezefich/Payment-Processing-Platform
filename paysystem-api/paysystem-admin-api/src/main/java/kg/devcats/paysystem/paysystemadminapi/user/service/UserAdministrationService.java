@@ -1,10 +1,10 @@
 package kg.devcats.paysystem.paysystemadminapi.user.service;
 
-import kg.devcats.paysystem.paysystemcore.exception.BadRequestException;
+import kg.devcats.paysystem.paysystemadminapi.user.mapper.UserMapper;
 import kg.devcats.paysystem.paysystemadminapi.user.payload.request.UserCreateRequest;
 import kg.devcats.paysystem.paysystemadminapi.user.payload.request.UserUpdateRequest;
 import kg.devcats.paysystem.paysystemadminapi.user.payload.response.UserResponse;
-import kg.devcats.paysystem.paysystemadminapi.user.mapper.UserMapper;
+import kg.devcats.paysystem.paysystemcore.exception.BadRequestException;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.Role;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.User;
 import kg.devcats.paysystem.paysystemcore.persistence.repository.RoleRepository;
@@ -28,6 +28,7 @@ public class UserAdministrationService implements UserService {
     private final UserMapper userMapper;
     private final RoleRepository roleRepository;
 
+    @Override
     public UserResponse createUser(UserCreateRequest req) {
         if (userRepository.existsByEmailAndRemovedAtIsNull(req.email())) {
             throw new BadRequestException("Email already exists");
@@ -36,13 +37,14 @@ public class UserAdministrationService implements UserService {
         User user = userMapper.fromCreate(req);
         user.setPassword(passwordEncoder.encode(req.password()));
 
-        if (req.roles() != null && !req.roles().isEmpty()) {
-            for (String roleName : req.roles()) {
-                Role role = roleRepository.findByName(roleName)
-                        .orElseThrow(() -> new NoSuchElementException("Role not found: " + roleName));
-                user.addRole(role);
-            }
+        if (req.role() == null || req.role().isBlank()) {
+            throw new BadRequestException("Role is required");
         }
+
+        Role role = roleRepository.findByName(req.role())
+                .orElseThrow(() -> new NoSuchElementException("Role not found: " + req.role()));
+
+        user.setRole(role);
 
         return userMapper.toResponse(userRepository.save(user));
     }
@@ -50,41 +52,44 @@ public class UserAdministrationService implements UserService {
     @Override
     @Transactional(readOnly = true)
     public List<UserResponse> getAllUsers() {
-        List<User> users = userRepository.findAllWithRoles();
-        return users.stream().map(userMapper::toResponse).toList();
+        List<User> users = userRepository.findAllWithRole();
+        return users.stream()
+                .map(userMapper::toResponse)
+                .toList();
     }
 
-    @Transactional
+    @Override
     public UserResponse updateUser(Long id, UserUpdateRequest req) {
         User user = userRepository.findByIdAndRemovedAtIsNull(id)
-            .orElseThrow(() -> new NoSuchElementException("User not found"));
-        if (!user.getEmail().equals(req.email()) && userRepository.existsByEmailAndRemovedAtIsNull(req.email())) {
+                .orElseThrow(() -> new NoSuchElementException("User not found"));
+
+        if (req.email() != null
+                && !user.getEmail().equals(req.email())
+                && userRepository.existsByEmailAndRemovedAtIsNull(req.email())) {
             throw new BadRequestException("Email already exists");
         }
 
         userMapper.update(user, req);
 
-        if (req.password() != null) {
+        if (req.password() != null && !req.password().isBlank()) {
             user.setPassword(passwordEncoder.encode(req.password()));
         }
-        if (req.roles() != null && !req.roles().isEmpty()) {
-            user.getUserRoles().clear();
-            for (String roleName : req.roles()) {
-                Role role = roleRepository.findByName(roleName)
-                    .orElseThrow(() -> new NoSuchElementException("Role not found: " + roleName));
-                user.addRole(role);
-            }
+
+        if (req.role() != null && !req.role().isBlank()) {
+            Role role = roleRepository.findByName(req.role())
+                    .orElseThrow(() -> new NoSuchElementException("Role not found: " + req.role()));
+            user.setRole(role);
         }
-        return userMapper.toResponse(user);
+
+        return userMapper.toResponse(userRepository.save(user));
     }
 
     @Override
     public void deleteUser(Long id) {
         User user = userRepository.findByIdAndRemovedAtIsNull(id)
-            .orElseThrow(() -> new NoSuchElementException("User not found"));
+                .orElseThrow(() -> new NoSuchElementException("User not found"));
 
         user.setRemovedAt(LocalDateTime.now());
         userRepository.save(user);
     }
-
 }

@@ -13,7 +13,11 @@ import java.util.Optional;
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
 
-    @Query("SELECT u FROM User u LEFT JOIN FETCH u.userRoles ur LEFT JOIN FETCH ur.role WHERE u.email = :email")
+    @Query("""
+    SELECT u FROM User u
+    LEFT JOIN FETCH u.role
+    WHERE u.email = :email
+""")
     Optional<User> findByEmailWithRoles(@Param("email") String email);
 
     Optional<User> findByIdAndRemovedAtIsNull(Long id);
@@ -24,10 +28,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("update User u set u.lastLoginAt = CURRENT_TIMESTAMP where u.email = :email and u.removedAt is null")
     int updateLastLogin(String email);
 
-    @Query("SELECT DISTINCT u FROM User u " +
-            "LEFT JOIN FETCH u.userRoles ur " +
-            "LEFT JOIN FETCH ur.role " +
-            "WHERE u.removedAt IS NULL")
-    List<User> findAllWithRoles();
-
+    @Query("""
+    SELECT u FROM User u
+    LEFT JOIN FETCH u.role
+    WHERE u.removedAt IS NULL
+""")
+    List<User> findAllWithRole();
 }

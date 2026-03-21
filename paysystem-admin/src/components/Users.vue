@@ -11,7 +11,7 @@ const headers = [
   { title: 'ID', key: 'id', width: '90px' },
   { title: 'Email', key: 'email' },
   { title: 'Активен', key: 'enabled', align: 'center' },
-  { title: 'Роли', key: 'roles' },
+  { title: 'Роль', key: 'role' },
   { title: 'Создан', key: 'createdAt' },
   { title: 'Обновлён', key: 'updatedAt' },
   { title: 'Последний сеанс', key: 'lastLoginAt' },
@@ -36,14 +36,14 @@ const selected = ref(null)
 const createForm = ref({
   email: '',
   password: '',
-  roles: [],
+  role: null,
 })
 
 const editForm = ref({
   id: null,
   email: '',
   password: '',
-  roles: [],
+  role: null,
   enabled: true,
 })
 
@@ -55,7 +55,7 @@ const rules = {
 }
 
 const openCreate = () => {
-  createForm.value = { email: '', password: '', roles: [] }
+  createForm.value = { email: '', password: '', role: null }
   createDialog.value = true
 }
 
@@ -66,7 +66,7 @@ const submitCreate = async () => {
   await store.createUser({
     email: createForm.value.email.trim(),
     password: createForm.value.password,
-    roles: createForm.value.roles,
+    role: createForm.value.role,
   })
 
   notify.success('Пользователь успешно создан')
@@ -78,7 +78,7 @@ const openEdit = (user) => {
     id: user.id,
     email: user.email,
     password: '',
-    roles: [...(user.roles || [])],
+    role: user.role ?? null,
     enabled: !!user.enabled,
   }
   editDialog.value = true
@@ -90,7 +90,7 @@ const submitEdit = async () => {
 
   const payload = {
     email: editForm.value.email.trim(),
-    roles: editForm.value.roles,
+    role: editForm.value.role,
     enabled: editForm.value.enabled,
   }
 
@@ -157,14 +157,12 @@ onMounted(handleRefresh)
           </v-chip>
         </template>
 
-        <template #item.roles="{ value }">
-          <div class="d-flex ga-1 flex-wrap">
-            <v-chip v-for="r in (value || [])" :key="r" size="small" variant="tonal" color="primary">
-              {{ r }}
-            </v-chip>
-            <span v-if="!value || value.length === 0">—</span>
-          </div>
-        </template>
+        <template #item.role="{ value }">
+           <v-chip v-if="value" size="small" variant="tonal" color="primary">
+             {{ value }}
+           </v-chip>
+           <span v-else>—</span>
+         </template>
 
         <template #item.actions="{ item }">
           <div class="d-flex ga-2 justify-end">
@@ -204,9 +202,7 @@ onMounted(handleRefresh)
             <v-select
                 v-model="createForm.roles"
                 :items="roleOptions"
-                label="Роли"
-                multiple
-                chips
+                label="Роль"
                 clearable
             />
           </v-form>
@@ -244,9 +240,7 @@ onMounted(handleRefresh)
             <v-select
                 v-model="editForm.roles"
                 :items="roleOptions"
-                label="Роли"
-                multiple
-                chips
+                label="Роль"
                 clearable
             />
           </v-form>
