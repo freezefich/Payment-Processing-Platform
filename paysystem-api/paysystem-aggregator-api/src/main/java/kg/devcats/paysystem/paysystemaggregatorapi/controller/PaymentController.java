@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.UUID;
+
 @Validated
 @RestController
 @RequestMapping("/api/payments")
@@ -30,8 +32,10 @@ public class PaymentController {
     }
 
     @PostMapping
-    public ResponseEntity<PaymentResponse> createPayment(@Valid @RequestBody PaymentRequest paymentRequest) {
-        PaymentResponse payment = service.createPayment(paymentRequest);
+    public ResponseEntity<PaymentResponse> createPayment(@Valid @RequestBody PaymentRequest paymentRequest,
+                                                            @RequestHeader(value = "Idempotency-Key")
+                                                            String idempotencyKey) {
+        PaymentResponse payment = service.createPayment(paymentRequest, idempotencyKey);
         return new ResponseEntity<>(payment, HttpStatus.CREATED);
     }
 
@@ -50,14 +54,13 @@ public class PaymentController {
     @PostMapping("/direct")
     public ResponseEntity<PaymentStatusResponse> createAndProcessPayment(
                                                         @Valid @RequestBody PaymentRequest paymentRequest,
-                                                        @RequestHeader(value = "Idempotency-Key",
-                                                            required = false) @Positive Long idempotencyKey) {
+                                                        @RequestHeader(value = "Idempotency-Key") String idempotencyKey) {
         PaymentStatusResponse payment = service.createAndProcessPayment(paymentRequest, idempotencyKey);
         return new ResponseEntity<>(payment, HttpStatus.CREATED);
     }
 
     @PostMapping("/{id}/refund")
-    public ResponseEntity<PaymentStatusResponse> refund(@PathVariable("id") Long id,
+    public ResponseEntity<PaymentStatusResponse> refund(@PathVariable @Positive Long id,
                                                         @Valid @RequestBody RefundRequest request) {
         PaymentStatusResponse paymentStatusResponse = service.refundPayment(id, request.reason());
         return new ResponseEntity<>(paymentStatusResponse, HttpStatus.OK);
