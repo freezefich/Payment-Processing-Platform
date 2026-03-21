@@ -73,6 +73,8 @@ public class SecurityConfig {
                         "/api/auth/login",
                         "/api/auth/refresh",
                         "/api/auth/password/reset/**",
+                        "/actuator/prometheus",
+                        "/actuator/health",
                         "/api/public/**"
                     ).permitAll()
 

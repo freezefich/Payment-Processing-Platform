@@ -25,7 +25,6 @@ import kg.devcats.paysystem.paysystemcore.persistence.repository.PaymentReposito
 import kg.devcats.paysystem.paysystemcore.persistence.repository.ServiceEntityRepository;
 import kg.devcats.paysystem.paysystemcore.service.SystemLogService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -37,7 +36,6 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 @Service
-@Slf4j
 @RequiredArgsConstructor
 public class PaymentProcessingService implements PaymentService {
 
@@ -55,15 +53,18 @@ public class PaymentProcessingService implements PaymentService {
 
     @Override
     @Transactional
-    public PaymentResponse createPayment(PaymentRequest payment , Long idempotencyKey) {
+    public PaymentResponse createPayment(PaymentRequest payment, String idempotencyKey) {
 
-        if(idempotencyKey != null) {
-            Payment existingPayment = paymentRepository.findByIdAndRemovedAtIsNull(idempotencyKey)
-                    .orElseThrow(() -> new PaymentNotFoundException("Payment not found"));
+        Client client = clientSecurityService.getCurrentClient();
 
+        Payment existingPayment = paymentRepository
+            .findByClientIdAndIdempotencyKeyAndRemovedAtIsNull(client.getId(), idempotencyKey)
+            .orElse(null);
+
+        if (existingPayment != null) {
             return paymentMapper.mapToPaymentResponse(existingPayment);
         }
-        Client client = clientSecurityService.getCurrentClient();
+
         ServiceEntity serviceEntity = serviceEntityRepository
                 .findByIdAndRemovedAtIsNullAndEnabledTrue(payment.serviceId())
                 .orElseThrow(() -> new ServiceNotFoundException("Service not found or disabled"));
@@ -79,6 +80,7 @@ public class PaymentProcessingService implements PaymentService {
                 ));
 
         Payment paymentEntity = paymentMapper.mapToPayment(payment, client, serviceEntity, PaymentStatus.CREATED);
+        paymentEntity.setIdempotencyKey(idempotencyKey);
         Payment saved = paymentRepository.save(paymentEntity);
         paymentMetrics.incCreated();
         systemLogService.info(
@@ -113,14 +115,14 @@ public class PaymentProcessingService implements PaymentService {
         existingPayment.setStatus(PaymentStatus.IN_PROGRESS);
 
         systemLogService.info(
-                PaymentAuditOperation.PAYMENT_PROCESS.name(),
-                "TWO-STEP Payment " + paymentId + " sent for async processing",
-                currentClient.getId(),
-                existingPayment.getService().getId(),
-                existingPayment.getId(),
-                existingPayment.getRequisite()
+            PaymentAuditOperation.PAYMENT_PROCESS.name(),
+            "TWO-STEP Payment " + paymentId + " sent for async processing",
+            currentClient.getId(),
+            existingPayment.getService().getId(),
+            existingPayment.getId(),
+            existingPayment.getRequisite()
         );
-            existingPayment.setFinalizedAt(LocalDateTime.now());
+        existingPayment.setFinalizedAt(LocalDateTime.now());
 
         return paymentMapper.mapToPaymentResponse(existingPayment);
 
@@ -128,14 +130,16 @@ public class PaymentProcessingService implements PaymentService {
 
     @Override
     @Transactional
-    public PaymentStatusResponse createAndProcessPayment(PaymentRequest request, Long idempotencyKey) {
-        if(idempotencyKey != null) {
-            Payment existingPayment = paymentRepository.findByIdAndRemovedAtIsNull(idempotencyKey)
-                    .orElseThrow(() -> new PaymentNotFoundException("Payment not found"));
+    public PaymentStatusResponse createAndProcessPayment(PaymentRequest request, String idempotencyKey) {
+        Client client = clientSecurityService.getCurrentClient();
 
+        Payment existingPayment = paymentRepository
+            .findByClientIdAndIdempotencyKeyAndRemovedAtIsNull(client.getId(), idempotencyKey)
+            .orElse(null);
+
+        if (existingPayment != null) {
             return new PaymentStatusResponse(existingPayment.getId(), existingPayment.getStatus());
         }
-        Client client = clientSecurityService.getCurrentClient();
 
         ServiceEntity service = serviceEntityRepository
             .findByIdAndRemovedAtIsNullAndEnabledTrue(request.serviceId())
@@ -163,6 +167,8 @@ public class PaymentProcessingService implements PaymentService {
         Payment payment = paymentMapper
             .mapToPayment(request, client, service, PaymentStatus.IN_PROGRESS);
 
+        payment.setIdempotencyKey(idempotencyKey);
+
         payment = paymentRepository.save(payment);
 
         paymentMetrics.incCreated();
@@ -182,17 +188,17 @@ public class PaymentProcessingService implements PaymentService {
         String requisite = payment.getRequisite();
 
         TransactionSynchronizationManager.registerSynchronization(
-                new TransactionSynchronization() {
-                    @Override
-                    public void afterCommit() {
-                        paymentAsyncProcessor.processPaymentAsync(
-                                paymentId,
-                                clientId,
-                                serviceId,
-                                requisite
-                        );
-                    }
+            new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    paymentAsyncProcessor.processPaymentAsync(
+                        paymentId,
+                        clientId,
+                        serviceId,
+                        requisite
+                    );
                 }
+            }
         );
 
         return new PaymentStatusResponse(paymentId, payment.getStatus());
@@ -220,12 +226,12 @@ public class PaymentProcessingService implements PaymentService {
         LocalDateTime endOfMonth = now.withDayOfMonth(now.lengthOfMonth()).atTime(LocalTime.MAX);
 
         long monthlyRefundCount =
-                paymentRepository.countByClientIdAndStatusAndCreatedAtBetween(
-                        clientId,
-                        PaymentStatus.REFUNDED,
-                        startOfMonth,
-                        endOfMonth
-                );
+            paymentRepository.countByClientIdAndStatusAndCreatedAtBetween(
+                clientId,
+                PaymentStatus.REFUNDED,
+                startOfMonth,
+                endOfMonth
+            );
 
         if (monthlyRefundCount >= 20) {
             throw new RefundLimitExceededException("Monthly refund limit exceeded");
