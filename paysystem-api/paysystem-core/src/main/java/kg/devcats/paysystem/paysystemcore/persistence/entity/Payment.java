@@ -66,4 +66,9 @@ public class Payment {
     private LocalDateTime finalizedAt;
 
     private LocalDateTime removedAt;
+
+    @Column(nullable = false)
+    private int retryCount = 0;
+
+    private LocalDateTime lastRetryAt;
 }
