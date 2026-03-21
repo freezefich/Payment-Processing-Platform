@@ -31,7 +31,6 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 @Service
-@Slf4j
 @RequiredArgsConstructor
 public class PaymentProcessingService implements PaymentService {
 
@@ -49,39 +48,43 @@ public class PaymentProcessingService implements PaymentService {
 
     @Override
     @Transactional
-    public PaymentResponse createPayment(PaymentRequest payment , Long idempotencyKey) {
+    public PaymentResponse createPayment(PaymentRequest payment, String idempotencyKey) {
 
-        if(idempotencyKey != null) {
-            Payment existingPayment = paymentRepository.findByIdAndRemovedAtIsNull(idempotencyKey)
-                    .orElseThrow(() -> new EntityNotFoundException("Payment not found"));
+        Client client = clientSecurityService.getCurrentClient();
 
+        Payment existingPayment = paymentRepository
+            .findByClientIdAndIdempotencyKeyAndRemovedAtIsNull(client.getId(), idempotencyKey)
+            .orElse(null);
+
+        if (existingPayment != null) {
             return paymentMapper.mapToPaymentResponse(existingPayment);
         }
-        Client client = clientSecurityService.getCurrentClient();
+
         ServiceEntity serviceEntity = serviceEntityRepository
-                .findByIdAndRemovedAtIsNullAndEnabledTrue(payment.serviceId())
-                .orElseThrow(() -> new BadRequestException("Service not found or disabled"));
+            .findByIdAndRemovedAtIsNullAndEnabledTrue(payment.serviceId())
+            .orElseThrow(() -> new BadRequestException("Service not found or disabled"));
 
         accountRepository
-                .findByService_IdAndRequisiteAndRemovedAtIsNullAndEnabledTrue(
-                        serviceEntity.getId(),
-                        payment.requisite()
-                )
-                .orElseThrow(() -> new BadRequestException(
-                        "Account not found for service " + serviceEntity.getName() +
-                        " and requisite " + payment.requisite()
-                ));
+            .findByService_IdAndRequisiteAndRemovedAtIsNullAndEnabledTrue(
+                serviceEntity.getId(),
+                payment.requisite()
+            )
+            .orElseThrow(() -> new BadRequestException(
+                "Account not found for service " + serviceEntity.getName() +
+                    " and requisite " + payment.requisite()
+            ));
 
         Payment paymentEntity = paymentMapper.mapToPayment(payment, client, serviceEntity, PaymentStatus.CREATED);
+        paymentEntity.setIdempotencyKey(idempotencyKey);
         Payment saved = paymentRepository.save(paymentEntity);
         paymentMetrics.incCreated();
         systemLogService.info(
-                PaymentAuditOperation.PAYMENT_CREATE.name(),
-                "TWO-STEP Payment created",
-                client.getId(),
-                serviceEntity.getId(),
-                saved.getId(),
-                saved.getRequisite()
+            PaymentAuditOperation.PAYMENT_CREATE.name(),
+            "TWO-STEP Payment created",
+            client.getId(),
+            serviceEntity.getId(),
+            saved.getId(),
+            saved.getRequisite()
         );
         return paymentMapper.mapToPaymentResponse(saved);
     }
@@ -90,7 +93,7 @@ public class PaymentProcessingService implements PaymentService {
     public PaymentResponse processPayment(Long paymentId) {
         Client currentClient = clientSecurityService.getCurrentClient();
         Payment existingPayment = paymentRepository.findByIdAndRemovedAtIsNull(paymentId)
-                .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
+            .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
 
         if (!existingPayment.getClient().getId().equals(currentClient.getId())) {
             throw new BadRequestException("You can only process your own payments");
@@ -99,22 +102,22 @@ public class PaymentProcessingService implements PaymentService {
         paymentCommandService.markInProgress(paymentId);
 
         paymentAsyncProcessor.processPaymentAsync(
-                paymentId,
-                existingPayment.getClient().getId(),
-                existingPayment.getService().getId(),
-                existingPayment.getRequisite()
+            paymentId,
+            existingPayment.getClient().getId(),
+            existingPayment.getService().getId(),
+            existingPayment.getRequisite()
         );
         existingPayment.setStatus(PaymentStatus.IN_PROGRESS);
 
         systemLogService.info(
-                PaymentAuditOperation.PAYMENT_PROCESS.name(),
-                "TWO-STEP Payment " + paymentId + " sent for async processing",
-                currentClient.getId(),
-                existingPayment.getService().getId(),
-                existingPayment.getId(),
-                existingPayment.getRequisite()
+            PaymentAuditOperation.PAYMENT_PROCESS.name(),
+            "TWO-STEP Payment " + paymentId + " sent for async processing",
+            currentClient.getId(),
+            existingPayment.getService().getId(),
+            existingPayment.getId(),
+            existingPayment.getRequisite()
         );
-            existingPayment.setFinalizedAt(LocalDateTime.now());
+        existingPayment.setFinalizedAt(LocalDateTime.now());
 
         return paymentMapper.mapToPaymentResponse(existingPayment);
 
@@ -122,14 +125,16 @@ public class PaymentProcessingService implements PaymentService {
 
     @Override
     @Transactional
-    public PaymentStatusResponse createAndProcessPayment(PaymentRequest request, Long idempotencyKey) {
-        if(idempotencyKey != null) {
-            Payment existingPayment = paymentRepository.findByIdAndRemovedAtIsNull(idempotencyKey)
-                    .orElseThrow(() -> new EntityNotFoundException("Payment not found"));
+    public PaymentStatusResponse createAndProcessPayment(PaymentRequest request, String idempotencyKey) {
+        Client client = clientSecurityService.getCurrentClient();
 
+        Payment existingPayment = paymentRepository
+            .findByClientIdAndIdempotencyKeyAndRemovedAtIsNull(client.getId(), idempotencyKey)
+            .orElse(null);
+
+        if (existingPayment != null) {
             return new PaymentStatusResponse(existingPayment.getId(), existingPayment.getStatus());
         }
-        Client client = clientSecurityService.getCurrentClient();
 
         ServiceEntity service = serviceEntityRepository
             .findByIdAndRemovedAtIsNullAndEnabledTrue(request.serviceId())
@@ -157,6 +162,8 @@ public class PaymentProcessingService implements PaymentService {
         Payment payment = paymentMapper
             .mapToPayment(request, client, service, PaymentStatus.IN_PROGRESS);
 
+        payment.setIdempotencyKey(idempotencyKey);
+
         payment = paymentRepository.save(payment);
 
         paymentMetrics.incCreated();
@@ -176,17 +183,17 @@ public class PaymentProcessingService implements PaymentService {
         String requisite = payment.getRequisite();
 
         TransactionSynchronizationManager.registerSynchronization(
-                new TransactionSynchronization() {
-                    @Override
-                    public void afterCommit() {
-                        paymentAsyncProcessor.processPaymentAsync(
-                                paymentId,
-                                clientId,
-                                serviceId,
-                                requisite
-                        );
-                    }
+            new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    paymentAsyncProcessor.processPaymentAsync(
+                        paymentId,
+                        clientId,
+                        serviceId,
+                        requisite
+                    );
                 }
+            }
         );
 
         return new PaymentStatusResponse(paymentId, payment.getStatus());
@@ -197,7 +204,7 @@ public class PaymentProcessingService implements PaymentService {
         Client currentClient = clientSecurityService.getCurrentClient();
 
         Payment payment = paymentRepository.findByIdAndRemovedAtIsNull(paymentId)
-                .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
+            .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
 
         if (!payment.getClient().getId().equals(currentClient.getId())) {
             throw new BadRequestException("You can only refund your own payments");
@@ -214,12 +221,12 @@ public class PaymentProcessingService implements PaymentService {
         LocalDateTime endOfMonth = now.withDayOfMonth(now.lengthOfMonth()).atTime(LocalTime.MAX);
 
         long monthlyRefundCount =
-                paymentRepository.countByClientIdAndStatusAndCreatedAtBetween(
-                        clientId,
-                        PaymentStatus.REFUNDED,
-                        startOfMonth,
-                        endOfMonth
-                );
+            paymentRepository.countByClientIdAndStatusAndCreatedAtBetween(
+                clientId,
+                PaymentStatus.REFUNDED,
+                startOfMonth,
+                endOfMonth
+            );
 
         if (monthlyRefundCount >= 20) {
             throw new BadRequestException("Monthly refund limit exceeded");
@@ -269,7 +276,7 @@ public class PaymentProcessingService implements PaymentService {
         Client currentClient = clientSecurityService.getCurrentClient();
 
         Payment payment = paymentRepository.findByIdAndRemovedAtIsNull(paymentId)
-                .orElseThrow(() -> new EntityNotFoundException("Payment not found with id: " + paymentId));
+            .orElseThrow(() -> new EntityNotFoundException("Payment not found with id: " + paymentId));
 
         if (!payment.getClient().getId().equals(currentClient.getId())) {
             throw new BadRequestException("You can only view your own payments");

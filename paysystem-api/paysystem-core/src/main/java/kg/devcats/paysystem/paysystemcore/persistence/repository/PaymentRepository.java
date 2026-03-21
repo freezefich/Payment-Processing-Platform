@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
@@ -25,9 +26,6 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     long countByRemovedAtIsNull();
 
     long countByStatusAndRemovedAtIsNull(PaymentStatus status);
-
-    long countByRemovedAtIsNullAndCreatedAtGreaterThanEqual(LocalDateTime from);
-    long countByStatusAndRemovedAtIsNullAndCreatedAtGreaterThanEqual(PaymentStatus status, LocalDateTime from);
 
     long countByRemovedAtIsNullAndCreatedAtBetween(LocalDateTime from, LocalDateTime to);
     long countByStatusAndRemovedAtIsNullAndCreatedAtBetween(PaymentStatus status, LocalDateTime from, LocalDateTime to);
@@ -118,29 +116,5 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     List<Payment> getAllByClient_IdAndRemovedAtIsNullAndStatus(Long client_id, PaymentStatus status);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("""
-            SELECT p FROM Payment p
-             WHERE p.status = kg.devcats.paysystem.paysystemcore.persistence.entity.PaymentStatus.IN_PROGRESS
-               AND p.retryCount < :maxRetries
-               AND p.removedAt IS NULL
-               AND p.finalizedAt IS NULL
-               AND (p.lastRetryAt IS NULL OR p.lastRetryAt < :retryBefore)
-               AND p.createdAt < :createdBefore
-            ORDER BY p.createdAt ASC
-            """)
-    List<Payment> findEligibleForRetry(@Param("maxRetries") int maxRetries,
-                                       @Param("retryBefore") LocalDateTime retryBefore,
-                                       @Param("createdBefore") LocalDateTime createdBefore);
-
-    @Modifying
-    @Query("""
-            UPDATE Payment p
-               SET p.retryCount  = p.retryCount + 1,
-                   p.lastRetryAt = :now
-             WHERE p.id = :id
-            """)
-    void incrementRetryCount(@Param("id") Long id, @Param("now") LocalDateTime now);
+    Optional<Payment> findByClientIdAndIdempotencyKeyAndRemovedAtIsNull(Long id, String idempotencyKey);
 }
-
-
