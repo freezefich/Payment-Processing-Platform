@@ -1,10 +1,11 @@
 package kg.devcats.paysystem.paysystemadminapi.user.service;
 
-import kg.devcats.paysystem.paysystemcore.exception.BadRequestException;
+import kg.devcats.paysystem.paysystemadminapi.user.mapper.UserMapper;
 import kg.devcats.paysystem.paysystemadminapi.user.payload.request.UserCreateRequest;
 import kg.devcats.paysystem.paysystemadminapi.user.payload.request.UserUpdateRequest;
 import kg.devcats.paysystem.paysystemadminapi.user.payload.response.UserResponse;
-import kg.devcats.paysystem.paysystemadminapi.user.mapper.UserMapper;
+import kg.devcats.paysystem.paysystemcore.exception.user.EmailAlreadyExistsException;
+import kg.devcats.paysystem.paysystemcore.exception.user.UserNotFoundException;
 import kg.devcats.paysystem.paysystemcore.logging.AdminAuditOperation;
 import kg.devcats.paysystem.paysystemcore.logging.LoggingContextProvider;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.Role;
@@ -33,12 +34,13 @@ public class UserAdministrationService implements UserService {
     private final SystemLogService systemLogService;
     private final LoggingContextProvider loggingContextProvider;
 
+    @Override
     @Transactional
     public UserResponse createUser(UserCreateRequest req) {
         String actor = loggingContextProvider.resolveActor();
 
         if (userRepository.existsByEmailAndRemovedAtIsNull(req.email())) {
-            throw new BadRequestException("Email already exists");
+            throw new EmailAlreadyExistsException("Email already exists");
         }
 
         User user = userMapper.fromCreate(req);
@@ -63,7 +65,6 @@ public class UserAdministrationService implements UserService {
         return userMapper.toResponse(saved);
     }
 
-
     @Override
     @Transactional(readOnly = true)
     public List<UserResponse> getAllUsers() {
@@ -76,10 +77,9 @@ public class UserAdministrationService implements UserService {
         String actor = loggingContextProvider.resolveActor();
 
         User user = userRepository.findByIdAndRemovedAtIsNull(id)
-            .orElseThrow(() -> new NoSuchElementException("User not found"));
-
+            .orElseThrow(() -> new UserNotFoundException("User not found with ID: " + id));
         if (!user.getEmail().equals(req.email()) && userRepository.existsByEmailAndRemovedAtIsNull(req.email())) {
-            throw new BadRequestException("Email already exists");
+            throw new EmailAlreadyExistsException("Email already exists");
         }
 
         userMapper.update(user, req);
@@ -91,7 +91,7 @@ public class UserAdministrationService implements UserService {
             user.getUserRoles().clear();
             for (String roleName : req.roles()) {
                 Role role = roleRepository.findByName(roleName)
-                    .orElseThrow(() -> new NoSuchElementException("Role not found: " + roleName));
+                        .orElseThrow(() -> new NoSuchElementException("Role not found: " + roleName));
                 user.addRole(role);
             }
         }
@@ -105,14 +105,13 @@ public class UserAdministrationService implements UserService {
         return userMapper.toResponse(user);
     }
 
-
     @Override
     @Transactional
     public void deleteUser(Long id) {
         String actor = loggingContextProvider.resolveActor();
 
         User user = userRepository.findByIdAndRemovedAtIsNull(id)
-            .orElseThrow(() -> new NoSuchElementException("User not found"));
+            .orElseThrow(() -> new UserNotFoundException("User not found with ID: " + id));
 
         user.setRemovedAt(LocalDateTime.now());
         userRepository.save(user);

@@ -1,10 +1,11 @@
 package kg.devcats.paysystem.paysystemadminapi.client.service;
 
+import kg.devcats.paysystem.paysystemadminapi.client.mapper.ClientMapper;
 import kg.devcats.paysystem.paysystemadminapi.client.payload.request.ClientCreateRequest;
 import kg.devcats.paysystem.paysystemadminapi.client.payload.request.ClientUpdateRequest;
 import kg.devcats.paysystem.paysystemadminapi.client.payload.response.ClientResponse;
-import kg.devcats.paysystem.paysystemadminapi.client.mapper.ClientMapper;
-import kg.devcats.paysystem.paysystemcore.exception.EntityNotFoundException;
+import kg.devcats.paysystem.paysystemcore.exception.client.ClientNotFoundException;
+import kg.devcats.paysystem.paysystemcore.exception.payment.InvalidAmountException;
 import kg.devcats.paysystem.paysystemcore.logging.AdminAuditOperation;
 import kg.devcats.paysystem.paysystemcore.logging.LoggingContextProvider;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.Client;
@@ -40,7 +41,7 @@ public class ClientService {
 
     public ClientResponse getById(Long id) {
         Client client = clientRepository.findByIdAndRemovedAtIsNull(id)
-            .orElseThrow(() -> new EntityNotFoundException("Client with ID " + id + " not found"));
+                .orElseThrow(() -> new ClientNotFoundException("Client with ID " + id + " not found"));
         return clientMapper.toResponse(client);
     }
 
@@ -56,7 +57,11 @@ public class ClientService {
         client.setName(request.name());
         client.setUsername(request.username());
         client.setPassword(passwordEncoder.encode(request.password()));
-        client.setBalance(request.initialBalance() != null ? request.initialBalance() : BigDecimal.ZERO);
+        client.setBalance(
+                request.initialBalance() != null
+                        ? request.initialBalance()
+                        : BigDecimal.ZERO
+        );
         client.setBlocked(false);
 
         clientRepository.save(client);
@@ -76,15 +81,19 @@ public class ClientService {
         String actor = loggingContextProvider.resolveActor();
 
         Client client = clientRepository.findByIdAndRemovedAtIsNull(id)
-            .orElseThrow(() -> new RuntimeException("Client not found"));
+                .orElseThrow(() -> new ClientNotFoundException("Client not found"));
 
-        if (request.name() != null) client.setName(request.name());
+        if (request.name() != null) {
+            client.setName(request.name());
+        }
 
-        if (request.password() != null) client.setPassword(passwordEncoder.encode(request.password()));
+        if (request.password() != null) {
+            client.setPassword(passwordEncoder.encode(request.password()));
+        }
 
         if (request.balance() != null) {
             if (request.balance().compareTo(BigDecimal.ZERO) < 0) {
-                throw new RuntimeException("Balance cannot be negative");
+                throw new InvalidAmountException("Balance cannot be negative");
             }
             client.setBalance(request.balance());
         }
@@ -106,7 +115,7 @@ public class ClientService {
         String actor = loggingContextProvider.resolveActor();
 
         Client client = clientRepository.findByIdAndRemovedAtIsNull(id)
-            .orElseThrow(() -> new RuntimeException("Client not found"));
+                .orElseThrow(() -> new ClientNotFoundException("Client not found"));
 
         client.setRemovedAt(LocalDateTime.now());
 

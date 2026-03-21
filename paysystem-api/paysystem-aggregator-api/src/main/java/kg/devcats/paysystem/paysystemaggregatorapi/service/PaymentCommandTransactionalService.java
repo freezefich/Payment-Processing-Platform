@@ -1,7 +1,7 @@
 package kg.devcats.paysystem.paysystemaggregatorapi.service;
 
-import kg.devcats.paysystem.paysystemcore.exception.BadRequestException;
-import kg.devcats.paysystem.paysystemcore.exception.EntityNotFoundException;
+import kg.devcats.paysystem.paysystemcore.exception.payment.PaymentNotFoundException;
+import kg.devcats.paysystem.paysystemcore.exception.payment.PaymentProcessingException;
 import kg.devcats.paysystem.paysystemcore.service.SystemLogService;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.PaymentStatus;
 import kg.devcats.paysystem.paysystemcore.persistence.repository.PaymentRepository;
@@ -27,7 +27,7 @@ public class PaymentCommandTransactionalService implements PaymentCommandService
     public void markInProgress(Long paymentId) {
 
         PaymentStatus cur = paymentRepository.findStatusById(paymentId)
-                .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
+                .orElseThrow(() -> new PaymentNotFoundException("Payment not found: " + paymentId));
 
         int updated = paymentRepository.updateStatusIfCurrent(
                 paymentId,
@@ -36,7 +36,7 @@ public class PaymentCommandTransactionalService implements PaymentCommandService
         );
 
         if (updated == 0) {
-            throw new BadRequestException(
+            throw new PaymentProcessingException(
                     "Payment cannot be processed. Status: " + cur
             );
         }
@@ -49,7 +49,7 @@ public class PaymentCommandTransactionalService implements PaymentCommandService
     public void markSuccess(Long paymentId) {
 
         PaymentStatus cur = paymentRepository.findStatusById(paymentId)
-                .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
+                .orElseThrow(() -> new PaymentNotFoundException("Payment not found: " + paymentId));
 
         int updated = paymentRepository.updateFinalStatus(
                 paymentId,
@@ -67,7 +67,7 @@ public class PaymentCommandTransactionalService implements PaymentCommandService
     public void markFailed(Long paymentId) {
 
         PaymentStatus cur = paymentRepository.findStatusById(paymentId)
-                .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
+                .orElseThrow(() -> new PaymentNotFoundException("Payment not found: " + paymentId));
 
         int updated = paymentRepository.updateFinalStatus(
                 paymentId,
@@ -85,7 +85,7 @@ public class PaymentCommandTransactionalService implements PaymentCommandService
     public void markRefundInProgress(Long paymentId) {
 
         PaymentStatus cur = paymentRepository.findStatusById(paymentId)
-                .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
+                .orElseThrow(() -> new PaymentNotFoundException("Payment not found: " + paymentId));
 
         int updated = paymentRepository.updateStatusIfCurrent(
                 paymentId,
@@ -94,7 +94,7 @@ public class PaymentCommandTransactionalService implements PaymentCommandService
         );
 
         if (updated == 0) {
-            throw new BadRequestException("Cannot start refund. Status: " + cur);
+            throw new PaymentProcessingException("Cannot start refund. Status: " + cur);
         }
 
         logStatusChanged(paymentId, cur, PaymentStatus.REFUND_IN_PROGRESS);
@@ -104,7 +104,7 @@ public class PaymentCommandTransactionalService implements PaymentCommandService
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markRefunded(Long paymentId) {
         PaymentStatus cur = paymentRepository.findStatusById(paymentId)
-                .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
+                .orElseThrow(() -> new PaymentNotFoundException("Payment not found: " + paymentId));
 
         int updated = paymentRepository.updateStatusIfCurrent(
                 paymentId,
@@ -121,7 +121,7 @@ public class PaymentCommandTransactionalService implements PaymentCommandService
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markRefundFailed(Long paymentId) {
         PaymentStatus cur = paymentRepository.findStatusById(paymentId)
-                .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
+                .orElseThrow(() -> new PaymentNotFoundException("Payment not found: " + paymentId));
 
         int updated = paymentRepository.updateStatusIfCurrent(
                 paymentId,

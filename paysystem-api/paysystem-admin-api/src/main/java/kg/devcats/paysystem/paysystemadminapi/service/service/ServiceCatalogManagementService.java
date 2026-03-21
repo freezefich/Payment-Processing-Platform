@@ -1,10 +1,10 @@
 package kg.devcats.paysystem.paysystemadminapi.service.service;
 
+import kg.devcats.paysystem.paysystemadminapi.service.mapper.ServiceMapper;
 import kg.devcats.paysystem.paysystemadminapi.service.payload.request.ServiceCreateRequest;
 import kg.devcats.paysystem.paysystemadminapi.service.payload.request.ServiceUpdateRequest;
 import kg.devcats.paysystem.paysystemadminapi.service.payload.response.ServiceResponse;
-import kg.devcats.paysystem.paysystemadminapi.service.mapper.ServiceMapper;
-import kg.devcats.paysystem.paysystemcore.exception.EntityNotFoundException;
+import kg.devcats.paysystem.paysystemcore.exception.service.ServiceNotFoundException;
 import kg.devcats.paysystem.paysystemcore.logging.AdminAuditOperation;
 import kg.devcats.paysystem.paysystemcore.logging.LoggingContextProvider;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.ServiceEntity;
@@ -38,7 +38,7 @@ public class ServiceCatalogManagementService implements ServiceCatalogService {
     @Override
     public ServiceResponse getById(Long id) {
         ServiceEntity entity = serviceRepository.findByIdAndRemovedAtIsNull(id)
-                .orElseThrow(() -> new EntityNotFoundException("Service with ID " + id + " not found"));
+                .orElseThrow(() -> new ServiceNotFoundException("Service with ID " + id + " not found"));
         return serviceMapper.toResponse(entity);
     }
 
@@ -63,13 +63,14 @@ public class ServiceCatalogManagementService implements ServiceCatalogService {
 
         return serviceMapper.toResponse(entity);
     }
+
     @Override
     @Transactional
     public ServiceResponse update(Long id, ServiceUpdateRequest request) {
         String actor = loggingContextProvider.resolveActor();
 
         ServiceEntity entity = serviceRepository.findByIdAndRemovedAtIsNull(id)
-            .orElseThrow(() -> new EntityNotFoundException("Service not found"));
+                .orElseThrow(() -> new ServiceNotFoundException("Service not found"));
 
         if (request.name() != null) {
             entity.setName(request.name());
@@ -94,7 +95,7 @@ public class ServiceCatalogManagementService implements ServiceCatalogService {
         String actor = loggingContextProvider.resolveActor();
 
         ServiceEntity entity = serviceRepository.findByIdAndRemovedAtIsNull(id)
-            .orElseThrow(() -> new EntityNotFoundException("Service not found"));
+                .orElseThrow(() -> new ServiceNotFoundException("Service not found"));
 
         entity.setRemovedAt(LocalDateTime.now());
 

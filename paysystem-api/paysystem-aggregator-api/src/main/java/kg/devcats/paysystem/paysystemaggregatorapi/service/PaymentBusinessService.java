@@ -1,7 +1,10 @@
 package kg.devcats.paysystem.paysystemaggregatorapi.service;
 
-import kg.devcats.paysystem.paysystemcore.exception.BadRequestException;
-import kg.devcats.paysystem.paysystemcore.exception.EntityNotFoundException;
+import kg.devcats.paysystem.paysystemcore.exception.account.AccountNotFoundException;
+import kg.devcats.paysystem.paysystemcore.exception.client.ClientNotFoundException;
+import kg.devcats.paysystem.paysystemcore.exception.payment.InsufficientBalanceException;
+import kg.devcats.paysystem.paysystemcore.exception.payment.InvalidPaymentStatusException;
+import kg.devcats.paysystem.paysystemcore.exception.payment.PaymentNotFoundException;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.Account;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.Client;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.Payment;
@@ -25,11 +28,12 @@ public class PaymentBusinessService {
     private final ClientRepository clientRepository;
     private final AccountRepository accountRepository;
     private final ServiceEntityRepository serviceEntityRepository;
+    private final PaymentCommandService paymentCommandService;
 
     @Transactional
     public Payment doBusiness(Long paymentId) {
         Payment payment = paymentRepository.findByIdAndStatus(paymentId, PaymentStatus.IN_PROGRESS)
-            .orElseThrow(() -> new BadRequestException("Payment is not IN_PROGRESS: " + paymentId));
+            .orElseThrow(() -> new InvalidPaymentStatusException("Payment is not IN_PROGRESS: " + paymentId));
 
 
         Long clientId = payment.getClient().getId();
@@ -38,17 +42,17 @@ public class PaymentBusinessService {
         BigDecimal amount = payment.getAmount();
 
         Client client = clientRepository.findActiveClientWithLock(clientId)
-            .orElseThrow(() -> new BadRequestException("Client is not found"));
+            .orElseThrow(() -> new ClientNotFoundException("Client is not found"));
 
         ServiceEntity service = serviceEntityRepository.findActiveService(serviceId)
-            .orElseThrow(() -> new BadRequestException("Service is not found"));
+            .orElseThrow(() -> new ClientNotFoundException("Service is not found"));
 
         Account account = accountRepository
             .findActiveAccountByServiceAndRequisiteWithLock(service.getId(), requisite)
-            .orElseThrow(() -> new BadRequestException("Account is not found"));
+            .orElseThrow(() -> new ClientNotFoundException("Account is not found"));
 
         BigDecimal balance = client.getBalance() != null ? client.getBalance() : BigDecimal.ZERO;
-        if (balance.compareTo(amount) < 0) throw new BadRequestException("Insufficient balance");
+        if (balance.compareTo(amount) < 0) throw new InsufficientBalanceException("Insufficient balance");
 
         client.setBalance(balance.subtract(amount));
 
@@ -63,24 +67,24 @@ public class PaymentBusinessService {
     @Transactional
     public Payment refundMoney(Long paymentId) {
         Payment payment = paymentRepository.findActiveByIdWithLock(paymentId)
-                .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
+                .orElseThrow(() -> new PaymentNotFoundException("Payment not found: " + paymentId));
 
         Long clientId = payment.getClient().getId();
         Client client = clientRepository.findByIdWithLock(clientId)
-                .orElseThrow(() -> new EntityNotFoundException("Client not found: " + clientId));
+                .orElseThrow(() -> new ClientNotFoundException("Client not found: " + clientId));
 
         ServiceEntity service = payment.getService();
         String requisite = payment.getRequisite();
 
         Account account = accountRepository
                 .findActiveAccountByServiceAndRequisiteWithLock(service.getId(), requisite)
-                .orElseThrow(() -> new EntityNotFoundException("Account not found"));
+                .orElseThrow(() -> new AccountNotFoundException("Account not found"));
 
         BigDecimal amount = payment.getAmount();
 
         BigDecimal accountBalance = account.getBalance() != null ? account.getBalance() : BigDecimal.ZERO;
         if (accountBalance.compareTo(amount) < 0) {
-            throw new BadRequestException("Account has insufficient funds for refund");
+            throw new InsufficientBalanceException("Account has insufficient funds for refund");
         }
 
         BigDecimal clientBalance = client.getBalance() != null ? client.getBalance() : BigDecimal.ZERO;

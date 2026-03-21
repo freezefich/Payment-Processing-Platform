@@ -1,18 +1,24 @@
 package kg.devcats.paysystem.paysystemadminapi.payment.service;
 
-import kg.devcats.paysystem.paysystemcore.exception.BadRequestException;
-import kg.devcats.paysystem.paysystemcore.payload.response.PaymentFinalizeResponse;
-import kg.devcats.paysystem.paysystemcore.payload.response.PaymentResponse;
-import kg.devcats.paysystem.paysystemcore.mapper.PaymentMapper;
-import kg.devcats.paysystem.paysystemcore.exception.EntityNotFoundException;
+import kg.devcats.paysystem.paysystemcore.exception.account.AccountNotFoundException;
+import kg.devcats.paysystem.paysystemcore.exception.payment.InsufficientBalanceException;
+import kg.devcats.paysystem.paysystemcore.exception.payment.InvalidPaymentStatusException;
+import kg.devcats.paysystem.paysystemcore.exception.payment.PaymentNotFoundException;
 import kg.devcats.paysystem.paysystemcore.logging.AdminAuditOperation;
 import kg.devcats.paysystem.paysystemcore.logging.LoggingContextProvider;
+import kg.devcats.paysystem.paysystemcore.mapper.PaymentMapper;
+import kg.devcats.paysystem.paysystemcore.payload.response.PaymentFinalizeResponse;
+import kg.devcats.paysystem.paysystemcore.payload.response.PaymentResponse;
 import kg.devcats.paysystem.paysystemcore.payload.response.PaymentStatusResponse;
-import kg.devcats.paysystem.paysystemcore.persistence.entity.*;
+import kg.devcats.paysystem.paysystemcore.persistence.entity.Account;
+import kg.devcats.paysystem.paysystemcore.persistence.entity.Client;
+import kg.devcats.paysystem.paysystemcore.persistence.entity.Payment;
+import kg.devcats.paysystem.paysystemcore.persistence.entity.PaymentStatus;
+import kg.devcats.paysystem.paysystemcore.persistence.entity.SystemLogEntity;
 import kg.devcats.paysystem.paysystemcore.persistence.repository.AccountRepository;
 import kg.devcats.paysystem.paysystemcore.persistence.repository.ClientRepository;
-import kg.devcats.paysystem.paysystemcore.service.SystemLogService;
 import kg.devcats.paysystem.paysystemcore.persistence.repository.PaymentRepository;
+import kg.devcats.paysystem.paysystemcore.service.SystemLogService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -53,7 +59,7 @@ public class PaymentManager implements PaymentManagementService {
         PaymentResponse paymentResponse = paymentRepository
             .findByIdAndRemovedAtIsNull(paymentId)
             .map(paymentMapper::mapToPaymentResponse)
-            .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
+            .orElseThrow(() -> new PaymentNotFoundException("Payment not found: " + paymentId));
         return paymentResponse;
     }
 
@@ -71,7 +77,7 @@ public class PaymentManager implements PaymentManagementService {
     @Transactional
     public PaymentFinalizeResponse finalizeInProgressPayment(Long paymentId) {
         if (paymentId == null || paymentId <= 0) {
-            throw new IllegalArgumentException("Invalid payment ID: " + paymentId);
+            throw new PaymentNotFoundException("Payment not found: " + paymentId);
         }
 
         String actor = loggingContextProvider.resolveActor();
@@ -85,7 +91,7 @@ public class PaymentManager implements PaymentManagementService {
         if (updated == 0) {
             boolean exists = paymentRepository.existsById(paymentId);
             if (!exists) {
-                throw new EntityNotFoundException("Payment not found: " + paymentId);
+                throw new PaymentNotFoundException("Payment not found: " + paymentId);
             }
 
             systemLogService.save(SystemLogEntity.builder()
@@ -127,8 +133,8 @@ public class PaymentManager implements PaymentManagementService {
 
         if (updated == 0) {
             PaymentStatus current = paymentRepository.findStatusById(paymentId)
-                .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
-            throw new BadRequestException("Cannot start refund. Current status: " + current);
+                    .orElseThrow(() -> new PaymentNotFoundException("Payment not found: " + paymentId));
+            throw new InvalidPaymentStatusException("Cannot start refund. Current status: " + current);
         }
 
         systemLogService.save(SystemLogEntity.builder()
@@ -141,24 +147,24 @@ public class PaymentManager implements PaymentManagementService {
         Payment payment = null;
         try {
             payment = paymentRepository.findActiveByIdWithLock(paymentId)
-                .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
+                    .orElseThrow(() -> new PaymentNotFoundException("Payment not found: " + paymentId));
 
             Client client = clientRepository.findByIdWithLock(payment.getClient().getId())
-                .orElseThrow(() -> new EntityNotFoundException("Client not found"));
+                    .orElseThrow(() -> new PaymentNotFoundException("Client not found"));
 
             Account account = accountRepository
-                .findActiveAccountByServiceAndRequisiteWithLock(
-                    payment.getService().getId(),
-                    payment.getRequisite()
-                )
-                .orElseThrow(() -> new EntityNotFoundException("Account not found"));
+                    .findActiveAccountByServiceAndRequisiteWithLock(
+                            payment.getService().getId(),
+                            payment.getRequisite()
+                    )
+                    .orElseThrow(() -> new AccountNotFoundException("Account not found"));
 
             BigDecimal amount = payment.getAmount();
             BigDecimal accountBalance = account.getBalance() != null
                 ? account.getBalance() : BigDecimal.ZERO;
 
             if (accountBalance.compareTo(amount) < 0) {
-                throw new BadRequestException("Account has insufficient funds for refund");
+                throw new InsufficientBalanceException("Account has insufficient funds for refund");
             }
 
             client.setBalance(
