@@ -24,15 +24,19 @@ public class ClientBasicSecurityConfig {
     @Bean
     public SecurityFilterChain basicClientChain(
             HttpSecurity http,
-            @Qualifier("clientAuthenticationManager") AuthenticationManager clientAuthManager,
-            IpWhitelistFilter ipWhitelistFilter
-    ) throws  Exception {
+            @Qualifier("clientAuthenticationManager") AuthenticationManager clientAuthManager
+    ) throws Exception {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationManager(clientAuthManager)
-                .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
-                .addFilterBefore(ipWhitelistFilter, BasicAuthenticationFilter.class)
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(
+                                "/actuator/prometheus",
+                                "/actuator/health"
+                        ).permitAll()
+                        .anyRequest().authenticated()
+                )
                 .httpBasic(Customizer.withDefaults())
                 .build();
     }
