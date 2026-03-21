@@ -5,11 +5,11 @@ import kg.devcats.paysystem.paysystemcore.payload.response.PaymentResponse;
 import kg.devcats.paysystem.paysystemcore.payload.response.PaymentStatusResponse;
 
 public interface PaymentService {
-    PaymentResponse createPayment(PaymentRequest payment, Long idempotencyKey);
+    PaymentResponse createPayment(PaymentRequest payment, String idempotencyKey);
 
     PaymentResponse processPayment(Long paymentId);
 
-    PaymentStatusResponse createAndProcessPayment(PaymentRequest request, Long idempotencyKey);
+    PaymentStatusResponse createAndProcessPayment(PaymentRequest request, String idempotencyKey);
 
     PaymentStatusResponse getPaymentStatus(Long paymentId);
 

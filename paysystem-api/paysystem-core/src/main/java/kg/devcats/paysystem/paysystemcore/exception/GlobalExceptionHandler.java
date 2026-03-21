@@ -2,7 +2,7 @@ package kg.devcats.paysystem.paysystemcore.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
-import kg.devcats.paysystem.paysystemcore.payload.response.ErrorResponse;
+import kg.devcats.paysystem.paysystemcore.exception.payment.ReportExportException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -12,6 +12,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -23,6 +24,22 @@ import java.util.NoSuchElementException;
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(CoreException.class)
+    public ResponseEntity<ErrorResponse> handleCoreException(
+        CoreException ex,
+        HttpServletRequest request
+    ) {
+        ErrorCode error = ex.getErrorCode();
+
+        ErrorResponse errorResponse = ErrorResponse.builder()
+            .code(error)
+            .message(ex.getMessage())
+            .path(request.getRequestURI())
+            .build();
+
+        return ResponseEntity.status(error.getStatus()).body(errorResponse);
+    }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidationExceptions(
@@ -68,33 +85,6 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
     }
 
-    @ExceptionHandler(EntityNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleEntityNotFoundException(
-            EntityNotFoundException ex,
-            HttpServletRequest request) {
-        log.warn("Entity not found on path {}: {}", request.getRequestURI(), ex.getMessage());
-
-        ErrorResponse errorResponse = ErrorResponse.builder()
-                .message("Requested resource not found: " + ex.getMessage())
-                .path(request.getRequestURI())
-                .build();
-
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse);
-    }
-
-    @ExceptionHandler(BadRequestException.class)
-    public ResponseEntity<ErrorResponse> handleBadRequestException(
-            BadRequestException ex,
-            HttpServletRequest request) {
-        log.warn("Bad request on path {}: {}", request.getRequestURI(), ex.getMessage());
-
-        ErrorResponse errorResponse = ErrorResponse.builder()
-                .message(ex.getMessage())
-                .path(request.getRequestURI())
-                .build();
-
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
-    }
 
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ErrorResponse> handleBadCredentialsException(
@@ -191,6 +181,24 @@ public class GlobalExceptionHandler {
             .build();
 
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse);
+    }
+
+
+    @ExceptionHandler(MissingRequestHeaderException.class)
+    public ResponseEntity<ErrorResponse> handleMissingHeader(
+        MissingRequestHeaderException ex,
+        HttpServletRequest request
+    ) {
+        String message = ex.getHeaderName().equals("Idempotency-Key")
+            ? "Idempotency-Key header is required. Generate a key and pass it with every payment request."
+            : "Required header is missing: " + ex.getHeaderName();
+
+        return ResponseEntity.badRequest().body(
+            ErrorResponse.builder()
+                .path(request.getRequestURI())
+                .message(message)
+                .build()
+        );
     }
 
     @ExceptionHandler(Exception.class)

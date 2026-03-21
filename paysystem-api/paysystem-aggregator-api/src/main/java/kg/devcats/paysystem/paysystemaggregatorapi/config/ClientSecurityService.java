@@ -1,6 +1,7 @@
 package kg.devcats.paysystem.paysystemaggregatorapi.config;
 
-import kg.devcats.paysystem.paysystemcore.exception.BadRequestException;
+import kg.devcats.paysystem.paysystemcore.exception.client.ClientNotAuthenticatedException;
+import kg.devcats.paysystem.paysystemcore.exception.client.ClientNotFoundException;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.Client;
 import kg.devcats.paysystem.paysystemcore.persistence.repository.ClientRepository;
 import org.springframework.security.core.Authentication;
@@ -21,7 +22,7 @@ public class ClientSecurityService {
                 SecurityContextHolder.getContext().getAuthentication();
 
         if (authentication == null || !authentication.isAuthenticated()) {
-            throw new BadRequestException("Not authenticated");
+            throw new ClientNotAuthenticatedException("Not authenticated");
         }
 
         String username = authentication.getName();
@@ -29,6 +30,6 @@ public class ClientSecurityService {
         return clientRepository
                 .findByUsernameAndRemovedAtIsNullAndIsBlockedFalse(username)
                 .orElseThrow(() ->
-                        new BadRequestException("Client not found: " + username));
+                        new ClientNotFoundException("Client not found: " + username));
     }
 }

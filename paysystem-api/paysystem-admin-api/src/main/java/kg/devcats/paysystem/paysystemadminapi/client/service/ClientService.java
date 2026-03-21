@@ -1,10 +1,11 @@
 package kg.devcats.paysystem.paysystemadminapi.client.service;
 
+import kg.devcats.paysystem.paysystemadminapi.client.mapper.ClientMapper;
 import kg.devcats.paysystem.paysystemadminapi.client.payload.request.ClientCreateRequest;
 import kg.devcats.paysystem.paysystemadminapi.client.payload.request.ClientUpdateRequest;
 import kg.devcats.paysystem.paysystemadminapi.client.payload.response.ClientResponse;
-import kg.devcats.paysystem.paysystemadminapi.client.mapper.ClientMapper;
-import kg.devcats.paysystem.paysystemcore.exception.EntityNotFoundException;
+import kg.devcats.paysystem.paysystemcore.exception.client.ClientNotFoundException;
+import kg.devcats.paysystem.paysystemcore.exception.payment.InvalidAmountException;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.Client;
 import kg.devcats.paysystem.paysystemcore.persistence.repository.ClientRepository;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +35,7 @@ public class ClientService {
 
     public ClientResponse getById(Long id) {
         Client client = clientRepository.findByIdAndRemovedAtIsNull(id)
-                .orElseThrow(() -> new EntityNotFoundException("Client with ID " + id + " not found"));
+                .orElseThrow(() -> new ClientNotFoundException("Client with ID " + id + " not found"));
         return clientMapper.toResponse(client);
     }
 
@@ -65,7 +66,7 @@ public class ClientService {
     public ClientResponse updateClient(Long id, ClientUpdateRequest request) {
 
         Client client = clientRepository.findByIdAndRemovedAtIsNull(id)
-                .orElseThrow(() -> new RuntimeException("Client not found"));
+                .orElseThrow(() -> new ClientNotFoundException("Client not found"));
 
         if (request.name() != null) {
             client.setName(request.name());
@@ -77,7 +78,7 @@ public class ClientService {
 
         if (request.balance() != null) {
             if (request.balance().compareTo(BigDecimal.ZERO) < 0) {
-                throw new RuntimeException("Balance cannot be negative");
+                throw new InvalidAmountException("Balance cannot be negative");
             }
             client.setBalance(request.balance());
         }
@@ -93,7 +94,7 @@ public class ClientService {
     public void deleteClient(Long id) {
 
         Client client = clientRepository.findByIdAndRemovedAtIsNull(id)
-                .orElseThrow(() -> new RuntimeException("Client not found"));
+                .orElseThrow(() -> new ClientNotFoundException("Client not found"));
 
         client.setRemovedAt(LocalDateTime.now());
     }
