@@ -12,13 +12,11 @@ import kg.devcats.paysystem.paysystemcore.persistence.repository.ClientRepositor
 import kg.devcats.paysystem.paysystemcore.persistence.repository.PaymentRepository;
 import kg.devcats.paysystem.paysystemcore.persistence.repository.ServiceEntityRepository;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PaymentBusinessService {
@@ -27,7 +25,6 @@ public class PaymentBusinessService {
     private final ClientRepository clientRepository;
     private final AccountRepository accountRepository;
     private final ServiceEntityRepository serviceEntityRepository;
-    private final PaymentCommandService paymentCommandService;
 
     @Transactional
     public Payment doBusiness(Long paymentId) {
@@ -67,9 +64,6 @@ public class PaymentBusinessService {
     public Payment refundMoney(Long paymentId) {
         Payment payment = paymentRepository.findActiveByIdWithLock(paymentId)
                 .orElseThrow(() -> new EntityNotFoundException("Payment not found: " + paymentId));
-
-        // Проверка статуса убрана - она делается в PaymentProcessingService.refundPayment
-        // перед вызовом markRefundInProgress
 
         Long clientId = payment.getClient().getId();
         Client client = clientRepository.findByIdWithLock(clientId)
