@@ -18,7 +18,6 @@ import kg.devcats.paysystem.paysystemcore.persistence.repository.AccountReposito
 import kg.devcats.paysystem.paysystemcore.persistence.repository.PaymentRepository;
 import kg.devcats.paysystem.paysystemcore.persistence.repository.ServiceEntityRepository;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
