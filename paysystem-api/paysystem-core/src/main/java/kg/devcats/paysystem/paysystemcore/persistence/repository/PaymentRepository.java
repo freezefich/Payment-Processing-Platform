@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
@@ -25,9 +26,6 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     long countByRemovedAtIsNull();
 
     long countByStatusAndRemovedAtIsNull(PaymentStatus status);
-
-    long countByRemovedAtIsNullAndCreatedAtGreaterThanEqual(LocalDateTime from);
-    long countByStatusAndRemovedAtIsNullAndCreatedAtGreaterThanEqual(PaymentStatus status, LocalDateTime from);
 
     long countByRemovedAtIsNullAndCreatedAtBetween(LocalDateTime from, LocalDateTime to);
     long countByStatusAndRemovedAtIsNullAndCreatedAtBetween(PaymentStatus status, LocalDateTime from, LocalDateTime to);
@@ -116,4 +114,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
             LocalDateTime end
     );
 
-    List<Payment> getAllByClient_IdAndRemovedAtIsNullAndStatus(Long client_id, PaymentStatus status);}
+    List<Payment> getAllByClient_IdAndRemovedAtIsNullAndStatus(Long client_id, PaymentStatus status);
+
+    Optional<Payment> findByClientIdAndIdempotencyKeyAndRemovedAtIsNull(Long id, String idempotencyKey);
+}
