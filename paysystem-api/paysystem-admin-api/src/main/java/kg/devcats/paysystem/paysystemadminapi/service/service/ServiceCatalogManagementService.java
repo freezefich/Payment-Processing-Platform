@@ -25,7 +25,7 @@ public class ServiceCatalogManagementService implements ServiceCatalogService {
     @Override
     public List<ServiceResponse> getAllServices() {
         return serviceMapper.toResponseList(
-                serviceRepository.findAllByRemovedAtIsNullAndEnabledTrue()
+                serviceRepository.findAllByRemovedAtIsNull()
         );
     }
 
