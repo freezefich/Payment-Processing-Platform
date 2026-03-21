@@ -1,11 +1,12 @@
 package kg.devcats.paysystem.paysystemadminapi.account.service;
 
+import kg.devcats.paysystem.paysystemadminapi.account.mapper.AccountMapper;
 import kg.devcats.paysystem.paysystemadminapi.account.payload.request.CreateAccountRequest;
 import kg.devcats.paysystem.paysystemadminapi.account.payload.request.UpdateAccountRequest;
 import kg.devcats.paysystem.paysystemadminapi.account.payload.response.AccountResponse;
-import kg.devcats.paysystem.paysystemcore.exception.EntityNotFoundException;
+import kg.devcats.paysystem.paysystemcore.exception.account.AccountNotFoundException;
+import kg.devcats.paysystem.paysystemcore.exception.service.ServiceNotFoundException;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.Account;
-import kg.devcats.paysystem.paysystemadminapi.account.mapper.AccountMapper;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.ServiceEntity;
 import kg.devcats.paysystem.paysystemcore.persistence.repository.AccountRepository;
 import kg.devcats.paysystem.paysystemcore.persistence.repository.ServiceRepository;
@@ -44,7 +45,7 @@ public class AccountCatalogService implements AccountService {
   public AccountResponse getById(Long id) {
     return accountRepository.findByIdAndRemovedAtIsNull(id)
             .map(accountMapper::toResponse)
-            .orElseThrow(() -> new EntityNotFoundException("Account not found"));
+            .orElseThrow(() -> new AccountNotFoundException("Account not found"));
   }
 
   @Override
@@ -54,7 +55,8 @@ public class AccountCatalogService implements AccountService {
             .ifPresent(a -> { throw new RuntimeException("Account already exists for this service"); });
 
     ServiceEntity serviceEntity = serviceRepository.findById(request.serviceId())
-            .orElseThrow(() -> new RuntimeException("Service not found"));
+            .orElseThrow(() -> new ServiceNotFoundException("Service not found"));
+
 
     Account account = accountMapper.toEntity(request);
     account.setService(serviceEntity);
@@ -67,7 +69,7 @@ public class AccountCatalogService implements AccountService {
   @Transactional
   public AccountResponse update(Long id, UpdateAccountRequest request) {
     Account account = accountRepository.findByIdAndRemovedAtIsNull(id)
-            .orElseThrow(() -> new EntityNotFoundException("Account not found"));
+            .orElseThrow(() -> new AccountNotFoundException("Account not found"));
 
     if (request.fullName() != null) account.setFullName(request.fullName());
     if (request.balance() != null) account.setBalance(request.balance());
@@ -80,7 +82,7 @@ public class AccountCatalogService implements AccountService {
   @Transactional
   public void delete(Long id) {
     Account account = accountRepository.findByIdAndRemovedAtIsNull(id)
-            .orElseThrow(() -> new EntityNotFoundException("Account not found"));
+            .orElseThrow(() -> new AccountNotFoundException("Account not found"));
 
     account.setRemovedAt(LocalDateTime.now());
     account.setEnabled(false);

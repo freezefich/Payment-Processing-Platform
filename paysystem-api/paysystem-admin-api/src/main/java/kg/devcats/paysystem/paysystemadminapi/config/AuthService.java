@@ -3,7 +3,7 @@ package kg.devcats.paysystem.paysystemadminapi.config;
 import kg.devcats.paysystem.paysystemadminapi.config.mail.MailService;
 import kg.devcats.paysystem.paysystemadminapi.config.security.payload.JwtResponse;
 import kg.devcats.paysystem.paysystemadminapi.config.security.service.JwtHelper;
-import kg.devcats.paysystem.paysystemcore.exception.BadRequestException;
+import kg.devcats.paysystem.paysystemcore.exception.user.InvalidPasswordException;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.User;
 import kg.devcats.paysystem.paysystemcore.persistence.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -51,7 +51,7 @@ public class AuthService {
         if (!user.isEnabled()) throw new IllegalArgumentException("User disabled");
 
         if (!passwordEncoder.matches(oldPassword, user.getPassword())) {
-            throw new BadRequestException("Wrong old password");
+            throw new InvalidPasswordException("Wrong old password");
         }
 
         user.setPassword(passwordEncoder.encode(newPassword));
