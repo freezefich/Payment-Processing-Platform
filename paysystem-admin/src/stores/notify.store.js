@@ -4,12 +4,12 @@ export const useNotifyStore = defineStore('notify', {
     state: () => ({
         show: false,
         text: '',
-        type: 'info', // success | error | info | warning
-        timeout: 3500,
+        type: 'info',
+        timeout: 3000,
     }),
 
     actions: {
-        push({ text, type = 'info', timeout = 3500 }) {
+        push({ text, type = 'info', timeout = 3000 }) {
             this.text = text
             this.type = type
             this.timeout = timeout
@@ -17,19 +17,19 @@ export const useNotifyStore = defineStore('notify', {
         },
 
         success(text) {
-            this.push({ text, type: 'success' })
+            this.push({ text, type: 'success', timeout: 3000 })
         },
 
         error(text) {
-            this.push({ text, type: 'error', timeout: 6000 })
+            this.push({ text, type: 'error', timeout: 3000 })
         },
 
         info(text) {
-            this.push({ text, type: 'info' })
+            this.push({ text, type: 'info', timeout: 3000 })
         },
 
         warning(text) {
-            this.push({ text, type: 'warning' })
+            this.push({ text, type: 'warning', timeout: 3000 })
         },
 
         close() {

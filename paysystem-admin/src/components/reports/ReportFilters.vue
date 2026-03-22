@@ -51,15 +51,12 @@
         <button class="btn" @click="onReset" :disabled="loading">Сброс</button>
       </div>
     </div>
-
-    <div v-if="dateError" class="date-error">
-      ⚠ {{ dateError }}
-    </div>
   </div>
 </template>
 
 <script setup>
 import { reactive, ref, watch } from 'vue'
+import { useNotifyStore } from '@/stores/notify.store.js'
 
 const props = defineProps({
   filters: { type: Object, required: true },
@@ -67,7 +64,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['apply', 'reset'])
 
-const dateError = ref(null)
+const notify = useNotifyStore()
 const today = new Date().toISOString().split('T')[0]
 
 const local = reactive({
@@ -96,13 +93,8 @@ watch(
   { deep: true }
 )
 
-watch([() => local.dateFrom, () => local.dateTo], () => {
-  validateDateRange()
-})
-
 function validateDateRange() {
   if (!local.dateFrom || !local.dateTo) {
-    dateError.value = null
     return true
   }
   const from = new Date(local.dateFrom)
@@ -110,20 +102,20 @@ function validateDateRange() {
   const maxTo = new Date(from)
   maxTo.setMonth(maxTo.getMonth() + 1)
   if (to > maxTo) {
-    dateError.value = 'Диапазон дат не может превышать 1 месяц'
     return false
   }
-  dateError.value = null
   return true
 }
 
 function apply() {
-  if (!validateDateRange()) return
+  if (!validateDateRange()) {
+    notify.warning('Диапазон дат не может превышать 1 месяц')
+    return
+  }
   emit('apply', { ...local })
 }
 
 function onReset() {
-  dateError.value = null
   emit('reset')
 }
 </script>
@@ -138,6 +130,5 @@ input, select { padding: 10px; border:1px solid #ddd; border-radius: 10px; backg
 .btn { padding: 10px 12px; border-radius:10px; border:1px solid #ddd; background:#fff; cursor:pointer; }
 .btn.primary { background:#6c63ff; border-color:#6c63ff; color:#fff; }
 .btn:disabled { opacity:.6; cursor:not-allowed; }
-.date-error { margin-top: 10px; background: #fdecec; border: 1px solid #f7caca; border-radius: 10px; padding: 10px 14px; color: #c0392b; font-size: 13px; }
 @media (max-width: 900px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .buttons { grid-column: span 2; } }
 </style>

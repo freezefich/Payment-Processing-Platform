@@ -241,8 +241,10 @@ public class PaymentProcessingService implements PaymentService {
         systemLogService.save(SystemLogEntity.builder()
             .operation(PaymentAuditOperation.PAYMENT_REFUND.name())
             .message("Refund requested. Reason: " + reason)
-            .paymentId(paymentId)
-            .clientId(currentClient.getId())
+            .paymentId(payment.getId())
+            .clientId(payment.getClient().getId())
+            .serviceId(payment.getService().getId())
+            .requisite(payment.getRequisite())
             .build());
 
         try {
@@ -268,7 +270,10 @@ public class PaymentProcessingService implements PaymentService {
             systemLogService.save(SystemLogEntity.builder()
                 .operation(PaymentAuditOperation.PAYMENT_REFUND.name())
                 .message("Refund FAILED. Reason: " + reason)
-                .paymentId(paymentId)
+                .paymentId(payment.getId())
+                .clientId(payment.getClient().getId())
+                .serviceId(payment.getService().getId())
+                .requisite(payment.getRequisite())
                 .errorMessage(e.getMessage())
                 .build());
 

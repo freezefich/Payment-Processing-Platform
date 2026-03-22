@@ -4,8 +4,8 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import kg.devcats.paysystem.paysystemaggregatorapi.service.ClientLookupService;
-import kg.devcats.paysystem.paysystemaggregatorapi.service.IpWhitelistService;
+import kg.devcats.paysystem.paysystemcore.service.ClientService;
+import kg.devcats.paysystem.paysystemcore.service.IpWhitelistService;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -19,12 +19,12 @@ import java.util.Base64;
 public class IpWhitelistFilter extends OncePerRequestFilter {
 
     private final IpWhitelistService ipWhitelistService;
-    private final ClientLookupService clientLookupService;
+    private final ClientService clientService;
 
     public IpWhitelistFilter(IpWhitelistService ipWhitelistService,
-                             ClientLookupService clientLookupService) {
+                             ClientService clientService) {
         this.ipWhitelistService = ipWhitelistService;
-        this.clientLookupService = clientLookupService;
+        this.clientService = clientService;
     }
 
     @Override
@@ -40,7 +40,7 @@ public class IpWhitelistFilter extends OncePerRequestFilter {
             return;
         }
 
-            Long clientId = clientLookupService.findClientIdByUsername(username);
+            Long clientId = clientService.findClientIdByUsername(username);
 
         if (clientId == null) {
             writeForbidden(response, clientIp, "Access denied: client not found");
