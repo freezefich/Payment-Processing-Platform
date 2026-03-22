@@ -3,6 +3,7 @@ package kg.devcats.paysystem.paysystemadminapi.client.payload.request;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
+import java.util.List;
 
 public record ClientUpdateRequest(
 
@@ -15,5 +16,13 @@ public record ClientUpdateRequest(
         @PositiveOrZero(message = "Balance cannot be negative")
         BigDecimal balance,
 
-        Boolean isBlocked
-) {}
+        Boolean isBlocked,
+
+        List<String> addAllowedIps,
+
+        List<Long> removeAllowedIpIds,
+
+        List<UpdateAllowedIpRequest> updateAllowedIps
+) {
+        public record UpdateAllowedIpRequest(Long id, Boolean active) {}
+}

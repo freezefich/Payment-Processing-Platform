@@ -32,6 +32,7 @@ const loading = computed(() => clientStore.loading)
 const error = computed(() => clientStore.error)
 const items = computed(() => clientStore.allClients)
 
+// --- основной диалог ---
 const dialog = ref(false)
 const deleteDialog = ref(false)
 const valid = ref(false)
@@ -47,6 +48,22 @@ const form = ref({
   isBlocked: false
 })
 
+// --- IP диалог ---
+const ipDialog = ref(false)
+const ipClientId = ref(null)
+const ipClientName = ref(null)
+const ipList = ref([])
+const ipLoading = ref(false)
+const newIp = ref('')
+const newIpValid = ref(false)
+
+const ipRule = v => {
+  if (!v) return 'Обязательно'
+  const ipRegex = /^(\d{1,3}\.){3}\d{1,3}$/
+  return ipRegex.test(v) || 'Неверный формат IP'
+}
+
+// --- общие ---
 const statusLabel = (value) => value ? 'Нет' : 'Да'
 
 const handleRefresh = async () => {
@@ -57,6 +74,7 @@ const handleRefresh = async () => {
   }
 }
 
+// --- клиент CRUD ---
 const openCreate = () => {
   isEdit.value = false
   form.value = { name: '', username: '', password: '', balance: 0, isBlocked: false }
@@ -81,7 +99,7 @@ const handleConfirmDelete = async () => {
     notify.success('Клиент успешно удалён')
     deleteDialog.value = false
   } catch (e) {
-    notify.error( 'Не удалось удалить клиента')
+    notify.error('Не удалось удалить клиента')
   }
 }
 
@@ -99,6 +117,60 @@ const handleSave = async () => {
     dialog.value = false
   } catch (e) {
     notify.error('Не удалось сохранить клиента')
+  }
+}
+
+// --- IP управление ---
+const openIpDialog = async (item) => {
+  ipClientId.value = item.id
+  ipClientName.value = item.name
+  newIp.value = ''
+  newIpValid.value = false
+  ipDialog.value = true
+  ipLoading.value = true
+  try {
+    ipList.value = await clientStore.fetchClientIps(item.id)
+  } catch {
+    notify.error('Не удалось загрузить IP')
+  } finally {
+    ipLoading.value = false
+  }
+}
+
+const handleAddIp = async () => {
+  if (!newIpValid.value) return
+  ipLoading.value = true
+  try {
+    ipList.value = await clientStore.addIp(ipClientId.value, newIp.value)
+    newIp.value = ''
+    notify.success('IP добавлен')
+  } catch {
+    notify.error('Не удалось добавить IP')
+  } finally {
+    ipLoading.value = false
+  }
+}
+
+const handleRemoveIp = async (ipId) => {
+  ipLoading.value = true
+  try {
+    ipList.value = await clientStore.removeIp(ipClientId.value, ipId)
+    notify.success('IP удалён')
+  } catch {
+    notify.error('Не удалось удалить IP')
+  } finally {
+    ipLoading.value = false
+  }
+}
+
+const handleToggleIp = async (ip) => {
+  ipLoading.value = true
+  try {
+    ipList.value = await clientStore.toggleIp(ipClientId.value, ip.ip_id, !ip.ip_active)
+  } catch {
+    notify.error('Не удалось изменить статус IP')
+  } finally {
+    ipLoading.value = false
   }
 }
 
@@ -135,7 +207,6 @@ onMounted(async () => {
 
     <v-card class="content-card" variant="outlined">
       <v-card-text>
-
         <v-data-table :headers="headers" :items="items" :loading="loading" item-key="id" :items-per-page="10">
 
           <template #item.balance="{ value }">
@@ -158,15 +229,24 @@ onMounted(async () => {
 
           <template #item.actions="{ item }">
             <div class="d-flex ga-2 justify-end">
+              <v-btn
+                  icon="mdi-ip-network"
+                  variant="text"
+                  size="small"
+                  color="#6d5efc"
+                  @click="openIpDialog(item)"
+              ></v-btn>
               <v-btn icon="mdi-pencil" variant="text" size="small" color="primary" @click="openEdit(item)"></v-btn>
               <v-btn icon="mdi-delete" variant="text" size="small" color="error" @click="confirmDelete(item.id)"></v-btn>
             </div>
           </template>
+
         </v-data-table>
       </v-card-text>
     </v-card>
   </div>
 
+  <!-- Диалог создания / редактирования клиента -->
   <v-dialog v-model="dialog" max-width="500">
     <v-card :title="isEdit ? 'Редактировать клиента' : 'Новый клиент'">
       <v-card-text>
@@ -208,6 +288,7 @@ onMounted(async () => {
     </v-card>
   </v-dialog>
 
+  <!-- Диалог удаления клиента -->
   <v-dialog v-model="deleteDialog" max-width="450">
     <v-card>
       <v-card-title class="d-flex align-center ga-2">
@@ -221,6 +302,94 @@ onMounted(async () => {
         <v-spacer></v-spacer>
         <v-btn variant="text" @click="deleteDialog = false">Отмена</v-btn>
         <v-btn color="error" variant="elevated" @click="handleConfirmDelete">Удалить</v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+
+  <!-- Диалог управления IP -->
+  <v-dialog v-model="ipDialog" max-width="520">
+    <v-card>
+      <v-card-title class="d-flex align-center ga-2">
+        <v-icon color="#6d5efc">mdi-ip-network</v-icon>
+        IP-адреса — {{ ipClientName }}
+      </v-card-title>
+
+      <v-card-text>
+
+        <!-- Добавить новый IP -->
+        <v-form v-model="newIpValid" @submit.prevent="handleAddIp">
+          <div class="d-flex ga-2 align-start mb-4">
+            <v-text-field
+                v-model="newIp"
+                label="Новый IP-адрес"
+                placeholder="192.168.0.1"
+                density="compact"
+                hide-details="auto"
+                :rules="[ipRule]"
+            ></v-text-field>
+            <v-btn
+                color="#6d5efc"
+                variant="elevated"
+                :loading="ipLoading"
+                :disabled="!newIpValid"
+                @click="handleAddIp"
+            >
+              Добавить
+            </v-btn>
+          </div>
+        </v-form>
+
+        <!-- Лоадер -->
+        <v-progress-linear v-if="ipLoading" indeterminate color="#6d5efc" class="mb-2"></v-progress-linear>
+
+        <!-- Пустое состояние -->
+        <div v-if="!ipLoading && ipList.length === 0" class="text-center text-medium-emphasis py-6">
+          <v-icon size="40" class="mb-2" color="grey">mdi-ip-network-outline</v-icon>
+          <div>Нет разрешённых IP-адресов</div>
+        </div>
+
+        <!-- Список IP -->
+        <v-list v-else lines="one" density="compact">
+          <v-list-item
+              v-for="ip in ipList"
+              :key="ip.ip_id"
+              :subtitle="ip.ip_createdAt ? `Добавлен: ${ip.ip_createdAt}` : ''"
+          >
+            <template #prepend>
+              <v-icon :color="ip.ip_active ? 'success' : 'error'" class="mr-1">mdi-circle-small</v-icon>
+            </template>
+
+            <template #title>
+              <span :class="{ 'text-medium-emphasis': !ip.ip_active }">{{ ip.ip_address }}</span>
+            </template>
+
+            <template #append>
+              <div class="d-flex ga-1">
+                <v-btn
+                    :icon="ip.ip_active ? 'mdi-toggle-switch' : 'mdi-toggle-switch-off'"
+                    :color="ip.ip_active ? 'success' : 'grey'"
+                    variant="text"
+                    size="small"
+                    :loading="ipLoading"
+                    @click="handleToggleIp(ip)"
+                ></v-btn>
+                <v-btn
+                    icon="mdi-delete"
+                    color="error"
+                    variant="text"
+                    size="small"
+                    @click="handleRemoveIp(ip.ip_id)"
+                ></v-btn>
+              </div>
+            </template>
+          </v-list-item>
+        </v-list>
+
+      </v-card-text>
+
+      <v-card-actions>
+        <v-spacer></v-spacer>
+        <v-btn variant="text" @click="ipDialog = false">Закрыть</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>

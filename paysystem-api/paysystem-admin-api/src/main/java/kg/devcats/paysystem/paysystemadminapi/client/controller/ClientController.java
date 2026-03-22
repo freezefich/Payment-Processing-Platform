@@ -22,6 +22,7 @@ public class ClientController {
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public ResponseEntity<List<ClientResponse>> getAllClients() {
+        System.out.println(clientService.getAllClients());
         return ResponseEntity.ok(clientService.getAllClients());
     }
 

@@ -71,10 +71,42 @@ export const useClientsService = () => {
         }
     }
 
+
+    const getClientIps = async (clientId) => {
+        const response = await api.get(`/clients/${clientId}`)
+        return response.data.client_allowedIps || []
+    }
+
+    const addClientIp = async (clientId, ip) => {
+        const response = await api.put(`/clients/${clientId}`, {
+            addAllowedIps: [ip]
+        })
+        return response.data.client_allowedIps || []
+    }
+
+    const removeClientIp = async (clientId, ipId) => {
+        const response = await api.put(`/clients/${clientId}`, {
+            removeAllowedIpIds: [ipId]
+        })
+        return response.data.client_allowedIps || []
+    }
+
+    const toggleClientIp = async (clientId, ipId, active) => {
+        const response = await api.put(`/clients/${clientId}`, {
+            updateAllowedIps: [{ id: ipId, active }]
+        })
+        return response.data.client_allowedIps || []
+    }
+
     return {
         getAllClients,
         createClient,
         updateClient,
-        deleteClient
+        deleteClient,
+        getClientIps,
+        addClientIp,
+        removeClientIp,
+        toggleClientIp,
     }
+
 }

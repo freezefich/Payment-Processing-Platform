@@ -14,4 +14,7 @@ public interface ClientAllowedIpRepository extends JpaRepository<ClientAllowedIp
     List<ClientAllowedIp> findAllByClientIdAndActiveTrue(Long clientId);
 
     Optional<ClientAllowedIp> findByClientIdAndIpAddress(Long clientId, String ipAddress);
+
+    List<ClientAllowedIp> findByClientId(Long clientId);
+
 }

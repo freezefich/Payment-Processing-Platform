@@ -1,12 +1,28 @@
 package kg.devcats.paysystem.paysystemadminapi.client.mapper;
 
+import kg.devcats.paysystem.paysystemadminapi.client.payload.response.ClientAllowedIpResponse;
 import kg.devcats.paysystem.paysystemadminapi.client.payload.response.ClientResponse;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.Client;
+import kg.devcats.paysystem.paysystemcore.persistence.entity.ClientAllowedIp;
 import org.mapstruct.Mapper;
 
-@Mapper(componentModel = "spring", imports = java.time.LocalDateTime.class)
+import java.util.List;
+
+@Mapper(componentModel = "spring")
 public interface ClientMapper {
-    ClientResponse toResponse(Client client);
+
+    ClientAllowedIpResponse toIpResponse(ClientAllowedIp ip);
+
+    default ClientResponse toResponse(Client client, List<ClientAllowedIpResponse> allowedIps) {
+        return new ClientResponse(
+                client.getId(),
+                client.getName(),
+                client.getUsername(),
+                client.getBalance(),
+                client.isBlocked(),
+                client.getCreatedAt(),
+                client.getUpdatedAt(),
+                allowedIps
+        );
+    }
 }
-
-

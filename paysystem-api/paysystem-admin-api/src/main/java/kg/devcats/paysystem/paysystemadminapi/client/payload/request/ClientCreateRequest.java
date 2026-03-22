@@ -5,6 +5,7 @@ import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 public record ClientCreateRequest(
 
@@ -21,5 +22,7 @@ public record ClientCreateRequest(
         String password,
 
         @PositiveOrZero(message = "Initial balance cannot be negative")
-        BigDecimal initialBalance
+        BigDecimal initialBalance,
+
+        List<String> allowedIps
 ) {}
