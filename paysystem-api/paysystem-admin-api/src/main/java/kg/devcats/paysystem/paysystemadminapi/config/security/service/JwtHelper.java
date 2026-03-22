@@ -15,16 +15,13 @@ public class JwtHelper {
     private final String secret;
     private final long accessTtlMs;
     private final long refreshTtlMs;
-    private final long resetTtlMs;
 
     public JwtHelper(@Value("${jwt.secret}") String secret,
                      @Value("${jwt.access-ttl}") long accessTtlMs,
-                     @Value("${jwt.refresh-ttl}") long refreshTtlMs,
-                     @Value("${jwt.reset-ttl}") long resetTtlMs) {
+                     @Value("${jwt.refresh-ttl}") long refreshTtlMs) {
         this.secret = secret;
         this.accessTtlMs = accessTtlMs;
         this.refreshTtlMs = refreshTtlMs;
-        this.resetTtlMs = resetTtlMs;
     }
 
     public long getAccessTtlMs() {
@@ -38,11 +35,6 @@ public class JwtHelper {
     public String issueRefresh(String subject) {
         return issue(subject, refreshTtlMs, "refresh");
     }
-
-    public String issueReset(String subject) {
-        return issue(subject, resetTtlMs, "pwd_reset");
-    }
-
     public String verifyAndGetSubjectByType(String token, String expectedType) {
         DecodedJWT jwt = verify(token);
 

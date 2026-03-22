@@ -4,11 +4,11 @@ import kg.devcats.paysystem.paysystemcore.persistence.repository.ClientRepositor
 import org.springframework.stereotype.Service;
 
 @Service
-public class ClientService {
+public class ClientReaderService {
 
     private final ClientRepository clientRepository;
 
-    public ClientService(ClientRepository clientRepository) {
+    public ClientReaderService(ClientRepository clientRepository) {
         this.clientRepository = clientRepository;
     }
 
