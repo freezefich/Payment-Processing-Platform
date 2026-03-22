@@ -84,6 +84,44 @@ export const useClientsStore = defineStore('clients', {
             } finally {
                 this.loading = false
             }
-        }
+        },
+
+        // добавить в actions:
+
+        async fetchClientIps(clientId) {
+            try {
+                return await clientsService.getClientIps(clientId)
+            } catch (error) {
+                this.error = error.response?.data?.message || 'Ошибка при загрузке IP'
+                throw error
+            }
+        },
+
+        async addIp(clientId, ip) {
+            try {
+                return await clientsService.addClientIp(clientId, ip)
+            } catch (error) {
+                this.error = error.response?.data?.message || 'Ошибка при добавлении IP'
+                throw error
+            }
+        },
+
+        async removeIp(clientId, ipId) {
+            try {
+                return await clientsService.removeClientIp(clientId, ipId)
+            } catch (error) {
+                this.error = error.response?.data?.message || 'Ошибка при удалении IP'
+                throw error
+            }
+        },
+
+        async toggleIp(clientId, ipId, active) {
+            try {
+                return await clientsService.toggleClientIp(clientId, ipId, active)
+            } catch (error) {
+                this.error = error.response?.data?.message || 'Ошибка при изменении IP'
+                throw error
+            }
+        },
     }
 })
