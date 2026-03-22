@@ -17,7 +17,6 @@ const metrics = ref({
   successPayments: 0,
   failedPayments: 0,
   rollbackPayments: 0,
-  manualFinalizations: 0,
 });
 
 const cards = computed(() => [
@@ -25,7 +24,6 @@ const cards = computed(() => [
   { title: "Успешные", value: metrics.value.successPayments, icon: "mdi-check-circle-outline" },
   { title: "Ошибки", value: metrics.value.failedPayments, icon: "mdi-alert-circle-outline" },
   { title: "Rollback", value: metrics.value.rollbackPayments, icon: "mdi-backup-restore" },
-  { title: "Ручные финализации", value: metrics.value.manualFinalizations, icon: "mdi-account-check-outline" },
 ]);
 
 const today = new Date().toISOString().split("T")[0];
