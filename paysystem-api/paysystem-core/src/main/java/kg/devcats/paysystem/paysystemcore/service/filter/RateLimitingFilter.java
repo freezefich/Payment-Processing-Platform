@@ -1,9 +1,5 @@
 package kg.devcats.paysystem.paysystemcore.service.filter;
 
-import io.github.bucket4j.Bandwidth;
-import io.github.bucket4j.Bucket;
-import io.github.bucket4j.ConsumptionProbe;
-
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -12,6 +8,7 @@ import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import kg.devcats.paysystem.paysystemcore.service.RedisService;
 import kg.devcats.paysystem.paysystemcore.service.SystemLogService;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.SystemLogEntity;
 
@@ -19,30 +16,33 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
-import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 @Component
 public class RateLimitingFilter implements Filter {
 
+    private static final String PREFIX = "rate:";
+    private static final long LOG_COOLDOWN_MS = 5_000;
+
     private final long capacity;
     private final long periodSeconds;
     private final SystemLogService systemLogService;
+    private final RedisService redisService;
 
-    private final ConcurrentHashMap<String, Bucket> buckets = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, Long> lastLogged = new ConcurrentHashMap<>();
-
-    private static final long LOG_COOLDOWN_MS = 5_000;
 
     public RateLimitingFilter(
             @Value("${rate-limit.capacity}") long capacity,
             @Value("${rate-limit.period-seconds}") long periodSeconds,
-            SystemLogService systemLogService
+            SystemLogService systemLogService,
+            RedisService redisService
     ) {
         this.capacity = capacity;
         this.periodSeconds = periodSeconds;
         this.systemLogService = systemLogService;
+        this.redisService = redisService;
     }
 
     @Override
@@ -58,41 +58,32 @@ public class RateLimitingFilter implements Filter {
                 : req.getRemoteAddr();
 
         String path = req.getRequestURI();
-        String key;
-        if (path.startsWith("/api/payments")) {
-            key = ip + ":payments";
-        } else if (path.startsWith("/api/auth")) {
-            key = ip + ":auth";
-        } else {
-            key = ip + ":other";
+        String suffix = path.startsWith("/api/payments") ? "payments"
+                : path.startsWith("/api/auth") ? "auth"
+                : "other";
+
+        String redisKey = PREFIX + ip + ":" + suffix;
+
+        Long count = redisService.increment(redisKey);
+
+        if (count != null && count == 1) {
+            redisService.expire(redisKey, periodSeconds, TimeUnit.SECONDS);
         }
 
-        Bucket bucket = buckets.computeIfAbsent(key, k -> {
-            Bandwidth limit = Bandwidth.builder()
-                    .capacity(capacity)
-                    .refillIntervally(capacity, Duration.ofSeconds(periodSeconds))
-                    .build();
-            return Bucket.builder().addLimit(limit).build();
-        });
-
-        ConsumptionProbe probe = bucket.tryConsumeAndReturnRemaining(1);
+        long remaining = count == null ? 0 : Math.max(0, capacity - count);
 
         res.setHeader("X-Rate-Limit-Limit", String.valueOf(capacity));
-        res.setHeader("X-Rate-Limit-Remaining", String.valueOf(probe.getRemainingTokens()));
+        res.setHeader("X-Rate-Limit-Remaining", String.valueOf(remaining));
 
-        if (probe.isConsumed()) {
+        if (count == null || count <= capacity) {
             chain.doFilter(request, response);
             return;
         }
 
-        long waitSeconds = Math.max(1,
-                (probe.getNanosToWaitForRefill() + 999_999_999L) / 1_000_000_000L
-        );
-
-        logRateLimitExceededIfNeeded(key, ip, req.getMethod(), req.getRequestURI(), waitSeconds);
+        logRateLimitExceededIfNeeded(redisKey, ip, req.getMethod(), req.getRequestURI(), periodSeconds);
 
         res.setStatus(429);
-        res.setHeader("Retry-After", String.valueOf(waitSeconds));
+        res.setHeader("Retry-After", String.valueOf(periodSeconds));
         res.setContentType("application/json;charset=UTF-8");
         res.getWriter().write("{\"error\":\"TOO_MANY_REQUESTS\"}");
     }
