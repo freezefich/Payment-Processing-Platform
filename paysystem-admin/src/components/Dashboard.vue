@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref, computed, watch } from "vue";
 import { getDashboardMetrics } from "../services/dashboard.service.js";
+import { useWebSocket } from '@/composables/useWebSocket'
 
 const loading = ref(false);
 const error = ref("");
@@ -89,6 +90,8 @@ watch([dateFrom, dateTo], () => {
 });
 
 onMounted(load);
+
+useWebSocket('/topic/payments', load)
 </script>
 
 <template>

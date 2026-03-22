@@ -1,6 +1,7 @@
 package kg.devcats.paysystem.paysystemaggregatorapi.service;
 
 import kg.devcats.paysystem.paysystemaggregatorapi.config.ClientSecurityService;
+import kg.devcats.paysystem.paysystemaggregatorapi.payload.dto.PaymentEventDto;
 import kg.devcats.paysystem.paysystemcore.exception.account.AccountNotFoundException;
 import kg.devcats.paysystem.paysystemcore.exception.payment.InsufficientBalanceException;
 import kg.devcats.paysystem.paysystemcore.exception.payment.InvalidAmountException;
@@ -25,10 +26,12 @@ import kg.devcats.paysystem.paysystemcore.persistence.repository.PaymentReposito
 import kg.devcats.paysystem.paysystemcore.persistence.repository.ServiceEntityRepository;
 import kg.devcats.paysystem.paysystemcore.service.SystemLogService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import java.util.Map;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -49,6 +52,7 @@ public class PaymentProcessingService implements PaymentService {
     private final PaymentAsyncProcessor paymentAsyncProcessor;
     private final ClientSecurityService clientSecurityService;
     private final PaymentMetrics paymentMetrics;
+    private final SimpMessagingTemplate messagingTemplate;
 
 
     @Override
@@ -91,6 +95,7 @@ public class PaymentProcessingService implements PaymentService {
                 saved.getId(),
                 saved.getRequisite()
         );
+        messagingTemplate.convertAndSend("/topic/payments", PaymentEventDto.created());
         return paymentMapper.mapToPaymentResponse(saved);
     }
 
@@ -250,6 +255,7 @@ public class PaymentProcessingService implements PaymentService {
 
             paymentCommandService.markRefunded(paymentId);
             paymentMetrics.incRefunded();
+            messagingTemplate.convertAndSend("/topic/payments", PaymentEventDto.updated());
 
             systemLogService.save(SystemLogEntity.builder()
                 .operation(PaymentAuditOperation.PAYMENT_REFUND.name())
@@ -264,6 +270,7 @@ public class PaymentProcessingService implements PaymentService {
 
         } catch (Exception e) {
             paymentCommandService.markRefundFailed(paymentId);
+            messagingTemplate.convertAndSend("/topic/payments", PaymentEventDto.updated());
 
             systemLogService.save(SystemLogEntity.builder()
                 .operation(PaymentAuditOperation.PAYMENT_REFUND.name())

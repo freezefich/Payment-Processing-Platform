@@ -9,6 +9,7 @@ import kg.devcats.paysystem.paysystemcore.persistence.entity.ServiceEntity;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
+
 @Mapper(componentModel = "spring", imports = java.time.LocalDateTime.class)
 public interface PaymentMapper {
 

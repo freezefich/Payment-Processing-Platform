@@ -11,6 +11,12 @@ export default defineConfig({
   },
   server: {
     proxy: {
+        '/api/ws': {
+            target: 'http://localhost:8081',
+            changeOrigin: true,
+            ws: true,
+            rewrite: (path) => path.replace(/^\/api/, ''),
+        },
       '/api': {
         target: 'http://localhost:8080',
         changeOrigin: true,
