@@ -43,15 +43,20 @@ export const useAccountsStore = defineStore('accounts', {
             this.error = null
             try {
                 const res = await accountsService.createAccount(accountData)
+
                 const newAcc = {
-                    id: res.account_id,
-                    serviceId: res.account_service_id,
-                    requisite: res.account_requisite,
-                    fullName: res.account_full_name,
-                    balance: parseFloat(res.account_balance || 0),
-                    enabled: res.account_enabled,
-                    createdAt: new Date().toLocaleString()
+                    id: res.id,
+                    serviceId: res.serviceId,
+                    serviceName: res.serviceName,
+                    requisite: res.requisite,
+                    fullName: res.fullName,
+                    balance: res.balance,
+                    enabled: res.enabled,
+                    createdAt: res.createdAt,
+                    updatedAt: res.updatedAt,
+                    removedAt: null
                 }
+
                 this.items.unshift(newAcc)
                 return newAcc
             } catch (error) {

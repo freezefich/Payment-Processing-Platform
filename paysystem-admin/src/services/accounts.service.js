@@ -77,7 +77,7 @@ export const useAccountsService = () => {
                 serviceId: accountData.serviceId,
                 requisite: accountData.requisite,
                 fullName: accountData.fullName,
-                balance: accountData.initialBalance
+                balance: accountData.balance
             })
 
             const account = response.data
