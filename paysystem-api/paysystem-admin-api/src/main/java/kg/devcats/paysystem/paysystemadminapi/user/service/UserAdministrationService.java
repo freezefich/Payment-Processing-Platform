@@ -6,10 +6,14 @@ import kg.devcats.paysystem.paysystemadminapi.user.payload.request.UserUpdateReq
 import kg.devcats.paysystem.paysystemadminapi.user.payload.response.UserResponse;
 import kg.devcats.paysystem.paysystemcore.exception.user.EmailAlreadyExistsException;
 import kg.devcats.paysystem.paysystemcore.exception.user.UserNotFoundException;
+import kg.devcats.paysystem.paysystemcore.logging.AdminAuditOperation;
+import kg.devcats.paysystem.paysystemcore.logging.LoggingContextProvider;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.Role;
+import kg.devcats.paysystem.paysystemcore.persistence.entity.SystemLogEntity;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.User;
 import kg.devcats.paysystem.paysystemcore.persistence.repository.RoleRepository;
 import kg.devcats.paysystem.paysystemcore.persistence.repository.UserRepository;
+import kg.devcats.paysystem.paysystemcore.service.SystemLogService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -27,10 +31,14 @@ public class UserAdministrationService implements UserService {
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
     private final RoleRepository roleRepository;
+    private final SystemLogService systemLogService;
+    private final LoggingContextProvider loggingContextProvider;
 
     @Override
     @Transactional
     public UserResponse createUser(UserCreateRequest req) {
+        String actor = loggingContextProvider.resolveActor();
+
         if (userRepository.existsByEmailAndRemovedAtIsNull(req.email())) {
             throw new EmailAlreadyExistsException("Email already exists");
         }
@@ -41,12 +49,20 @@ public class UserAdministrationService implements UserService {
         if (req.roles() != null && !req.roles().isEmpty()) {
             for (String roleName : req.roles()) {
                 Role role = roleRepository.findByName(roleName)
-                        .orElseThrow(() -> new NoSuchElementException("Role not found: " + roleName));
+                    .orElseThrow(() -> new NoSuchElementException("Role not found: " + roleName));
                 user.addRole(role);
             }
         }
 
-        return userMapper.toResponse(userRepository.save(user));
+        User saved = userRepository.save(user);
+
+        systemLogService.save(SystemLogEntity.builder()
+            .operation(AdminAuditOperation.ADMIN_USER_CREATE.name())
+            .message("User created: " + saved.getEmail())
+            .actor(actor)
+            .build());
+
+        return userMapper.toResponse(saved);
     }
 
     @Override
@@ -56,9 +72,10 @@ public class UserAdministrationService implements UserService {
         return users.stream().map(userMapper::toResponse).toList();
     }
 
-    @Override
     @Transactional
     public UserResponse updateUser(Long id, UserUpdateRequest req) {
+        String actor = loggingContextProvider.resolveActor();
+
         User user = userRepository.findByIdAndRemovedAtIsNull(id)
             .orElseThrow(() -> new UserNotFoundException("User not found with ID: " + id));
         if (!user.getEmail().equals(req.email()) && userRepository.existsByEmailAndRemovedAtIsNull(req.email())) {
@@ -78,17 +95,32 @@ public class UserAdministrationService implements UserService {
                 user.addRole(role);
             }
         }
+
+        systemLogService.save(SystemLogEntity.builder()
+            .operation(AdminAuditOperation.ADMIN_USER_UPDATE.name())
+            .message("User updated: " + user.getEmail())
+            .actor(actor)
+            .build());
+
         return userMapper.toResponse(user);
     }
 
     @Override
     @Transactional
     public void deleteUser(Long id) {
+        String actor = loggingContextProvider.resolveActor();
+
         User user = userRepository.findByIdAndRemovedAtIsNull(id)
             .orElseThrow(() -> new UserNotFoundException("User not found with ID: " + id));
 
         user.setRemovedAt(LocalDateTime.now());
         userRepository.save(user);
+
+        systemLogService.save(SystemLogEntity.builder()
+            .operation(AdminAuditOperation.ADMIN_USER_DELETE.name())
+            .message("User deleted: " + user.getEmail())
+            .actor(actor)
+            .build());
     }
 
 }
