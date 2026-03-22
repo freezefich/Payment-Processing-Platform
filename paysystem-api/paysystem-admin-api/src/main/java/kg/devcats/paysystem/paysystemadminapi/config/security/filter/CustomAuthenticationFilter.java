@@ -3,7 +3,6 @@ package kg.devcats.paysystem.paysystemadminapi.config.security.filter;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.github.bucket4j.ConsumptionProbe;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -61,7 +60,6 @@ public class CustomAuthenticationFilter extends UsernamePasswordAuthenticationFi
                 @SuppressWarnings("unchecked")
                 Map<String, String> credentials = new ObjectMapper()
                         .readValue(request.getInputStream(), Map.class);
-
                 email = credentials.get("email");
                 password = credentials.get("password");
             } else {
@@ -76,24 +74,18 @@ public class CustomAuthenticationFilter extends UsernamePasswordAuthenticationFi
             String ip = resolveClientIp(request);
             String key = buildLimiterKey(email, ip);
 
-            ConsumptionProbe probe = loginLimiter.tryConsume(key);
+            boolean blocked = loginLimiter.isBlocked(key);
 
             response.setHeader("X-Login-Rate-Limit-Limit", String.valueOf(loginLimiter.getCapacity()));
-            response.setHeader("X-Login-Rate-Limit-Remaining", String.valueOf(probe.getRemainingTokens()));
 
-            if (!probe.isConsumed()) {
-                long waitSeconds = Math.max(1,
-                        (probe.getNanosToWaitForRefill() + 999_999_999L) / 1_000_000_000L
-                );
-
-                writeTooManyAttempts(response, waitSeconds);
+            if (blocked) {
+                writeTooManyAttempts(response, loginLimiter.getWindowSeconds());
                 return null;
             }
 
-            UsernamePasswordAuthenticationToken token =
-                    new UsernamePasswordAuthenticationToken(email, password);
-
-            return getAuthenticationManager().authenticate(token);
+            return getAuthenticationManager().authenticate(
+                    new UsernamePasswordAuthenticationToken(email, password)
+            );
 
         } catch (IOException e) {
             throw new BadCredentialsException("Invalid credentials");
@@ -107,6 +99,10 @@ public class CustomAuthenticationFilter extends UsernamePasswordAuthenticationFi
                                             Authentication authentication) throws IOException {
 
         UserDetails user = (UserDetails) authentication.getPrincipal();
+
+        String ip = resolveClientIp(request);
+        String key = buildLimiterKey(user.getUsername(), ip);
+        loginLimiter.reset(key);
 
         userLoginTracker.updateLastLogin(user.getUsername());
 
@@ -138,7 +134,7 @@ public class CustomAuthenticationFilter extends UsernamePasswordAuthenticationFi
         Map<String, Object> payload = new HashMap<>();
         payload.put("accessToken", accessToken);
         payload.put("refreshToken", refreshToken);
-        payload.put("expiresInSeconds", accessTtlMs  / 1000);
+        payload.put("expiresInSeconds", accessTtlMs / 1000);
         payload.put("refreshExpiresInSeconds", refreshTtlMs / 1000);
 
         response.setStatus(HttpStatus.OK.value());
