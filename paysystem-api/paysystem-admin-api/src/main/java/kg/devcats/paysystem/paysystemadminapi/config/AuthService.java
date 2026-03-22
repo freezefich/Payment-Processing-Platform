@@ -6,11 +6,16 @@ import kg.devcats.paysystem.paysystemadminapi.config.security.service.JwtHelper;
 import kg.devcats.paysystem.paysystemcore.exception.BadRequestException;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.User;
 import kg.devcats.paysystem.paysystemcore.persistence.repository.UserRepository;
+import kg.devcats.paysystem.paysystemcore.service.RedisService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 
 @Service
 @RequiredArgsConstructor
@@ -20,9 +25,16 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtHelper jwtHelper;
     private final MailService mailService;
+    private final RedisService redisService;
+
+    private static final String PWD_RESET_PREFIX = "pwd_reset:";
+
 
     @Value("${app.frontend.base-url}")
     private String frontendBaseUrl;
+
+    @Value("${pwd-reset.token-ttl-minutes:30}")
+    private long resetTokenTtlMinutes;
 
     public JwtResponse refresh(String refreshToken) {
 
@@ -65,13 +77,14 @@ public class AuthService {
 
     public void requestPasswordReset(String email) {
 
-        var userOpt = userRepository.findByEmailWithRoles(email.trim());
+        Optional<User> userOpt = userRepository.findByEmailWithRoles(email.trim());
         if (userOpt.isEmpty()) return;
 
         User user = userOpt.get();
         if (!user.isEnabled()) return;
 
-        String resetToken = jwtHelper.issueReset(user.getEmail());
+        String resetToken = UUID.randomUUID().toString();
+        redisService.set(PWD_RESET_PREFIX + resetToken, user.getEmail(), resetTokenTtlMinutes, TimeUnit.MINUTES);
 
         String link = frontendBaseUrl + "/reset-password?token=" + resetToken;
         mailService.sendPasswordResetEmail(user.getEmail(), link);
@@ -81,7 +94,11 @@ public class AuthService {
     public JwtResponse confirmPasswordReset(String resetToken,
                                             String newPassword) {
 
-        String email = jwtHelper.verifyAndGetSubjectByType(resetToken, "pwd_reset");
+        String email = redisService.get(PWD_RESET_PREFIX + resetToken);
+
+        if (email == null) {
+            throw new BadRequestException("Reset token is invalid or has expired");
+        }
 
         User user = userRepository.findByEmailWithRoles(email)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
@@ -89,6 +106,8 @@ public class AuthService {
         if (!user.isEnabled()) throw new IllegalArgumentException("User disabled");
 
         user.setPassword(passwordEncoder.encode(newPassword));
+
+        redisService.delete(PWD_RESET_PREFIX + resetToken);
 
         return new JwtResponse(
                 jwtHelper.issueAccess(user.getEmail()),
