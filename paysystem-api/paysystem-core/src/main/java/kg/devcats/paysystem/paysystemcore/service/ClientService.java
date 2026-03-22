@@ -1,14 +1,14 @@
-package kg.devcats.paysystem.paysystemaggregatorapi.service;
+package kg.devcats.paysystem.paysystemcore.service;
 
 import kg.devcats.paysystem.paysystemcore.persistence.repository.ClientRepository;
 import org.springframework.stereotype.Service;
 
 @Service
-public class ClientLookupService {
+public class ClientService {
 
     private final ClientRepository clientRepository;
 
-    public ClientLookupService(ClientRepository clientRepository) {
+    public ClientService(ClientRepository clientRepository) {
         this.clientRepository = clientRepository;
     }
 

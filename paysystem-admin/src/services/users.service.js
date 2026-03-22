@@ -9,7 +9,7 @@ export const useUsersService = () => {
         createdAt: formatDateTime(u.createdAt),
         updatedAt: formatDateTime(u.updatedAt),
         lastLoginAt: formatDateTime(u.lastLoginAt),
-        roles: Array.isArray(u.roles) ? u.roles : [],
+        role: u.role ?? null,
     })
 
     const getAllUsers = async () => {
@@ -17,8 +17,8 @@ export const useUsersService = () => {
         return (res.data || []).map(mapUser)
     }
 
-    const createUser = async ({ email, password, roles }) => {
-        const res = await api.post('/users', { email, password, roles })
+    const createUser = async ({ email, password, role }) => {
+        const res = await api.post('/users', { email, password, role })
         return mapUser(res.data)
     }
 

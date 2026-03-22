@@ -28,7 +28,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Service
-public class AdminPaymentManagementService implements PaymentManagementService {
+public class PaymentManager implements PaymentManagementService {
 
     private final PaymentRepository paymentRepository;
     private final SystemLogService systemLogService;
@@ -38,13 +38,13 @@ public class AdminPaymentManagementService implements PaymentManagementService {
     private final AccountRepository accountRepository;
 
 
-    public AdminPaymentManagementService(PaymentRepository paymentRepository,
-                                         SystemLogService systemLogService,
-                                         LoggingContextProvider loggingContextProvider,
-                                         PaymentMapper paymentMapper,
-                                         ClientRepository clientRepository,
-                                         AccountRepository accountRepository
-                                         ) {
+    public PaymentManager(PaymentRepository paymentRepository,
+                          SystemLogService systemLogService,
+                          LoggingContextProvider loggingContextProvider,
+                          PaymentMapper paymentMapper,
+                          ClientRepository clientRepository,
+                          AccountRepository accountRepository
+    ) {
         this.paymentRepository = paymentRepository;
         this.systemLogService = systemLogService;
         this.loggingContextProvider = loggingContextProvider;
@@ -119,15 +119,16 @@ public class AdminPaymentManagementService implements PaymentManagementService {
             "Payment successfully finalized as FAILED"
         );
     }
+
     @Override
     @Transactional
     public PaymentStatusResponse refundPayment(Long paymentId, String reason) {
         String actor = loggingContextProvider.resolveActor();
 
         int updated = paymentRepository.updateStatusIfCurrent(
-                paymentId,
-                PaymentStatus.SUCCESS,
-                PaymentStatus.REFUND_IN_PROGRESS
+            paymentId,
+            PaymentStatus.SUCCESS,
+            PaymentStatus.REFUND_IN_PROGRESS
         );
 
         if (updated == 0) {
@@ -137,14 +138,15 @@ public class AdminPaymentManagementService implements PaymentManagementService {
         }
 
         systemLogService.save(SystemLogEntity.builder()
-                .operation(AdminAuditOperation.ADMIN_PAYMENT_REFUND.name())
-                .message("Refund requested by admin. Reason: " + reason)
-                .actor(actor)
-                .paymentId(paymentId)
-                .build());
+            .operation(AdminAuditOperation.ADMIN_PAYMENT_REFUND.name())
+            .message("Refund requested by admin. Reason: " + reason)
+            .actor(actor)
+            .paymentId(paymentId)
+            .build());
 
+        Payment payment = null;
         try {
-            Payment payment = paymentRepository.findActiveByIdWithLock(paymentId)
+            payment = paymentRepository.findActiveByIdWithLock(paymentId)
                     .orElseThrow(() -> new PaymentNotFoundException("Payment not found: " + paymentId));
 
             Client client = clientRepository.findByIdWithLock(payment.getClient().getId())
@@ -159,14 +161,14 @@ public class AdminPaymentManagementService implements PaymentManagementService {
 
             BigDecimal amount = payment.getAmount();
             BigDecimal accountBalance = account.getBalance() != null
-                    ? account.getBalance() : BigDecimal.ZERO;
+                ? account.getBalance() : BigDecimal.ZERO;
 
             if (accountBalance.compareTo(amount) < 0) {
                 throw new InsufficientBalanceException("Account has insufficient funds for refund");
             }
 
             client.setBalance(
-                    (client.getBalance() != null ? client.getBalance() : BigDecimal.ZERO).add(amount)
+                (client.getBalance() != null ? client.getBalance() : BigDecimal.ZERO).add(amount)
             );
             account.setBalance(accountBalance.subtract(amount));
 
@@ -174,37 +176,40 @@ public class AdminPaymentManagementService implements PaymentManagementService {
             accountRepository.save(account);
 
             paymentRepository.updateStatusIfCurrent(
-                    paymentId,
-                    PaymentStatus.REFUND_IN_PROGRESS,
-                    PaymentStatus.REFUNDED
+                paymentId,
+                PaymentStatus.REFUND_IN_PROGRESS,
+                PaymentStatus.REFUNDED
             );
 
             systemLogService.save(SystemLogEntity.builder()
-                    .operation(AdminAuditOperation.ADMIN_PAYMENT_REFUND.name())
-                    .message("Refund SUCCESS. Reason: " + reason)
-                    .actor(actor)
-                    .paymentId(paymentId)
-                    .clientId(client.getId())
-                    .serviceId(payment.getService().getId())
-                    .requisite(payment.getRequisite())
-                    .build());
+                .operation(AdminAuditOperation.ADMIN_PAYMENT_REFUND.name())
+                .message("Refund SUCCESS. Reason: " + reason)
+                .actor(actor)
+                .paymentId(paymentId)
+                .clientId(client.getId())
+                .serviceId(payment.getService().getId())
+                .requisite(payment.getRequisite())
+                .build());
 
             return new PaymentStatusResponse(paymentId, PaymentStatus.REFUNDED);
 
         } catch (Exception e) {
             paymentRepository.updateStatusIfCurrent(
-                    paymentId,
-                    PaymentStatus.REFUND_IN_PROGRESS,
-                    PaymentStatus.REFUND_FAILED
+                paymentId,
+                PaymentStatus.REFUND_IN_PROGRESS,
+                PaymentStatus.REFUND_FAILED
             );
 
             systemLogService.save(SystemLogEntity.builder()
-                    .operation(AdminAuditOperation.ADMIN_PAYMENT_REFUND.name())
-                    .message("Refund FAILED. Reason: " + reason)
-                    .actor(actor)
-                    .paymentId(paymentId)
-                    .errorMessage(e.getMessage())
-                    .build());
+                .operation(AdminAuditOperation.ADMIN_PAYMENT_REFUND.name())
+                .message("Refund FAILED. Reason: " + reason)
+                .actor(actor)
+                .paymentId(paymentId)
+                .clientId(payment != null ? payment.getClient().getId() : null)
+                .serviceId(payment != null ? payment.getService().getId() : null)
+                .requisite(payment != null ? payment.getRequisite() : null)
+                .errorMessage(e.getMessage())
+                .build());
 
             throw e;
         }

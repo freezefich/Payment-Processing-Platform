@@ -7,7 +7,6 @@ import kg.devcats.paysystem.paysystemcore.persistence.entity.Client;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.Payment;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.PaymentStatus;
 import kg.devcats.paysystem.paysystemcore.persistence.repository.PaymentRepository;
-import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

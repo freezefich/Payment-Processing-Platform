@@ -1,4 +1,4 @@
-package kg.devcats.paysystem.paysystemaggregatorapi.service;
+package kg.devcats.paysystem.paysystemcore.service;
 
 import kg.devcats.paysystem.paysystemcore.persistence.entity.ClientAllowedIp;
 import kg.devcats.paysystem.paysystemcore.persistence.repository.ClientAllowedIpRepository;
