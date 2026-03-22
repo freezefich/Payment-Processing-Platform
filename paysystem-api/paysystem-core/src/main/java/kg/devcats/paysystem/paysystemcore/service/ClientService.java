@@ -3,7 +3,7 @@ package kg.devcats.paysystem.paysystemcore.service;
 import kg.devcats.paysystem.paysystemcore.persistence.repository.ClientRepository;
 import org.springframework.stereotype.Service;
 
-@Service
+@Service("coreClientService")
 public class ClientService {
 
     private final ClientRepository clientRepository;
