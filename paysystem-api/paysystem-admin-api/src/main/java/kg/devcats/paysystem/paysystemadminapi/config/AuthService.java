@@ -4,6 +4,7 @@ import kg.devcats.paysystem.paysystemadminapi.config.mail.MailService;
 import kg.devcats.paysystem.paysystemadminapi.config.security.payload.JwtResponse;
 import kg.devcats.paysystem.paysystemadminapi.config.security.service.JwtHelper;
 import kg.devcats.paysystem.paysystemcore.exception.user.InvalidPasswordException;
+import kg.devcats.paysystem.paysystemcore.exception.user.UserNotFoundException;
 import kg.devcats.paysystem.paysystemcore.persistence.entity.User;
 import kg.devcats.paysystem.paysystemcore.persistence.repository.UserRepository;
 import kg.devcats.paysystem.paysystemcore.service.RedisService;
@@ -97,7 +98,7 @@ public class AuthService {
         String email = redisService.get(PWD_RESET_PREFIX + resetToken);
 
         if (email == null) {
-            throw new BadRequestException("Reset token is invalid or has expired");
+            throw new UserNotFoundException("Reset token is invalid or has expired");
         }
 
         User user = userRepository.findByEmailWithRoles(email)
