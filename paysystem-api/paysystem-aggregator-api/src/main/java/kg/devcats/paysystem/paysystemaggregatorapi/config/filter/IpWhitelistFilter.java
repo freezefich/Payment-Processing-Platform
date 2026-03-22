@@ -4,7 +4,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import kg.devcats.paysystem.paysystemcore.service.ClientService;
+import kg.devcats.paysystem.paysystemcore.service.ClientReaderService;
 import kg.devcats.paysystem.paysystemcore.service.IpWhitelistService;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -19,10 +19,10 @@ import java.util.Base64;
 public class IpWhitelistFilter extends OncePerRequestFilter {
 
     private final IpWhitelistService ipWhitelistService;
-    private final ClientService clientService;
+    private final ClientReaderService clientService;
 
     public IpWhitelistFilter(IpWhitelistService ipWhitelistService,
-                             ClientService clientService) {
+                             ClientReaderService clientService) {
         this.ipWhitelistService = ipWhitelistService;
         this.clientService = clientService;
     }
