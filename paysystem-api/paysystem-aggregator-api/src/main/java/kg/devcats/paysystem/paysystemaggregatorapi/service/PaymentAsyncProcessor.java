@@ -1,10 +1,14 @@
 package kg.devcats.paysystem.paysystemaggregatorapi.service;
 
+import kg.devcats.paysystem.paysystemaggregatorapi.payload.dto.PaymentEventDto;
 import kg.devcats.paysystem.paysystemcore.logging.PaymentAuditOperation;
 import kg.devcats.paysystem.paysystemcore.metrics.PaymentMetrics;
 import kg.devcats.paysystem.paysystemcore.service.SystemLogService;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
+
+import java.util.Map;
 
 @Component
 public class PaymentAsyncProcessor {
@@ -13,14 +17,17 @@ public class PaymentAsyncProcessor {
     private final PaymentCommandService paymentCommandService;
     private final PaymentMetrics paymentMetrics;
     private final SystemLogService systemLogService;
+    private final SimpMessagingTemplate messagingTemplate;
 
     public PaymentAsyncProcessor(PaymentBusinessService paymentBusinessService,
                                  PaymentCommandService paymentCommandService,
-                                 PaymentMetrics paymentMetrics, SystemLogService systemLogService) {
+                                 PaymentMetrics paymentMetrics, SystemLogService systemLogService,
+                                 SimpMessagingTemplate messagingTemplate) {
         this.paymentBusinessService = paymentBusinessService;
         this.paymentCommandService = paymentCommandService;
         this.paymentMetrics = paymentMetrics;
         this.systemLogService = systemLogService;
+        this.messagingTemplate = messagingTemplate;
     }
 
     @Async
@@ -32,6 +39,7 @@ public class PaymentAsyncProcessor {
             });
 
             paymentCommandService.markSuccess(paymentId);
+            messagingTemplate.convertAndSend("/topic/payments", PaymentEventDto.updated());
 
             paymentMetrics.incSuccess();
             systemLogService.info(
@@ -45,6 +53,7 @@ public class PaymentAsyncProcessor {
 
         } catch (Exception e) {
             paymentCommandService.markFailed(paymentId);
+            messagingTemplate.convertAndSend("/topic/payments", PaymentEventDto.updated());
 
             paymentMetrics.incFailed();
 

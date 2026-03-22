@@ -4,6 +4,7 @@ import { usePaymentsStore } from '@/stores/payments.store.js'
 import PaymentDetailsDialog from '@/components/PaymentDetailsDialog.vue'
 import { PAYMENT_STATUS } from '@/constants/paymentStatus.js'
 import { useNotifyStore } from '@/stores/notify.store.js'
+import { useWebSocket } from '@/composables/useWebSocket'
 
 const paymentsStore = usePaymentsStore()
 const notify = useNotifyStore()
@@ -67,10 +68,10 @@ const goNext = async () => {
   await paymentsStore.nextPage()
 }
 
-onMounted(async () => {
-  if (paymentsStore.items.length === 0) {
-    await handleRefresh()
-  }
+onMounted(handleRefresh)
+
+useWebSocket('/topic/payments', () => {
+  paymentsStore.fetchPayments(paymentsStore.page, paymentsStore.size, paymentsStore.sort)
 })
 </script>
 

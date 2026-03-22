@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref, computed, watch } from "vue";
 import { getDashboardMetrics } from "../services/dashboard.service.js";
+import { useWebSocket } from '@/composables/useWebSocket'
 import { useNotifyStore } from '@/stores/notify.store.js'
 
 const notify = useNotifyStore()
@@ -86,6 +87,8 @@ watch([dateFrom, dateTo], () => {
 });
 
 onMounted(load);
+
+useWebSocket('/topic/payments', load)
 </script>
 
 <template>
@@ -144,6 +147,7 @@ onMounted(load);
     </div>
 
     <div v-if="rangeError" class="date-error">⚠ {{ rangeError }}</div>
+    <div v-if="error" class="date-error">⚠ {{ error }}</div>
 
     <v-row>
       <v-col v-for="c in cards" :key="c.title" cols="12" sm="6" md="4" lg="3">
