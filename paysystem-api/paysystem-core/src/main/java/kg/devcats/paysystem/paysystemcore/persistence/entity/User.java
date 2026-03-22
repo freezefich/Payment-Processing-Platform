@@ -9,8 +9,6 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
-import java.util.HashSet;
-import java.util.Set;
 
 @Entity
 @Table(name = "users")
@@ -47,17 +45,7 @@ public class User {
     @Column(name = "last_login_at")
     private LocalDateTime lastLoginAt;
 
-    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<UserRole> userRoles = new HashSet<>();
-
-    public void addRole(Role role) {
-        UserRole userRole = new UserRole();
-        userRole.setUser(this);
-        userRole.setRole(role);
-        userRoles.add(userRole);
-    }
-
-    public void removeRole(Role role) {
-        userRoles.removeIf(ur -> ur.getUser().equals(this) && ur.getRole().equals(role));
-    }
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "role_id", nullable = false)
+    private Role role;
 }

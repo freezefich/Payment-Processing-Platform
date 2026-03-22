@@ -3,7 +3,7 @@ package kg.devcats.paysystem.paysystemadminapi.user.service;
 import kg.devcats.paysystem.paysystemadminapi.user.mapper.UserMapper;
 import kg.devcats.paysystem.paysystemadminapi.user.payload.request.UserCreateRequest;
 import kg.devcats.paysystem.paysystemadminapi.user.payload.request.UserUpdateRequest;
-import kg.devcats.paysystem.paysystemadminapi.user.payload.response.UserResponse;
+import kg.devcats.paysystem.paysystemadminapi.user.payload.response.UserRespons
 import kg.devcats.paysystem.paysystemcore.exception.user.EmailAlreadyExistsException;
 import kg.devcats.paysystem.paysystemcore.exception.user.UserNotFoundException;
 import kg.devcats.paysystem.paysystemcore.logging.AdminAuditOperation;
@@ -45,7 +45,6 @@ public class UserAdministrationService implements UserService {
 
         User user = userMapper.fromCreate(req);
         user.setPassword(passwordEncoder.encode(req.password()));
-
         if (req.roles() != null && !req.roles().isEmpty()) {
             for (String roleName : req.roles()) {
                 Role role = roleRepository.findByName(roleName)
@@ -68,11 +67,13 @@ public class UserAdministrationService implements UserService {
     @Override
     @Transactional(readOnly = true)
     public List<UserResponse> getAllUsers() {
-        List<User> users = userRepository.findAllWithRoles();
-        return users.stream().map(userMapper::toResponse).toList();
+        List<User> users = userRepository.findAllWithRole();
+        return users.stream()
+                .map(userMapper::toResponse)
+                .toList();
     }
 
-    @Transactional
+    @Override
     public UserResponse updateUser(Long id, UserUpdateRequest req) {
         String actor = loggingContextProvider.resolveActor();
 
@@ -84,7 +85,7 @@ public class UserAdministrationService implements UserService {
 
         userMapper.update(user, req);
 
-        if (req.password() != null) {
+        if (req.password() != null && !req.password().isBlank()) {
             user.setPassword(passwordEncoder.encode(req.password()));
         }
         if (req.roles() != null && !req.roles().isEmpty()) {
@@ -122,5 +123,4 @@ public class UserAdministrationService implements UserService {
             .actor(actor)
             .build());
     }
-
 }
