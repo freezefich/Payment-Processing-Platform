@@ -2,7 +2,6 @@ package kg.devcats.paysystem.paysystemaggregatorapi.service;
 
 import kg.devcats.paysystem.paysystemcore.logging.PaymentAuditOperation;
 import kg.devcats.paysystem.paysystemcore.metrics.PaymentMetrics;
-import kg.devcats.paysystem.paysystemcore.persistence.entity.Payment;
 import kg.devcats.paysystem.paysystemcore.service.SystemLogService;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;

@@ -1,9 +1,11 @@
 <script setup>
 import { onMounted, ref, computed, watch } from "vue";
 import { getDashboardMetrics } from "../services/dashboard.service.js";
+import { useNotifyStore } from '@/stores/notify.store.js'
+
+const notify = useNotifyStore()
 
 const loading = ref(false);
-const error = ref("");
 const period = ref("7d");
 const dateFrom = ref("");
 const dateTo = ref("");
@@ -26,27 +28,24 @@ const cards = computed(() => [
 ]);
 
 const today = new Date().toISOString().split("T")[0];
-const rangeError = ref("");
 
 const validateRange = () => {
   if (!useCustomRange.value) return true;
   if (!dateFrom.value || !dateTo.value) {
-    rangeError.value = "";
     return false;
   }
   const from = new Date(dateFrom.value);
   const to = new Date(dateTo.value);
   if (from > to) {
-    rangeError.value = "Дата начала не может быть позже даты конца";
+    notify.warning("Дата начала не может быть позже даты конца");
     return false;
   }
   const diffMs = to - from;
   const diffDays = diffMs / (1000 * 60 * 60 * 24);
   if (diffDays > 31) {
-    rangeError.value = "Диапазон не может превышать 1 месяц";
+    notify.warning("Диапазон не может превышать 1 месяц");
     return false;
   }
-  rangeError.value = "";
   return true;
 };
 
@@ -54,7 +53,6 @@ const load = async () => {
   if (!validateRange()) return;
 
   loading.value = true;
-  error.value = "";
 
   try {
     if (useCustomRange.value && dateFrom.value && dateTo.value) {
@@ -66,7 +64,7 @@ const load = async () => {
       metrics.value = await getDashboardMetrics({ period: period.value });
     }
   } catch (e) {
-    error.value = "Ошибка сервера попробуйте позже";
+    notify.error("Ошибка при загрузке метрик");
   } finally {
     loading.value = false;
   }
@@ -77,7 +75,6 @@ watch(period, (val) => {
     useCustomRange.value = false;
     dateFrom.value = "";
     dateTo.value = "";
-    rangeError.value = "";
     load();
   } else {
     useCustomRange.value = true;
@@ -147,7 +144,6 @@ onMounted(load);
     </div>
 
     <div v-if="rangeError" class="date-error">⚠ {{ rangeError }}</div>
-    <div v-if="error" class="date-error">⚠ {{ error }}</div>
 
     <v-row>
       <v-col v-for="c in cards" :key="c.title" cols="12" sm="6" md="4" lg="3">

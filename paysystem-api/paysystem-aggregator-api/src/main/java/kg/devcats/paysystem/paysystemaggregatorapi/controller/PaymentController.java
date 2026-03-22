@@ -2,11 +2,11 @@ package kg.devcats.paysystem.paysystemaggregatorapi.controller;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
+import kg.devcats.paysystem.paysystemaggregatorapi.service.PaymentService;
 import kg.devcats.paysystem.paysystemcore.payload.request.PaymentRequest;
 import kg.devcats.paysystem.paysystemcore.payload.request.RefundRequest;
 import kg.devcats.paysystem.paysystemcore.payload.response.PaymentResponse;
 import kg.devcats.paysystem.paysystemcore.payload.response.PaymentStatusResponse;
-import kg.devcats.paysystem.paysystemaggregatorapi.service.PaymentService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -31,8 +31,8 @@ public class PaymentController {
 
     @PostMapping
     public ResponseEntity<PaymentResponse> createPayment(@Valid @RequestBody PaymentRequest paymentRequest,
-                                                            @RequestHeader(value = "Idempotency-Key",
-                                                             required = false) @Positive Long idempotencyKey) {
+                                                            @RequestHeader(value = "Idempotency-Key")
+                                                            String idempotencyKey) {
         PaymentResponse payment = service.createPayment(paymentRequest, idempotencyKey);
         return new ResponseEntity<>(payment, HttpStatus.CREATED);
     }
@@ -52,14 +52,13 @@ public class PaymentController {
     @PostMapping("/direct")
     public ResponseEntity<PaymentStatusResponse> createAndProcessPayment(
                                                         @Valid @RequestBody PaymentRequest paymentRequest,
-                                                        @RequestHeader(value = "Idempotency-Key",
-                                                            required = false) @Positive Long idempotencyKey) {
+                                                        @RequestHeader(value = "Idempotency-Key") String idempotencyKey) {
         PaymentStatusResponse payment = service.createAndProcessPayment(paymentRequest, idempotencyKey);
         return new ResponseEntity<>(payment, HttpStatus.CREATED);
     }
 
     @PostMapping("/{id}/refund")
-    public ResponseEntity<PaymentStatusResponse> refund(@PathVariable("id") Long id,
+    public ResponseEntity<PaymentStatusResponse> refund(@PathVariable @Positive Long id,
                                                         @Valid @RequestBody RefundRequest request) {
         PaymentStatusResponse paymentStatusResponse = service.refundPayment(id, request.reason());
         return new ResponseEntity<>(paymentStatusResponse, HttpStatus.OK);

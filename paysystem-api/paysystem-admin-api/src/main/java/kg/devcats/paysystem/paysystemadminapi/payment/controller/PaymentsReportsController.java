@@ -4,7 +4,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import kg.devcats.paysystem.paysystemadminapi.payment.payload.PaymentReportRowDto;
 import kg.devcats.paysystem.paysystemadminapi.payment.payload.PaymentStatusHistoryDto;
 import kg.devcats.paysystem.paysystemadminapi.payment.payload.PaymentsAggDto;
-import kg.devcats.paysystem.paysystemcore.exception.ReportExportException;
+import kg.devcats.paysystem.paysystemcore.exception.payment.ReportExportException;
 import kg.devcats.paysystem.paysystemadminapi.payment.service.PaymentsReportsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;

@@ -1,4 +1,4 @@
-package kg.devcats.paysystem.paysystemcore.payload.response;
+package kg.devcats.paysystem.paysystemcore.exception;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -11,6 +11,10 @@ import java.util.Map;
 @Builder
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ErrorResponse(
+
+    @JsonProperty("error_code")
+    ErrorCode code,
+
     @JsonProperty("error_dateTime")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
     LocalDateTime timestamp,

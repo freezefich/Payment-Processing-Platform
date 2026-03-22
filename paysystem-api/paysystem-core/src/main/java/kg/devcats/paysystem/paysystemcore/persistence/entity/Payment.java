@@ -11,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -21,7 +22,12 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "payments")
+@Table(
+    name = "payments",
+    uniqueConstraints = {
+        @UniqueConstraint(columnNames = {"client_id", "idempotency_key"})
+    }
+)
 @Getter 
 @Setter
 @NoArgsConstructor 
@@ -50,6 +56,9 @@ public class Payment {
     @Column(nullable = false)
     private PaymentStatus status;
 
+    @Column
+    private String idempotencyKey;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -57,4 +66,9 @@ public class Payment {
     private LocalDateTime finalizedAt;
 
     private LocalDateTime removedAt;
+
+    @Column(nullable = false)
+    private int retryCount = 0;
+
+    private LocalDateTime lastRetryAt;
 }

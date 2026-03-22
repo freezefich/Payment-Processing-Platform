@@ -14,10 +14,6 @@
       ⚠ {{ store.error }}
     </div>
 
-    <div v-if="exportError" class="error-banner">
-      ⚠ {{ exportError }}
-    </div>
-
     <ReportFilters
       :filters="store.filters"
       :loading="store.loading"
@@ -46,8 +42,9 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { onMounted } from 'vue'
 import { useReportsStore } from '@/stores/reports.store'
+import { useNotifyStore } from '@/stores/notify.store.js'
 import { downloadPaymentsCsv, downloadPaymentsXlsx } from '@/services/reports.service'
 
 import ReportFilters from '@/components/reports/ReportFilters.vue'
@@ -56,7 +53,7 @@ import ExportButtons from '@/components/reports/ExportButtons.vue'
 import ReportTable from '@/components/reports/ReportTable.vue'
 
 const store = useReportsStore()
-const exportError = ref(null)
+const notify = useNotifyStore()
 
 onMounted(async () => {
   await store.load()
@@ -73,29 +70,31 @@ async function onReset() {
 }
 
 async function onCsv() {
-  exportError.value = null
   if (!validateExportDateRange()) return
   try {
     await downloadPaymentsCsv(store.filters)
+    notify.success('CSV успешно скачан')
   } catch (e) {
-    exportError.value = e?.response?.data?.error_message || e?.message || 'Ошибка экспорта CSV'
+    const errorMessage = e?.response?.data?.error_message || e?.message || 'Ошибка при скачивании CSV'
+    notify.error(errorMessage)
   }
 }
 
 async function onXlsx() {
-  exportError.value = null
   if (!validateExportDateRange()) return
   try {
     await downloadPaymentsXlsx(store.filters)
+    notify.success('XLSX успешно скачан')
   } catch (e) {
-    exportError.value = e?.response?.data?.error_message || e?.message || 'Ошибка экспорта XLSX'
+    const errorMessage = e?.response?.data?.error_message || e?.message || 'Ошибка при скачивании XLSX'
+    notify.error(errorMessage)
   }
 }
 
 function validateExportDateRange() {
   const { dateFrom, dateTo } = store.filters
   if (!dateFrom || !dateTo) {
-    exportError.value = 'Для экспорта укажите дату от и дату до (диапазон не более 1 месяца)'
+    notify.warning('Для экспорта укажите дату от и дату до (диапазон не более 1 месяца)')
     return false
   }
   const from = new Date(dateFrom)
@@ -103,7 +102,7 @@ function validateExportDateRange() {
   const maxTo = new Date(from)
   maxTo.setMonth(maxTo.getMonth() + 1)
   if (to > maxTo) {
-    exportError.value = 'Диапазон дат для экспорта не может превышать 1 месяц'
+    notify.warning('Диапазон дат для экспорта не может превышать 1 месяц')
     return false
   }
   return true
@@ -129,3 +128,5 @@ function validateExportDateRange() {
   font-size: 14px;
 }
 </style>
+
+
