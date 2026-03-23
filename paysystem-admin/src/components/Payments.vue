@@ -11,8 +11,8 @@ const notify = useNotifyStore()
 
 const headers =[
   { title: 'ID', key: 'id', width: '90px', align: 'start' },
-  { title: 'Client ID', key: 'clientId', width: '110px', align: 'start' },
-  { title: 'Service ID', key: 'serviceId', width: '110px', align: 'start' },
+  { title: 'ID клиента', key: 'clientId', width: '110px', align: 'start' },
+  { title: 'ID сервиса', key: 'serviceId', width: '110px', align: 'start' },
   { title: 'Реквизит', key: 'requisite', align: 'start' },
   { title: 'Сумма', key: 'amount', align: 'start' },
   { title: 'Статус', key: 'status', align: 'center' },
@@ -22,7 +22,6 @@ const headers =[
 ]
 
 const loading = computed(() => paymentsStore.loading)
-const error = computed(() => paymentsStore.error)
 const items = computed(() => paymentsStore.allPayments)
 
 const page = computed(() => paymentsStore.page)
@@ -102,8 +101,7 @@ useWebSocket('/topic/payments', () => {
         >
           <template #item.amount="{ value }">
             <div class="amount-cell">
-              <v-icon size="16" class="mr-1">mdi-currency-usd</v-icon>
-              <span>{{ (value ?? 0).toFixed(2) }}</span>
+              <span>{{ (value || 0).toFixed(2) }} сом</span>
             </div>
           </template>
 

@@ -122,9 +122,10 @@ useWebSocket('/topic/payments', load)
               density="compact"
               variant="outlined"
               style="max-width: 170px"
-              :max="today"
+              :max="dateTo || today"
               hide-details
           />
+
           <v-text-field
               v-model="dateTo"
               type="date"
