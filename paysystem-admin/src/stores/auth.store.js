@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { useAuthService } from '@/services/auth.service'
 import { jwtDecode } from 'jwt-decode'
-import { ROLES, resolveRole } from '@/constants/role.js'
+import { ROLES, ROLE_LABELS } from '@/constants/role.js'
 
 const authService = useAuthService()
 
@@ -19,25 +19,23 @@ export const useAuthStore = defineStore('auth', {
     }),
 
     getters: {
-        userName: (s) => s.user?.fullName ?? s.user?.username ?? 'Unknown',
-        userRole: (s) => s.user?.role ?? null,
+        userName: (s) => s.user?.username ?? 'Unknown',
         userRoles: (s) => s.user?.roles ?? [],
+        userRoleLabel: (s) => {
+            const roles = s.user?.roles ?? []
+            for (const role of roles) {
+                if (ROLE_LABELS[role]) return ROLE_LABELS[role]
+            }
+            return null
+        },
         userInitial: (s) => {
-            const name = s.user?.fullName ?? s.user?.username ?? 'U'
+            const name = s.user?.username ?? 'U'
             return name[0].toUpperCase()
         },
 
-        isAdmin: (s) =>
-            (s.user?.roles ?? []).includes(ROLES.ADMIN) ||
-            s.user?.role === ROLES.ADMIN,
-
-        isManager: (s) =>
-            (s.user?.roles ?? []).includes(ROLES.MANAGER) ||
-            s.user?.role === ROLES.MANAGER,
-
-        isIncidentManager: (s) =>
-            (s.user?.roles ?? []).includes(ROLES.INCIDENT_MANAGER) ||
-            s.user?.role === ROLES.INCIDENT_MANAGER,
+        isAdmin: (s) => (s.user?.roles ?? []).includes(ROLES.ADMIN),
+        isManager: (s) => (s.user?.roles ?? []).includes(ROLES.MANAGER),
+        isIncidentManager: (s) => (s.user?.roles ?? []).includes(ROLES.INCIDENT_MANAGER),
 
         isLoggedIn: (s) => s.isAuthenticated && s.accessToken !== null,
         getAccessToken: (s) => s.accessToken,
@@ -96,13 +94,10 @@ export const useAuthStore = defineStore('auth', {
                 }
 
                 const payload = jwtDecode(access)
-                const roles = payload.roles || []
 
                 this.user = {
-                    username: credentials.email,
-                    fullName: credentials.email,
-                    role: resolveRole(roles), // старое поле оставляем
-                    roles,                    // новое поле добавляем
+                    username: payload.sub,
+                    roles: payload.roles ?? [],
                 }
 
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(this.user))

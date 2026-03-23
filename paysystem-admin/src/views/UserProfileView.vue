@@ -4,6 +4,11 @@ import { useAuthStore } from '../stores/auth.store'
 
 const router = useRouter()
 const authStore = useAuthStore()
+
+const handleLogout = async () => {
+  await authStore.logout()
+  router.push('/login')
+}
 </script>
 
 <template>
@@ -28,7 +33,7 @@ const authStore = useAuthStore()
           </v-list-item>
           <v-list-item prepend-icon="mdi-shield-account-outline">
             <span class="text-caption text-medium-emphasis">Роль</span>
-            <div class="font-weight-medium">{{ authStore.userRole }}</div>
+            <div class="font-weight-medium">{{ authStore.userRoleLabel }}</div>
           </v-list-item>
         </v-list>
 
@@ -42,7 +47,7 @@ const authStore = useAuthStore()
         </v-list-item>
         <v-divider class="my-4" />
         <v-list-item prepend-icon="mdi-logout" title="Выйти" subtitle="Завершить текущую сессию" rounded="lg"
-          class="text-error" @click="authStore.logout()">
+          class="text-error" @click="handleLogout">
           <template #append>
             <v-icon color="error">mdi-chevron-right</v-icon>
           </template>

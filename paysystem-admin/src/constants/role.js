@@ -4,7 +4,9 @@ export const ROLES = Object.freeze({
     INCIDENT_MANAGER: 'ROLE_INCIDENT_MANAGER',
 })
 
-export const ROLE_PRIORITY = [ROLES.ADMIN, ROLES.MANAGER, ROLES.INCIDENT_MANAGER]
+export const ROLE_LABELS = Object.freeze({
+    [ROLES.ADMIN]: 'Администратор',
+    [ROLES.MANAGER]: 'Менеджер',
+    [ROLES.INCIDENT_MANAGER]: 'Менеджер инцидентов',
+})
 
-export const resolveRole = (roles) => 
-    ROLE_PRIORITY.find(r => roles.includes(r)) ?? roles[0]
