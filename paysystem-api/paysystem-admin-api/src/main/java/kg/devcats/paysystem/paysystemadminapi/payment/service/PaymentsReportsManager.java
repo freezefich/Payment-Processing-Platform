@@ -40,13 +40,15 @@ public class PaymentsReportsManager implements PaymentsReportsService {
             BigDecimal amountTo,
             Pageable pageable
     ) {
+        String normalizedRequisite = normalizeRequisite(requisite);
+
         return reportRepository.findPayments(
                         dateFrom,
                         dateTo,
                         status,
                         serviceId,
                         clientId,
-                        requisite,
+                        normalizedRequisite,
                         amountFrom,
                         amountTo,
                         pageable
@@ -215,6 +217,24 @@ public class PaymentsReportsManager implements PaymentsReportsService {
             wb.write(response.getOutputStream());
             response.flushBuffer();
         }
+    }
+
+    private String normalizeRequisite(String requisite) {
+        if (requisite == null || requisite.isBlank()) {
+            return null;
+        }
+
+        String normalized = requisite.replaceAll("[^\\d]", "");
+
+        if (normalized.isBlank()) {
+            return null;
+        }
+
+        if (normalized.startsWith("996") && normalized.length() == 12) {
+            return "0" + normalized.substring(3);
+        }
+
+        return normalized;
     }
 
     private String nullToEmpty(String s) {
