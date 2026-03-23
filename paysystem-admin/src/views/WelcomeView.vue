@@ -16,7 +16,7 @@ const auth = useAuthStore()
         <v-card class="content-card" variant="outlined">
             <v-card-text>
                 <p class="text-h6">{{ auth.userName }}</p>
-                <p class="text-medium-emphasis">Роль: {{ auth.userRole }}</p>
+                <p class="text-medium-emphasis">Роль: {{ auth.userRoleLabel }}</p>
             </v-card-text>
         </v-card>
     </div>

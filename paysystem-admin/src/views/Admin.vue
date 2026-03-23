@@ -2,88 +2,90 @@
 import {onMounted, computed, ref, watch} from 'vue'
 import {useRouter, useRoute} from 'vue-router'
 import {useAuthStore} from '../stores/auth.store'
-import { ROLES } from '@/constants/role.js'
+import {ROLES} from '@/constants/role.js'
 
-  const router = useRouter()
-  const route = useRoute()
-  const auth = useAuthStore()
+const router = useRouter()
+const route = useRoute()
+const auth = useAuthStore()
 
-  const DRAWER_WIDTH = 260
-  const RAIL_WIDTH = 72
-  const collapsed = ref(false)
+const DRAWER_WIDTH = 260
+const RAIL_WIDTH = 72
+const collapsed = ref(false)
 
-  const toggleDrawer = () => {
-    collapsed.value = !collapsed.value
-  }
+const toggleDrawer = () => {
+  collapsed.value = !collapsed.value
+}
 
-  onMounted(() => {
-    const saved = localStorage.getItem('admin_drawer_collapsed')
-    if (saved != null) collapsed.value = saved === '1'
-  })
+onMounted(() => {
+  const saved = localStorage.getItem('admin_drawer_collapsed')
+  if (saved != null) collapsed.value = saved === '1'
+})
 
-  watch(collapsed, (v) => {
-    localStorage.setItem('admin_drawer_collapsed', v ? '1' : '0')
-  })
+watch(collapsed, (v) => {
+  localStorage.setItem('admin_drawer_collapsed', v ? '1' : '0')
+})
 
-  const userName = computed(() => auth.userName)
-  const userRole = computed(() => auth.userRole)
-  const userInitial = computed(() => auth.userInitial)
-  const menuItems = [
-    {
-      title: 'Дашборд',
-      value: 'dashboard',
-      path: '/admin/dashboard',
-      icon: 'mdi-view-dashboard',
-      roles: [ROLES.ADMIN, ROLES.INCIDENT_MANAGER]
-    },
-    {
-      title: 'Пользователи',
-      value: 'users',
-      path: '/admin/users',
-      icon: 'mdi-account-multiple',
-      roles: [ROLES.ADMIN]
-    },
-    {
-      title: 'Клиенты',
-      value: 'clients',
-      path: '/admin/clients',
-      icon: 'mdi-account-group',
-      roles: [ROLES.ADMIN, ROLES.MANAGER]
-    },
-    {
-      title: 'Сервисы',
-      value: 'services',
-      path: '/admin/services',
-      icon: 'mdi-cog',
-      roles: [ROLES.ADMIN, ROLES.MANAGER]
-    },
-    {
-      title: 'Реквизиты',
-      value: 'accounts',
-      path: '/admin/accounts',
-      icon: 'mdi-credit-card',
-      roles: [ROLES.ADMIN, ROLES.MANAGER]
-    },
-    {
-      title: 'Платежи',
-      value: 'payments',
-      path: '/admin/payments',
-      icon: 'mdi-cash-multiple',
-      roles: [ROLES.ADMIN, ROLES.MANAGER, ROLES.INCIDENT_MANAGER]
-    },
-    {
-      title: 'Отчеты',
-      value: 'reports',
-      path: '/admin/reports',
-      icon: 'mdi-chart-box',
-      roles: [ROLES.ADMIN, ROLES.MANAGER, ROLES.INCIDENT_MANAGER]
-    },
-  ]
+const userName = computed(() => auth.userName)
+const userInitial = computed(() => auth.userInitial)
+const userRoles = computed(() => auth.userRoles)
+const userRoleLabel = computed(() => auth.userRoleLabel)
 
-  const visibleMenuItems = computed(() => {
-    const role = userRole.value
-    return menuItems.filter(item => !item.roles || item.roles.includes(role))
-  })
+const menuItems = [
+  {
+    title: 'Дашборд',
+    value: 'dashboard',
+    path: '/admin/dashboard',
+    icon: 'mdi-view-dashboard',
+    roles: [ROLES.ADMIN],
+  },
+  {
+    title: 'Пользователи',
+    value: 'users',
+    path: '/admin/users',
+    icon: 'mdi-account-multiple',
+    roles: [ROLES.ADMIN],
+  },
+  {
+    title: 'Клиенты',
+    value: 'clients',
+    path: '/admin/clients',
+    icon: 'mdi-account-group',
+    roles: [ROLES.ADMIN, ROLES.MANAGER],
+  },
+  {
+    title: 'Сервисы',
+    value: 'services',
+    path: '/admin/services',
+    icon: 'mdi-cog',
+    roles: [ROLES.ADMIN, ROLES.MANAGER],
+  },
+  {
+    title: 'Реквизиты',
+    value: 'accounts',
+    path: '/admin/accounts',
+    icon: 'mdi-credit-card',
+    roles: [ROLES.ADMIN, ROLES.MANAGER],
+  },
+  {
+    title: 'Платежи',
+    value: 'payments',
+    path: '/admin/payments',
+    icon: 'mdi-cash-multiple',
+    roles: [ROLES.ADMIN, ROLES.MANAGER, ROLES.INCIDENT_MANAGER],
+  },
+  {
+    title: 'Отчеты',
+    value: 'reports',
+    path: '/admin/reports',
+    icon: 'mdi-chart-box',
+    roles: [ROLES.ADMIN, ROLES.MANAGER, ROLES.INCIDENT_MANAGER],
+  },
+]
+
+const visibleMenuItems = computed(() => {
+  const roles = userRoles.value
+  return menuItems.filter(item => !item.roles || item.roles.some(r => roles.includes(r)))
+})
 
 const activeSection = computed(() => {
   const match = menuItems.find((item) => route.path.startsWith(item.path))
@@ -114,7 +116,7 @@ const handleLogout = () => {
               prepend-icon="mdi-shield-account"
               class="d-none d-md-inline-flex"
           >
-            {{ userRole }}
+            {{ userRoleLabel }}
           </v-chip>
 
           <v-divider vertical class="topbar-divider"/>
@@ -133,7 +135,7 @@ const handleLogout = () => {
 
               <v-list>
                 <v-list-item prepend-icon="mdi-account-circle" link @click="router.push('/profile')">
-                  <v-list-item-title >Профиль</v-list-item-title>
+                  <v-list-item-title>Профиль</v-list-item-title>
                 </v-list-item>
                 <v-divider class="my-1"/>
                 <v-list-item prepend-icon="mdi-logout" class="text-error" @click="handleLogout">
@@ -155,12 +157,7 @@ const handleLogout = () => {
         :rail-width="RAIL_WIDTH"
     >
       <div class="drawer-header">
-        <v-btn
-            icon
-            size="small"
-            variant="text"
-            @click="toggleDrawer"
-        >
+        <v-btn icon size="small" variant="text" @click="toggleDrawer">
           <v-icon size="20" color="white">
             {{ collapsed ? 'mdi-chevron-right' : 'mdi-chevron-left' }}
           </v-icon>
@@ -188,7 +185,6 @@ const handleLogout = () => {
           <v-list-item-title v-if="!collapsed">
             {{ item.title }}
           </v-list-item-title>
-
         </v-list-item>
       </v-list>
 

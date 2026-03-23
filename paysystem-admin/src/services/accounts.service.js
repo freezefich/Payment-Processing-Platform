@@ -4,19 +4,11 @@ import {formatDateTime} from '@/utils/dateTimeFormatter.js'
 export const useAccountsService = () => {
     const getAllAccounts = async (page = 0, size = 20) => {
         try {
-            console.log('Fetching accounts from API...', {page, size})
             const response = await api.get('/accounts', {
                 params: {page, size}
             })
 
-            console.log('Accounts response:', response.data)
-            console.log('Response data type:', typeof response.data)
-            console.log('Is array:', Array.isArray(response.data))
-
-            if (!response.data) {
-                console.warn('No data in accounts response')
-                return []
-            }
+            if (!response.data) return []
 
             let accountsArray = []
 
@@ -28,25 +20,14 @@ export const useAccountsService = () => {
                 const embeddedKey = Object.keys(response.data._embedded)[0]
                 accountsArray = response.data._embedded[embeddedKey] || []
             } else {
-                console.error('Unknown accounts response format:', response.data)
                 return []
             }
 
-            console.log('Extracted accounts array:', accountsArray)
-            console.log('Accounts count:', accountsArray.length)
+            if (accountsArray.length === 0) return []
 
-            if (accountsArray.length === 0) {
-                console.warn('Accounts array is empty')
-                return []
-            }
-
-            const mapped = accountsArray.map(account => {
-                if (!account) {
-                    console.warn('Null account in array')
-                    return null
-                }
-
-                return {
+            return accountsArray
+                .filter(account => account !== null)
+                .map(account => ({
                     id: account.account_id,
                     serviceId: account.account_service_id,
                     serviceName: account.serviceName || 'Неизвестный сервис',
@@ -57,16 +38,8 @@ export const useAccountsService = () => {
                     createdAt: formatDateTime(account.account_created_at),
                     updatedAt: account.account_updated_at ? formatDateTime(account.account_updated_at) : null,
                     removedAt: null,
-                }
-            }).filter(account => account !== null)
-
-            console.log('Mapped accounts:', mapped)
-            return mapped
+                }))
         } catch (error) {
-            console.error('Error fetching accounts:', error)
-            console.error('Error response:', error.response?.data)
-            console.error('Error status:', error.response?.status)
-            console.error('Error message:', error.message)
             throw error
         }
     }
@@ -94,7 +67,6 @@ export const useAccountsService = () => {
                 removedAt: null,
             }
         } catch (error) {
-            console.error('Error creating account:', error)
             throw error
         }
     }
@@ -108,7 +80,6 @@ export const useAccountsService = () => {
             })
             return response.data
         } catch (error) {
-            console.error('Error updating account:', error)
             throw error
         }
     }
@@ -117,7 +88,6 @@ export const useAccountsService = () => {
         try {
             await api.delete(`/accounts/${id}`)
         } catch (error) {
-            console.error('Error deleting account:', error)
             throw error
         }
     }
@@ -129,4 +99,3 @@ export const useAccountsService = () => {
         deleteAccount
     }
 }
-
