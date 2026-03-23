@@ -5,13 +5,13 @@
         <thead>
           <tr>
             <th>ID</th>
-            <th>CreatedAt</th>
-            <th>Client</th>
-            <th>Service</th>
-            <th>Requisite</th>
-            <th class="right">Amount</th>
-            <th>Status</th>
-            <th>FinalizedAt</th>
+            <th>Дата создания</th>
+            <th>Клиент</th>
+            <th>Сервис</th>
+            <th>Реквизиты</th>
+            <th class="right">Сумма</th>
+            <th>Статус</th>
+            <th>Дата завершения</th>
           </tr>
         </thead>
 

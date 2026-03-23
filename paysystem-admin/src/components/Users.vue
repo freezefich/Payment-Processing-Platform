@@ -9,7 +9,7 @@ const notify = useNotifyStore()
 
 const headers = [
   { title: 'ID', key: 'id', width: '90px' },
-  { title: 'Email', key: 'email' },
+  { title: 'Электронная почта', key: 'email' },
   { title: 'Активен', key: 'enabled', align: 'center' },
   { title: 'Роль', key: 'role' },
   { title: 'Создан', key: 'createdAt' },
@@ -131,13 +131,23 @@ onMounted(handleRefresh)
         <h1 class="page-title">Пользователи</h1>
       </div>
 
-      <div class="d-flex ga-2">
-        <v-btn variant="tonal" color="primary" prepend-icon="mdi-plus" @click="openCreate">
-          Добавить
+      <div class="d-flex align-center ga-2">
+        <v-btn
+            icon
+            variant="text"
+            :loading="loading"
+            @click="handleRefresh"
+        >
+          <v-icon>mdi-refresh</v-icon>
         </v-btn>
 
-        <v-btn icon variant="text" @click="handleRefresh" :disabled="loading">
-          <v-icon>mdi-refresh</v-icon>
+        <v-btn
+            variant="elevated"
+            color="#6d5efc"
+            prepend-icon="mdi-plus"
+            @click="openCreate"
+        >
+          Добавить
         </v-btn>
       </div>
     </div>
