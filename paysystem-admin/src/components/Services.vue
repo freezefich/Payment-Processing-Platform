@@ -121,7 +121,7 @@ onMounted(async () => {
         <v-icon size="32" color="#6d5efc">mdi-cog</v-icon>
         <h1>Сервисы</h1>
       </div>
-      <div class="d-flex ga-2">
+      <div class="d-flex align-center ga-2">
         <v-btn icon variant="text" :loading="loading" @click="handleRefresh">
           <v-icon>mdi-refresh</v-icon>
         </v-btn>

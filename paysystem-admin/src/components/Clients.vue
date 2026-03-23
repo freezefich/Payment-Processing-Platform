@@ -15,7 +15,7 @@ const headers = computed(() => {
   const baseHeaders = [
     { title: 'ID', key: 'id', width: '80px', align: 'start' },
     { title: 'Имя', key: 'name', align: 'start' },
-    { title: 'Username', key: 'username', align: 'start' },
+    { title: 'Логин', key: 'username', align: 'start' },
     { title: 'Баланс', key: 'balance', align: 'start' },
     { title: 'Активен', key: 'isBlocked', align: 'center' },
     { title: 'Создан', key: 'createdAt', align: 'start' },
@@ -29,7 +29,6 @@ const headers = computed(() => {
 })
 
 const loading = computed(() => clientStore.loading)
-const error = computed(() => clientStore.error)
 const items = computed(() => clientStore.allClients)
 
 // --- основной диалог ---
@@ -188,7 +187,7 @@ onMounted(async () => {
         <v-icon size="32" color="#6d5efc">mdi-account-group</v-icon>
         <h1>Клиенты</h1>
       </div>
-      <div class="d-flex ga-2">
+      <div class="d-flex align-center ga-2">
         <v-btn icon variant="text" :loading="loading" @click="handleRefresh">
           <v-icon>mdi-refresh</v-icon>
         </v-btn>
@@ -211,8 +210,7 @@ onMounted(async () => {
 
           <template #item.balance="{ value }">
             <div class="balance-cell">
-              <v-icon size="16" class="mr-1">mdi-currency-usd</v-icon>
-              <span>{{ (value || 0).toFixed(2) }}</span>
+              <span>{{ (value || 0).toFixed(2) }} сом</span>
             </div>
           </template>
 

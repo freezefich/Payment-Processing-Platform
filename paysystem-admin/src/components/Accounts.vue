@@ -120,7 +120,7 @@ onMounted(() => handleRefresh())
         <v-icon size="32" color="#6d5efc">mdi-credit-card</v-icon>
         <h1>Реквизиты</h1>
       </div>
-      <div class="d-flex ga-2">
+      <div class="d-flex align-center ga-2">
         <v-btn icon variant="text" :loading="loading" @click="handleRefresh">
           <v-icon>mdi-refresh</v-icon>
         </v-btn>
@@ -147,8 +147,7 @@ onMounted(() => handleRefresh())
         >
           <template #item.balance="{ value }">
             <div class="balance-cell">
-              <v-icon size="16" class="mr-1">mdi-currency-usd</v-icon>
-              <span>{{ (value || 0).toFixed(2) }}</span>
+              <span>{{ (value || 0).toFixed(2) }} сом</span>
             </div>
           </template>
 
