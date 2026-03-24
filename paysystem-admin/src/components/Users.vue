@@ -210,7 +210,7 @@ onMounted(handleRefresh)
             />
 
             <v-select
-                v-model="createForm.roles"
+                v-model="createForm.role"
                 :items="roleOptions"
                 label="Роль"
                 clearable
@@ -248,7 +248,7 @@ onMounted(handleRefresh)
             <v-switch v-model="editForm.enabled" label="Активен" />
 
             <v-select
-                v-model="editForm.roles"
+                v-model="editForm.role"
                 :items="roleOptions"
                 label="Роль"
                 clearable
