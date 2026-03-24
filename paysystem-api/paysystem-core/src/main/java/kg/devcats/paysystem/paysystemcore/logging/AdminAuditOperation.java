@@ -1,5 +1,7 @@
 package kg.devcats.paysystem.paysystemcore.logging;
 
+import jakarta.validation.OverridesAttribute;
+
 public enum AdminAuditOperation {
     ADMIN_PAYMENT_FINALIZE,
     ADMIN_PAYMENT_REFUND,
@@ -11,8 +13,9 @@ public enum AdminAuditOperation {
     ADMIN_USER_DELETE,
     ADMIN_CLIENT_CREATE,
     ADMIN_CLIENT_UPDATE,
+    ADMIN_CLIENT_BALANCE_UPDATE,
     ADMIN_CLIENT_DELETE,
     ADMIN_ACCOUNT_CREATE,
     ADMIN_ACCOUNT_UPDATE,
-    ADMIN_ACCOUNT_DELETE
+    ADMIN_ACCOUNT_DELETE;
 }

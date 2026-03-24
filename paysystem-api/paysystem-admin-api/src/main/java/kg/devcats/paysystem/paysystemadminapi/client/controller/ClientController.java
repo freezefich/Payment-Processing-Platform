@@ -1,6 +1,7 @@
 package kg.devcats.paysystem.paysystemadminapi.client.controller;
 
 import jakarta.validation.Valid;
+import kg.devcats.paysystem.paysystemadminapi.client.payload.request.ClientBalanceChangeRequest;
 import kg.devcats.paysystem.paysystemadminapi.client.payload.request.ClientCreateRequest;
 import kg.devcats.paysystem.paysystemadminapi.client.payload.request.ClientUpdateRequest;
 import kg.devcats.paysystem.paysystemadminapi.client.payload.response.ClientResponse;
@@ -46,6 +47,15 @@ public class ClientController {
             @Valid @RequestBody ClientUpdateRequest request
     ) {
         return ResponseEntity.ok(clientService.updateClient(id, request));
+    }
+
+    @PostMapping("/{id}/balance")
+    public ResponseEntity<Void> updateBalance(
+        @PathVariable Long id,
+        @RequestBody ClientBalanceChangeRequest request
+    ) {
+        clientService.updateBalance(id, request);
+        return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/{id}")

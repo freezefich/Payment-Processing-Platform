@@ -72,6 +72,19 @@ export const useClientsStore = defineStore('clients', {
             }
         },
 
+        async updateBalance(clientId, balanceData) {
+            this.loading = true
+            this.error = null
+            try {
+                await clientsService.updateBalance(clientId, balanceData)
+            } catch (error) {
+                this.error = error.response?.data?.message || 'Ошибка при изменении баланса'
+                throw error
+            } finally {
+                this.loading = false
+            }
+        },
+
         async removeClient(id) {
             this.loading = true
             this.error = null
