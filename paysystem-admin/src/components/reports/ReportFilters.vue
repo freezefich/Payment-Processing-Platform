@@ -33,7 +33,7 @@
 
       <div class="field">
         <label>Реквизит</label>
-        <input v-model="local.requisite" placeholder="996..." :disabled="loading" />
+        <input v-model="local.requisite" placeholder="996" :disabled="loading" />
       </div>
 
       <div class="field">
