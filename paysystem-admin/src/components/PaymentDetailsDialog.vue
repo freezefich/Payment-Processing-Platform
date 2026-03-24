@@ -152,14 +152,14 @@ const confirmRefund = async () => {
 
         <div v-else-if="payment">
           <v-list density="compact">
-            <v-list-item title="ID" :subtitle="payment.id" />
-            <v-list-item title="Client ID" :subtitle="payment.clientId" />
-            <v-list-item title="Service ID" :subtitle="payment.serviceId" />
-            <v-list-item title="Реквизит" :subtitle="payment.requisite" />
-            <v-list-item title="Сумма" :subtitle="payment.amount" />
-            <v-list-item title="Статус" :subtitle="payment.status" />
-            <v-list-item title="Создан" :subtitle="payment.createdAt || '—'" />
-            <v-list-item title="Финализирован" :subtitle="payment.finalizedAt || '—'" />
+            <v-list-item title="ID" :subtitle="payment.id" class="payment-detail-item"/>
+            <v-list-item title="Client ID" :subtitle="payment.clientId" class="payment-detail-item"/>
+            <v-list-item title="Service ID" :subtitle="payment.serviceId" class="payment-detail-item"/>
+            <v-list-item title="Реквизит" :subtitle="payment.requisite" class="payment-detail-item"/>
+            <v-list-item title="Сумма" :subtitle="payment.amount" class="payment-detail-item"/>
+            <v-list-item title="Статус" :subtitle="payment.status" class="payment-detail-item" />
+            <v-list-item title="Создан" :subtitle="payment.createdAt || '—'" class="payment-detail-item"/>
+            <v-list-item title="Финализирован" :subtitle="payment.finalizedAt || '—'" class="payment-detail-item"/>
           </v-list>
 
           <v-expand-transition>
@@ -201,11 +201,11 @@ const confirmRefund = async () => {
       <v-card-actions>
         <div class="actions-right">
           <v-btn
-              v-if="canShowRefund && !showRefundForm"
+              v-if="canShowRefund && canRefund && !showRefundForm"
               color="error"
               variant="tonal"
               :loading="refundLoading"
-              :disabled="!canRefund || loading"
+              :disabled="loading"
               @click="startRefund"
           >
             Rollback (Refund)
@@ -232,5 +232,15 @@ const confirmRefund = async () => {
   align-items: center;
   gap: 12px;
   padding: 0 24px 16px 24px;
+}
+.payment-detail-item :deep(.v-list-item-title) {
+  color: rgba(0, 0, 0, 0.6) !important;
+  --v-high-emphasis-opacity: 0.6;   /* понижаем opacity заголовка */
+}
+
+.payment-detail-item :deep(.v-list-item-subtitle) {
+  color: rgba(0, 0, 0, 1) !important;
+  --v-medium-emphasis-opacity: 1;   /* убираем полупрозрачность subtitle */
+  opacity: 1 !important;
 }
 </style>
