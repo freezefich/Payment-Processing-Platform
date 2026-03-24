@@ -63,6 +63,18 @@ export const useClientsService = () => {
         }
     }
 
+    const updateBalance = async (clientId, balanceData) => {
+        try {
+            await api.post(`/clients/${clientId}/balance`, {
+                type: balanceData.type,
+                amount: balanceData.amount,
+                comment: balanceData.comment
+            })
+        } catch (error) {
+            throw error
+        }
+    }
+
     const deleteClient = async (id) => {
         try {
             await api.delete(`/clients/${id}`)
@@ -102,6 +114,7 @@ export const useClientsService = () => {
         getAllClients,
         createClient,
         updateClient,
+        updateBalance,
         deleteClient,
         getClientIps,
         addClientIp,
