@@ -1,0 +1,18 @@
+stages:
+  - build-and-deploy
+
+build-and-deploy:
+  stage: build-and-deploy
+  before_script:
+    - mkdir -p ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+    - chmod 600 ~/.ssh/id_ed25519
+    - ssh-keyscan -H $SERVER_IP >> ~/.ssh/known_hosts
+  script:
+    - which mvn || (echo "Maven not found" && exit 1)
+    - cd paysystem-api
+    - mvn clean package -DskipTests
+    - scp -i ~/.ssh/id_ed25519 paysystem-aggregator-api/target/paysystem-aggregator-api-0.0.1-SNAPSHOT.jar $SERVER_USER@$SERVER_IP:/opt/app/aggregator/app.jar
+    - scp -i ~/.ssh/id_ed25519 paysystem-admin-api/target/paysystem-admin-api-0.0.1-SNAPSHOT.jar $SERVER_USER@$SERVER_IP:/opt/app/admin/app.jar
+    - ssh -i ~/.ssh/id_ed25519 $SERVER_USER@$SERVER_IP "sudo systemctl restart aggregator"
+    - ssh -i ~/.ssh/id_ed25519 $SERVER_USER@$SERVER_IP "sudo systemctl restart admin"
