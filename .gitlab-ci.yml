@@ -14,5 +14,12 @@ build-and-deploy:
     - mvn clean package -DskipTests
     - scp -i ~/.ssh/id_ed25519 paysystem-aggregator-api/target/paysystem-aggregator-api-0.0.1-SNAPSHOT.jar $SERVER_USER@$SERVER_IP:/opt/app/aggregator/app.jar
     - scp -i ~/.ssh/id_ed25519 paysystem-admin-api/target/paysystem-admin-api-0.0.1-SNAPSHOT.jar $SERVER_USER@$SERVER_IP:/opt/app/admin/app.jar
+    - cd ..
+    - cd paysystem-admin
+    - npm install
+    - npm run build
+    - scp -r dist $SERVER_USER@$SERVER_IP:/opt/app/frontend/
+    - cd ..
     - ssh -i ~/.ssh/id_ed25519 $SERVER_USER@$SERVER_IP "sudo systemctl restart aggregator"
     - ssh -i ~/.ssh/id_ed25519 $SERVER_USER@$SERVER_IP "sudo systemctl restart admin"
+    - ssh -i ~/.ssh/id_ed25519 $SERVER_USER@$SERVER_IP "sudo systemctl restart frontend"
