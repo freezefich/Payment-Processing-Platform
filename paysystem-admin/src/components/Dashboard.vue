@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, ref, computed, watch } from "vue";
 import { getDashboardMetrics } from "../services/dashboard.service.js";
-import { useWebSocket } from '@/composables/useWebSocket'
+import { useWebSocket } from '../composables/useWebsocket'
 import { useNotifyStore } from '@/stores/notify.store.js'
 
 const notify = useNotifyStore()
