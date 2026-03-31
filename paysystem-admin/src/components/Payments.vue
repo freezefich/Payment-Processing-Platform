@@ -4,7 +4,7 @@ import { usePaymentsStore } from '@/stores/payments.store.js'
 import PaymentDetailsDialog from '@/components/PaymentDetailsDialog.vue'
 import { PAYMENT_STATUS } from '@/constants/paymentStatus.js'
 import { useNotifyStore } from '@/stores/notify.store.js'
-import { useWebSocket } from '@/composables/useWebSocket'
+import { useWebSocket } from '../composables/useWebsocket'
 
 const paymentsStore = usePaymentsStore()
 const notify = useNotifyStore()
