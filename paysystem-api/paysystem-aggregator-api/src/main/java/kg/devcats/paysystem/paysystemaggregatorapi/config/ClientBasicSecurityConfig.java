@@ -1,4 +1,5 @@
 package kg.devcats.paysystem.paysystemaggregatorapi.config;
+
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,23 +21,24 @@ public class ClientBasicSecurityConfig {
 
     @Bean
     public SecurityFilterChain basicClientChain(
-            HttpSecurity http,
-            @Qualifier("clientAuthenticationManager") AuthenticationManager clientAuthManager
+        HttpSecurity http,
+        @Qualifier("clientAuthenticationManager") AuthenticationManager clientAuthManager
     ) throws Exception {
         return http
-                .csrf(AbstractHttpConfigurer::disable)
-                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authenticationManager(clientAuthManager)
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(
-                                "/actuator/prometheus",
-                                "/actuator/health",
-                                "/ws/**"
-                        ).permitAll()
-                        .anyRequest().authenticated()
-                )
-                .httpBasic(Customizer.withDefaults())
-                .build();
+            .csrf(AbstractHttpConfigurer::disable)
+            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .authenticationManager(clientAuthManager)
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers(
+                    "/actuator/prometheus",
+                    "/actuator/health",
+                    "/ws/**"
+                ).permitAll()
+                .requestMatchers("/api/payments/commissions").hasRole("COMMISSION")
+                .anyRequest().hasRole("CLIENT")
+            )
+            .httpBasic(Customizer.withDefaults())
+            .build();
     }
 
     @Bean("clientAuthenticationManager")
